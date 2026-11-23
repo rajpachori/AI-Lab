@@ -1,0 +1,59 @@
+# Progress
+
+Live checklist for the build. A session is "done" only when its acceptance test passes
+**and** the row here is updated in the same commit.
+
+Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
+
+## Status
+
+| Session | Scope | Deliverable | Status |
+|---------|-------|-------------|--------|
+| S1 | Foundation | Repo, docs, decisions log, API contract, first commit | [x] |
+| S2 | Empty app | Gradle project builds, Compose screen runs on emulator | [ ] |
+| S3 | Design system | Colour/type/spacing tokens + 4 shared components with previews | [ ] |
+| S4 | Data seam | `TransactionRepository` + fake data + money/date formatters, totals tested | [ ] |
+| S5 | Login | Layout, validation, fixed OTP `123456`, navigation | [ ] |
+| S6 | Tree | All → year → month, expand/collapse, selection | [ ] |
+| S7 | List | Period header, circular total, rows, sorting, empty state | [ ] |
+| S8 | Detail | Summary card, institution row, direction toggle, notes, read-only SMS | [ ] |
+| S9 | SMS pipeline | Parser + 8 institution fixtures + dedup + Needs Review | [ ] |
+| S10 | Hardening | Back stack, a11y, formatters, APK on a real device | [ ] |
+| S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
+| S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
+
+Current session: **S2**
+
+## Acceptance tests per session
+
+| Session | Done when |
+|---------|-----------|
+| S1 | `git log` shows one commit containing docs, mockups, `.gitignore` |
+| S2 | `./gradlew assembleDebug` succeeds and the app opens on the emulator |
+| S3 | A gallery screen renders every component and visually matches the mockups |
+| S4 | Unit tests prove 2026 = ₹4,91,320, 2025 = ₹4,00,825, All = ₹8,92,145 |
+| S5 | Invalid number and invalid OTP both show errors; `123456` navigates |
+| S6 | Tree matches mockup 2; selecting Jun 2026 opens the filtered list |
+| S7 | List matches mockup 3; tapping a row opens that transaction's detail |
+| S8 | Toggle persists across navigation and updates totals; SMS field is not editable |
+| S9 | Corpus tests pass; re-importing the same corpus creates zero duplicates |
+| S10 | Full journey works on a physical device; TalkBack announces direction in text |
+
+## Known gaps / debt
+
+| Date | Item | Owner |
+|------|------|-------|
+| 2026-11-23 | No backend yet by design (D10) — API contract is implemented locally | — |
+| 2026-11-23 | Play Store SMS-permission approval untouched (D11) | — |
+| 2026-11-23 | `docs/requirements.md` image links point at `../mockups/` because the screenshots live there, not in `docs/screenshots/` | — |
+
+## How to resume in a fresh session
+
+1. Read `docs/decisions.md` — it overrides guesswork.
+2. Read the row for the current session above.
+3. Read only the source-document sections that session touches.
+4. Open the relevant mockup.
+5. Implement, build, update this file, commit.
+
+Do not paste the whole PRD or architecture into a session; point at the files and the
+section IDs (`TREE-06`, `INFO-04`, `AC-10`).

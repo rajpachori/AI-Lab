@@ -1,0 +1,62 @@
+# Decision Log
+
+Source documents: [requirements.md](requirements.md), [architecture.md](architecture.md).
+Last updated: 2026-11-23.
+
+## Why this file exists
+
+The PRD leaves 15 questions open (PRD §8) and the architecture leaves 4 more (§11).
+Every one of them changes code shape. This file is the single answer sheet.
+
+**Rule for every session, human or AI:** if a question is not answered here, do not
+invent an answer in code. Add it to *Open questions* below and ask. Silent invention
+is the main way this project can drift from its requirements.
+
+**Rule for defaults:** items marked `Decided` may still change, but changing one is a
+deliberate edit to this file followed by a code change — not a passing assumption.
+
+---
+
+## Decided for v1
+
+| ID | Question | Decision | Rationale |
+|----|----------|----------|-----------|
+| D01 | What do All / year / month totals represent? | **Expense outflow only.** Income rows are stored and displayed but excluded from every total. | Product is named Expense Manager; matches mockup data. |
+| D02 | Are refunds / transfers included in totals? | Refunds are typed `REFUND` and **subtract** from the expense total. Transfers between the user's own accounts are typed `TRANSFER` and are **excluded** entirely. | Counting a transfer as spending is the classic wrong number (§4.2). |
+| D03 | Can users edit category and merchant? | Yes. A manual override is stored on the row and always wins over future auto-classification. | PRD §4.2 final bullet. |
+| D04 | Is Notes editable? | Yes, free text, 500-character limit, trimmed. | Screenshot shows a value with no read-only cue. |
+| D05 | What do the three toolbar icons on All Transactions do? | **Nothing in v1.** They render and show a "Not available in this version" snackbar. The period dropdown is the only functional control in that row. | PRD explicitly forbids guessing these. |
+| D06 | Transaction Info overflow menu | **Edit** (category, direction, notes, merchant) and **Delete** (soft delete: `deletedAt` set, row hidden). | Minimal, defensible, covers PRD INFO-05/INFO-09. |
+| D07 | Tree search / filter behaviour | Search matches merchant and notes, case-insensitive substring. Filters deferred to v2. | Search icon is visible in the mockup; filters are not specified. |
+| D08 | Which institutions for v1? | Corpus fixtures for ICICI, HDFC, SBI, Axis, Kotak, Amazon Pay, PhonePe, Google Pay. | Enough coverage to prove the parser; not a catalogue commitment. |
+| D09 | Historical SMS import window | 12 months, held in one constant. | PRD §8.9 wants it configurable and explained. |
+| D10 | Where does data live? | **Device only.** Room on the phone. No backend in v1, no raw SMS leaves the device. | Removes the privacy question from v1 and makes the app demoable offline. |
+| D11 | Distribution channel | Internal/test APK. Play Store is a separate later track gated on SMS-permission approval. | PRD §1 note; architecture §8. |
+| D12 | Geography / currency / locale | India only, `en-IN`, INR, Indian digit grouping (₹8,92,145). | Mockups. |
+| D13 | OTP provider and policy | Debug build accepts fixed code `123456`; no SMS is sent. Real provider arrives with the backend. | Unblocks the login screen with zero infrastructure. |
+| D14 | SMS access revoked after setup | Stop ingestion immediately, keep stored records, show a persistent banner on the tree screen. | PRD §8.14. |
+| D15 | Category catalogue | 12 seeded categories: Health, Groceries, Food, Transport, Shopping, Bills, Rent, Entertainment, Education, Travel, Transfers, Uncategorized. | Fixed list, seeded from assets. |
+| D16 | How is money represented? | **Integer minor units (paise) in a `Long`. Never `Double`/`Float`.** Formatted to INR at the UI edge. | Floating-point money is a correctness bug waiting to happen. |
+| D17 | Date/time storage | Store `Instant` (UTC epoch millis) plus the original offset when the SMS supplies it; display in device timezone. | PRD §5.1 requires transaction time, not SMS receipt time. |
+
+## Open questions (must be answered before the session that needs them)
+
+| ID | Question | Needed by |
+|----|----------|-----------|
+| O01 | Exact OTP message copy, Terms & Privacy URL | S5 (Login) |
+| O02 | Real bank SMS boilerplate for the 8 institutions | S9 (SMS pipeline) |
+| O03 | Which fields the Edit sheet exposes first | S8 (Detail) |
+
+## Rejected / deferred
+
+- **Backend in v1** — the architecture specifies ASP.NET Core, but v1 ships device-only.
+  The repository interface is the seam; Stage C adds the HTTP implementation. Recorded
+  in [progress.md](progress.md).
+- **Budget, split expenses, receipt photos** — explicitly out of scope (PRD §1.3).
+- **Multi-currency, non-India numbers** — out of scope (D12).
+
+## Change history
+
+| Date | Change |
+|------|--------|
+| 2026-11-23 | Initial decisions D01–D17 from PRD §8 and architecture §11. |
