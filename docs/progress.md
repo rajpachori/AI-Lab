@@ -10,7 +10,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | Session | Scope | Deliverable | Status |
 |---------|-------|-------------|--------|
 | S1 | Foundation | Repo, docs, decisions log, API contract, first commit | [x] |
-| S2 | Empty app | Gradle project builds, Compose screen runs on emulator | [ ] |
+| S2 | Empty app | Gradle project builds, Compose screen runs on emulator | [x] |
 | S3 | Design system | Colour/type/spacing tokens + 4 shared components with previews | [ ] |
 | S4 | Data seam | `TransactionRepository` + fake data + money/date formatters, totals tested | [ ] |
 | S5 | Login | Layout, validation, fixed OTP `123456`, navigation | [ ] |
@@ -22,7 +22,22 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **S2**
+Current session: **S3**
+
+## Toolchain baseline (verified in S2)
+
+| Piece | Version | Note |
+|---|---|---|
+| AGP | 9.5.2 | Built-in Kotlin — do **not** apply `kotlin-android` |
+| Gradle | 9.6.0 | Required minimum for AGP 9.5 |
+| Kotlin / KGP | 2.4.21 | Pinned in root `build.gradle.kts` so Compose plugin matches |
+| Compose BOM | 2026.11.01 | Compose 1.13 requires `compileSdk` 37.1+ |
+| compileSdk | 37 + `compileSdkMinor = 2` | Minor API levels need the separate property |
+| targetSdk / minSdk | 37 / 26 | |
+| JDK | JBR 25 | `org.gradle.java.home` in `~/.gradle/gradle.properties` |
+| AVD | `Medium_Phone_API_37.0` | Android 17 x86_64 |
+
+`./gradlew assembleDebug` from `app/` and APK install verified on the emulator.
 
 ## Acceptance tests per session
 
