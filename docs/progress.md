@@ -12,7 +12,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S1 | Foundation | Repo, docs, decisions log, API contract, first commit | [x] |
 | S2 | Empty app | Gradle project builds, Compose screen runs on emulator | [x] |
 | S3 | Design system | Colour/type/spacing tokens + 4 shared components with previews | [x] |
-| S4 | Data seam | `TransactionRepository` + fake data + money/date formatters, totals tested | [ ] |
+| S4 | Data seam | `TransactionRepository` + fake data + money/date formatters, totals tested | [x] |
 | S5 | Login | Layout, validation, fixed OTP `123456`, navigation | [ ] |
 | S6 | Tree | All → year → month, expand/collapse, selection | [ ] |
 | S7 | List | Period header, circular total, rows, sorting, empty state | [ ] |
@@ -22,7 +22,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **S4**
+Current session: **S5**
 
 ## Toolchain baseline (verified in S2)
 
@@ -55,6 +55,17 @@ so a different machine builds into `app/app/build/` as usual.
 - `ui/gallery/ComponentGallery.kt` is temporary: it renders all of the above for the S3 screenshot and is removed when the real screens land.
 - No dynamic colour on purpose (D12); palette is fixed to the mockups.
 
+## Data seam (S4)
+
+- `model/` holds contract-shaped domain types; `Transaction.contributionMinor` is the single
+  place D01/D02 turn a direction into a signed total contribution.
+- `data/TransactionRepository` is the seam (suspend methods, partial `patch`). Only
+  `FakeTransactionRepository` exists; Room (S9) and HTTP (S12) slot in behind it.
+- `data/Fixtures.kt` is the seed corpus: 13 months, Jun 2025 – Jun 2026, hand-authored so
+  every month, year and the root reconcile with the contract.
+- `ui/format/Money.kt` and `ui/format/Date.kt` own all number/date rendering ("30 Jun",
+  "Tue, 30th Jun, 11:02 AM"). No screen formats these itself.
+
 ## Acceptance tests per session
 
 | Session | Done when |
@@ -77,6 +88,7 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-23 | No backend yet by design (D10) — API contract is implemented locally | — |
 | 2026-11-23 | Play Store SMS-permission approval untouched (D11) | — |
 | 2026-11-23 | `docs/requirements.md` image links point at `../mockups/` because the screenshots live there, not in `docs/screenshots/` | — |
+| 2026-11-24 | Mockup 2's 2025 month rows sum to ₹4,60,825 but its own year row says ₹4,00,825. Contract totals win, so the Dec 2025 fixture is ₹12,100 (D18) | — |
 
 ## How to resume in a fresh session
 

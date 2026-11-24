@@ -1,0 +1,63 @@
+package com.rajpachori.expensemanager.ui.format
+
+import com.rajpachori.expensemanager.model.AppZone
+import java.time.Instant
+import java.time.Month
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+
+private val InLocale = Locale("en", "IN")
+
+private val weekdayFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE", InLocale)
+private val monthFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM", InLocale)
+private val dayMonthFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", InLocale)
+
+/**
+ * Compact date used in list rows and the tree: "30 Jun".
+ * The year is omitted because the period is already visible in the header.
+ */
+fun formatRowDate(occurredAt: Instant, zone: java.time.ZoneId = AppZone): String =
+    dayMonthFormat.format(occurredAt.atZone(zone))
+
+/**
+ * Header line on Transaction Info, exactly as mockup 4 shows it:
+ * "Tue, 30th Jun, 11:02 AM".
+ */
+fun formatFullTimestamp(occurredAt: Instant, zone: java.time.ZoneId = AppZone): String {
+    val local = occurredAt.atZone(zone)
+    return buildString {
+        append(weekdayFormat.format(local))
+        append(", ")
+        append(ordinal(local.dayOfMonth))
+        append(' ')
+        append(monthFormat.format(local))
+        append(", ")
+        append(clockLabel(local))
+    }
+}
+
+/**
+ * Manual 12-hour clock: `en-IN` formats the meridiem as lowercase "am", while the
+ * mockups and Indian banking SMS both use "AM". Formatting it directly avoids
+ * being at the mercy of locale data updates.
+ */
+private fun clockLabel(local: java.time.ZonedDateTime): String {
+    val hour = local.hour % 12
+    val displayHour = if (hour == 0) 12 else hour
+    val meridiem = if (local.hour < 12) "AM" else "PM"
+    return String.format(Locale.ROOT, "%d:%02d %s", displayHour, local.minute, meridiem)
+}
+
+/** Short month label for the tree rows: 1 -> "Jan". */
+fun monthShortName(month: Int): String =
+    Month.of(month).getDisplayName(TextStyle.SHORT, InLocale)
+
+/** English ordinal suffix: 1st, 2nd, 3rd, 11th, 21st, 30th. */
+internal fun ordinal(day: Int): String = when {
+    day in 11..13 -> "${day}th"
+    day % 10 == 1 -> "${day}st"
+    day % 10 == 2 -> "${day}nd"
+    day % 10 == 3 -> "${day}rd"
+    else -> "${day}th"
+}

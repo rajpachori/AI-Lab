@@ -1,0 +1,94 @@
+package com.rajpachori.expensemanager.data
+
+import com.rajpachori.expensemanager.model.AppZone
+import com.rajpachori.expensemanager.model.Category
+import com.rajpachori.expensemanager.model.Direction
+import com.rajpachori.expensemanager.model.ExpenseSummary
+import com.rajpachori.expensemanager.model.MonthTotal
+import com.rajpachori.expensemanager.model.Scope
+import com.rajpachori.expensemanager.model.Transaction
+import com.rajpachori.expensemanager.model.YearTotal
+import java.time.ZonedDateTime
+
+/**
+ * In-memory implementation of [TransactionRepository] used until Room lands (S9).
+ * All totals are computed from the rows — never hardcoded — so the inclusion rules
+ * (D01/D02) are what the tests actually prove.
+ *
+ * Not thread-safe: it is a stand-in for a database, not a concurrent cache.
+ */
+class FakeTransactionRepository(
+    initial: List<Transaction> = Fixtures.transactions,
+) : TransactionRepository {
+
+    private val rows: MutableMap<String, Transaction> = initial.associateBy { it.id }.toMutableMap()
+
+    override suspend fun summary(scope: Scope, year: Int?, month: Int?): ExpenseSummary {
+        val tree = buildTree()
+        val total = when (scope) {
+            Scope.ALL -> tree.sumOf { it.amountMinor }
+            Scope.YEAR -> tree.firstOrNull { it.year == year }?.amountMinor ?: 0L
+            Scope.MONTH -> tree.firstOrNull { it.year == year }
+                ?.months?.firstOrNull { it.month == month }?.amountMinor ?: 0L
+        }
+        return ExpenseSummary(scope = scope, totalMinor = total, years = tree)
+    }
+
+    override suspend fun transactions(scope: Scope, year: Int?, month: Int?): List<Transaction> =
+        rows.values
+            .asSequence()
+            .filterNot { it.deleted }
+            .filter { inScope(it, scope, year, month) }
+            .sortedWith(compareByDescending<Transaction> { it.occurredAt }.thenByDescending { it.id })
+            .toList()
+
+    override suspend fun transaction(id: String): Transaction? =
+        rows[id]?.takeUnless { it.deleted }
+
+    override suspend fun patch(
+        id: String,
+        category: Category?,
+        direction: Direction?,
+        notes: String?,
+        merchant: String?,
+    ): Transaction? {
+        val current = rows[id]?.takeUnless { it.deleted } ?: return null
+        val updated = current.copy(
+            category = category ?: current.category,
+            direction = direction ?: current.direction,
+            notes = notes?.trim() ?: current.notes,
+            merchant = merchant?.trim()?.ifEmpty { current.merchant } ?: current.merchant,
+            userEdited = true,
+        )
+        rows[id] = updated
+        return updated
+    }
+
+    private fun buildTree(): List<YearTotal> {
+        val live = rows.values.filterNot { it.deleted }
+
+        return live
+            .groupBy { it.local().year }
+            .map { (year, yearRows) ->
+                val months = yearRows
+                    .groupBy { it.local().monthValue }
+                    .map { (month, monthRows) ->
+                        MonthTotal(month = month, amountMinor = monthRows.sumOf { it.contributionMinor })
+                    }
+                    .sortedByDescending { it.month }
+                YearTotal(year = year, amountMinor = months.sumOf { it.amountMinor }, months = months)
+            }
+            .sortedByDescending { it.year }
+    }
+
+    private fun inScope(transaction: Transaction, scope: Scope, year: Int?, month: Int?): Boolean {
+        val local = transaction.local()
+        return when (scope) {
+            Scope.ALL -> true
+            Scope.YEAR -> local.year == year
+            Scope.MONTH -> local.year == year && local.monthValue == month
+        }
+    }
+
+    private fun Transaction.local(): ZonedDateTime = occurredAt.atZone(AppZone)
+}
