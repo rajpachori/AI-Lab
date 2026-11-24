@@ -44,7 +44,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 
 | ID | Question | Needed by |
 |----|----------|-----------|
-| O01 | Exact OTP message copy, Terms & Privacy URL | S5 (Login) |
+| O01 | ~~Exact OTP message copy, Terms & Privacy URL~~ — answered in S5: OTP feedback is "Debug build — use 123456"; Terms link opens an in-app placeholder screen. Real legal copy and a hosted URL are still unsupplied, tracked as debt | S5 (Login) |
 | O02 | Real bank SMS boilerplate for the 8 institutions | S9 (SMS pipeline) |
 | O03 | Which fields the Edit sheet exposes first | S8 (Detail) |
 
@@ -62,3 +62,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 |------|--------|
 | 2026-11-23 | Initial decisions D01–D17 from PRD §8 and architecture §11. |
 | 2026-11-24 | D18: mockup 2's 2025 month figures are inconsistent with its year total; contract totals applied. |
+| 2026-11-24 | O01 answered: OTP feedback names the debug code; Terms opens an in-app placeholder. Legal copy/URL still outstanding. |

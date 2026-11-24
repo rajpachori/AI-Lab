@@ -13,7 +13,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S2 | Empty app | Gradle project builds, Compose screen runs on emulator | [x] |
 | S3 | Design system | Colour/type/spacing tokens + 4 shared components with previews | [x] |
 | S4 | Data seam | `TransactionRepository` + fake data + money/date formatters, totals tested | [x] |
-| S5 | Login | Layout, validation, fixed OTP `123456`, navigation | [ ] |
+| S5 | Login | Layout, validation, fixed OTP `123456`, navigation | [x] |
 | S6 | Tree | All → year → month, expand/collapse, selection | [ ] |
 | S7 | List | Period header, circular total, rows, sorting, empty state | [ ] |
 | S8 | Detail | Summary card, institution row, direction toggle, notes, read-only SMS | [ ] |
@@ -22,7 +22,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **S5**
+Current session: **S6**
 
 ## Toolchain baseline (verified in S2)
 
@@ -52,7 +52,7 @@ so a different machine builds into `app/app/build/` as usual.
 - Tokens: `ui/theme/Color.kt`, `Type.kt`, `Dimens.kt` (`Spacing`, `Radius`, `Sizes`), `Theme.kt`.
 - Components: `MoneyText`, `TreeRow`, `TransactionRow`, `InfoCard`, plus drawn line icons in `Icons.kt`.
 - Every amount renders through `formatInr` (`ui/format/Money.kt`) — the only place Indian grouping exists.
-- `ui/gallery/ComponentGallery.kt` is temporary: it renders all of the above for the S3 screenshot and is removed when the real screens land.
+- `ui/gallery/ComponentGallery.kt` was temporary: it rendered all of the above for the S3 screenshot and was deleted in S5 once the real screens landed.
 - No dynamic colour on purpose (D12); palette is fixed to the mockups.
 
 ## Data seam (S4)
@@ -65,6 +65,22 @@ so a different machine builds into `app/app/build/` as usual.
   every month, year and the root reconcile with the contract.
 - `ui/format/Money.kt` and `ui/format/Date.kt` own all number/date rendering ("30 Jun",
   "Tue, 30th Jun, 11:02 AM"). No screen formats these itself.
+
+## Login (S5)
+
+- `ui/login/LoginRules.kt` is pure validation (`mobileError`, `otpError`, sanitizers), tested
+  without Compose. Indian mobiles are 10 digits starting 6–9; a pasted `+91`/`0` prefix is
+  normalised rather than rejected.
+- `LoginViewModel` is a two-step state machine behind mockup 1's single button: empty OTP
+  sends, filled OTP verifies. `inFlight` guards repeat taps (contract §4.2), and the resend
+  link counts down 30 s.
+- Fixed OTP `123456` (D13). The snackbar says "Debug build — use 123456" because no SMS is
+  actually sent; this is deliberate, not a placeholder left behind.
+- `ui/nav/AppNavHost.kt` owns navigation. Login is popped after success (LOG-08), so BACK from
+  the tree exits instead of returning to the form.
+- `ui/terms/TermsScreen.kt` is an in-app placeholder (O01 answer): it states plainly that legal
+  copy has not been supplied, plus the on-device data statement. Swap in real copy/URL later.
+- `ui/tree/TreePlaceholder.kt` is temporary scaffolding for S6 and must be deleted then.
 
 ## Acceptance tests per session
 
@@ -89,6 +105,7 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-23 | Play Store SMS-permission approval untouched (D11) | — |
 | 2026-11-23 | `docs/requirements.md` image links point at `../mockups/` because the screenshots live there, not in `docs/screenshots/` | — |
 | 2026-11-24 | Mockup 2's 2025 month rows sum to ₹4,60,825 but its own year row says ₹4,00,825. Contract totals win, so the Dec 2025 fixture is ₹12,100 (D18) | — |
+| 2026-11-24 | Terms & Privacy Policy has no supplied legal copy or URL; the in-app screen says so rather than inventing terms | — |
 
 ## How to resume in a fresh session
 

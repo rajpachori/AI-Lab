@@ -154,3 +154,77 @@ fun MailIcon(
         )
     }
 }
+
+/** Used by the OTP field and the "Your information is secure" pill. */
+@Composable
+fun LockIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = BrandBlue,
+    size: Dp = 18.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = 1.6.dp.toPx()
+
+        drawArc(
+            color = tint,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * 0.30f, h * 0.18f),
+            size = Size(w * 0.40f, h * 0.48f),
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(w * 0.16f, h * 0.44f),
+            size = Size(w * 0.68f, h * 0.44f),
+            cornerRadius = CornerRadius(2.dp.toPx()),
+            style = Stroke(width = stroke),
+        )
+        drawCircle(color = tint, radius = w * 0.05f, center = Offset(w * 0.5f, h * 0.62f))
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.5f, h * 0.66f),
+            end = Offset(w * 0.5f, h * 0.76f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/** Top-bar back affordance; avoids pulling in material-icons-extended. */
+@Composable
+fun BackArrowIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = Color(0xFF111B2B),
+    size: Dp = 22.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = 2.dp.toPx()
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.86f, h * 0.5f),
+            end = Offset(w * 0.14f, h * 0.5f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.44f, h * 0.20f),
+            end = Offset(w * 0.14f, h * 0.5f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.44f, h * 0.80f),
+            end = Offset(w * 0.14f, h * 0.5f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
