@@ -11,7 +11,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 |---------|-------|-------------|--------|
 | S1 | Foundation | Repo, docs, decisions log, API contract, first commit | [x] |
 | S2 | Empty app | Gradle project builds, Compose screen runs on emulator | [x] |
-| S3 | Design system | Colour/type/spacing tokens + 4 shared components with previews | [ ] |
+| S3 | Design system | Colour/type/spacing tokens + 4 shared components with previews | [x] |
 | S4 | Data seam | `TransactionRepository` + fake data + money/date formatters, totals tested | [ ] |
 | S5 | Login | Layout, validation, fixed OTP `123456`, navigation | [ ] |
 | S6 | Tree | All → year → month, expand/collapse, selection | [ ] |
@@ -22,7 +22,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **S3**
+Current session: **S4**
 
 ## Toolchain baseline (verified in S2)
 
@@ -36,8 +36,24 @@ Current session: **S3**
 | targetSdk / minSdk | 37 / 26 | |
 | JDK | JBR 25 | `org.gradle.java.home` in `~/.gradle/gradle.properties` |
 | AVD | `Medium_Phone_API_37.0` | Android 17 x86_64 |
+| Build outputs | `%LOCALAPPDATA%\Temp\opencode\em-build\<module>` | Moved off Google Drive, see below |
 
 `./gradlew assembleDebug` from `app/` and APK install verified on the emulator.
+
+**Why build outputs are outside the repo:** the project sits in a Drive-synced folder,
+and Drive intermittently locks files under `build/`, which makes Gradle fail with
+`Unable to delete directory .../test-results/...`. A machine-local init script,
+`~/.gradle/init.d/local-build-dir.gradle`, redirects `buildDirectory` for this repo
+only. Sources still sync; APKs land in the temp folder above. This is not committed,
+so a different machine builds into `app/app/build/` as usual.
+
+## Design system (S3)
+
+- Tokens: `ui/theme/Color.kt`, `Type.kt`, `Dimens.kt` (`Spacing`, `Radius`, `Sizes`), `Theme.kt`.
+- Components: `MoneyText`, `TreeRow`, `TransactionRow`, `InfoCard`, plus drawn line icons in `Icons.kt`.
+- Every amount renders through `formatInr` (`ui/format/Money.kt`) — the only place Indian grouping exists.
+- `ui/gallery/ComponentGallery.kt` is temporary: it renders all of the above for the S3 screenshot and is removed when the real screens land.
+- No dynamic colour on purpose (D12); palette is fixed to the mockups.
 
 ## Acceptance tests per session
 
