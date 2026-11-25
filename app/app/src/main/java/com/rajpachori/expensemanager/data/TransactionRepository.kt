@@ -61,4 +61,11 @@ interface TransactionRepository {
      * Existing rows are never overwritten, so a re-import cannot undo a user edit (D03).
      */
     suspend fun addAll(incoming: List<Transaction>): Int
+
+    /**
+     * Removes every row and every dedup identity. Used exactly once, when the first
+     * real SMS import replaces the seeded demo data (product decision, S10). Not a
+     * user-facing action.
+     */
+    suspend fun clearAll()
 }

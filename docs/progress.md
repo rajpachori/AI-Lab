@@ -18,7 +18,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S7 | List | Period header, circular total, rows, sorting, empty state | [x] |
 | S8 | Detail | Summary card, institution row, direction toggle, notes, read-only SMS | [x] |
 | S9 | SMS pipeline | Parser + 8 institution fixtures + dedup + Needs Review | [x] |
-| S10 | Hardening | Back stack, a11y, READ_SMS permission + device import, APK on a real device | [ ] |
+| S10 | Hardening | Back stack, a11y, READ_SMS permission + device import, APK on a real device | [~] |
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
@@ -166,6 +166,33 @@ so a different machine builds into `app/app/build/` as usual.
 - The device `READ_SMS` source, runtime permission and disclosure screen are **not**
   wired yet; they belong to S10, so the app still runs on `Fixtures` for now.
 
+## SMS ingestion on device (S10)
+
+- `READ_SMS` is the only dangerous permission declared. There is no `RECEIVE_SMS`:
+  new messages are picked up by re-scanning the inbox whenever the tree resumes. This
+  keeps the permission surface minimal while still handling incremental arrivals
+  (SMS-02, SMS-10).
+- `data/sms/SmsInboxReader` reads the last 12 months (D09) and filters by supported
+  sender before anything leaves the query, so OTP, personal and unrelated messages are
+  never retained (SMS-04).
+- Onboarding is a disclosure dialog shown immediately after login, before the system
+  permission prompt (SMS-01, D25). "Not now" is remembered and leaves a persistent
+  "SMS access is off" banner on the tree, whose **Enable** action asks again or opens
+  system settings when Android no longer shows a rationale (D14).
+- The first import containing at least one parseable transaction clears the seeded
+  mockup data and records that in preferences, so a relaunch starts empty and refills
+  from the inbox. A denied or empty inbox never wipes the samples (D25).
+- Verified on the emulator with real inbox rows: disclosure → system permission →
+  import (₹499), incremental second message (₹85,000 rent) after background/resume,
+  denied-permission banner, and relaunch with both imported rows and no fixtures.
+- Accessibility: icon-only actions now have content descriptions (menu, search,
+  filter, back, statement, add transaction, more options); category badges announce
+  their category, while the badge next to the category name stays decorative.
+- Debug APK copied to `build-artifacts/expense-manager-debug.apk`; install steps and
+  HyperOS permission notes are in [install.md](install.md).
+- **Still open for S10 sign-off:** installing and running the full journey on the
+  physical HyperOS device.
+
 ## Acceptance tests per session
 
 | Session | Done when |
@@ -192,7 +219,8 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-24 | Terms & Privacy Policy has no supplied legal copy or URL; the in-app screen says so rather than inventing terms | — |
 | 2026-11-25 | Tree toolbar icons are inert by D20; search/filter UI is undefined until PRD question 7 is answered | — |
 | 2026-11-25 | Deleted transactions are soft-deleted in storage but there is no restore/undo UI in v1 (D22) | — |
-| 2026-11-25 | `READ_SMS` permission, disclosure copy and device ingestion are S10; S9 proves the pipeline against the corpus | — |
+| 2026-11-25 | `READ_SMS`, disclosure and device ingestion landed in S10; physical-device sign-off still pending | — |
+| 2026-11-25 | Rows are still in-memory until S12: imported SMS reappear on relaunch, but edits/deletes do not persist yet | — |
 | 2026-11-25 | Parse status is stored; a numeric confidence score is not (SMS-11 is a Should) | — |
 
 ## How to resume in a fresh session

@@ -39,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -193,18 +195,30 @@ private fun ListTopBar(
         },
         navigationIcon = {
             IconButton(onClick = onBack) {
-                BackArrowIcon(tint = Color.White)
+                BackArrowIcon(
+                    tint = Color.White,
+                    modifier = Modifier.semantics { contentDescription = "Back" },
+                )
             }
         },
         actions = {
             IconButton(onClick = onUnavailable) {
-                StatementIcon(tint = Color.White)
+                StatementIcon(
+                    tint = Color.White,
+                    modifier = Modifier.semantics { contentDescription = "Statement" },
+                )
             }
             IconButton(onClick = onUnavailable) {
-                FilterIcon(tint = Color.White)
+                FilterIcon(
+                    tint = Color.White,
+                    modifier = Modifier.semantics { contentDescription = "Filter" },
+                )
             }
             IconButton(onClick = onUnavailable) {
-                AddListIcon(tint = Color.White)
+                AddListIcon(
+                    tint = Color.White,
+                    modifier = Modifier.semantics { contentDescription = "Add transaction" },
+                )
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(

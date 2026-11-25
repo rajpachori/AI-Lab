@@ -91,6 +91,11 @@ class FakeTransactionRepository(
         return inserted
     }
 
+    override suspend fun clearAll() {
+        rows.clear()
+        dedupIndex.clear()
+    }
+
     private fun buildTree(): List<YearTotal> {
         val live = rows.values.filterNot { it.deleted }
 

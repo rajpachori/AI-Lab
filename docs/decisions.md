@@ -45,6 +45,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D22 | Transaction Info editing and delete | Edit is a modal bottom sheet (merchant, category, direction, notes) opened from the overflow. The inline switch toggles Expense ↔ Income; Refund/Transfer are changed in the sheet. Delete runs immediately, with **no confirmation dialog**. | Product owner decisions, 2026-11-25. Soft delete keeps the row recoverable in storage even though v1 exposes no restore UI. |
 | D23 | SMS duplicate identity | Same normalised bank/UPI reference = one transaction. When no reference exists, a SHA-256 fingerprint of sender + receipt instant + body is the fallback; importing the same message again is a no-op. | Product owner decision, 2026-11-25, plus SMS-09/AC-10 which require a deterministic fallback. |
 | D24 | Insufficient category evidence | Still import the transaction, categorise it as **Uncategorized** and mark it `NEEDS_REVIEW`; it appears in lists and totals like any other row. | Product owner decision, 2026-11-25, aligned with SMS-07/AC-11: fallback, never a guessed category. |
+| D25 | SMS onboarding and demo replacement | Disclosure dialog appears immediately after login, before the system `READ_SMS` prompt. Declining is remembered and leaves a persistent banner. The first parseable real import clears the seeded mockup transactions once; later imports are additive. | Product owner decisions, 2026-11-25, plus SMS-01/SMS-04/D14. |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -73,3 +74,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-11-25 | D21: All Transactions period menu can jump to any year and lists that year's months. |
 | 2026-11-25 | D22: editing lives in a bottom sheet; delete has no confirmation dialog. |
 | 2026-11-25 | D23/D24: reference-first dedup with fingerprint fallback; uncategorised messages import as Uncategorized + Needs Review. |
+| 2026-11-25 | D25: disclosure immediately after login; first real import replaces demo data; denial leaves a persistent banner. |

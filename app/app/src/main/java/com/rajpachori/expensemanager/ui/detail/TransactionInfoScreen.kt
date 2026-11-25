@@ -58,6 +58,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -195,7 +197,10 @@ private fun DetailTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                BackArrowIcon(tint = Ink)
+                BackArrowIcon(
+                    tint = Ink,
+                    modifier = Modifier.semantics { contentDescription = "Back" },
+                )
             }
             Text(
                 text = "Transaction Info",
@@ -206,7 +211,10 @@ private fun DetailTopBar(
             )
             Box {
                 IconButton(onClick = { menuOpen = true }) {
-                    MoreVertIcon(tint = Ink)
+                    MoreVertIcon(
+                        tint = Ink,
+                        modifier = Modifier.semantics { contentDescription = "More options" },
+                    )
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
@@ -346,6 +354,7 @@ private fun HeroCard(
                     category = transaction.category,
                     size = 32.dp,
                     background = Color.White,
+                    contentDescription = null,
                 )
                 Text(
                     text = transaction.category.name,

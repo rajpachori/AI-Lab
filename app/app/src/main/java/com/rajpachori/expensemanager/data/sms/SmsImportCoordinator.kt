@@ -1,0 +1,66 @@
+package com.rajpachori.expensemanager.data.sms
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.rajpachori.expensemanager.data.TransactionRepository
+import com.rajpachori.expensemanager.model.AppZone
+import com.rajpachori.expensemanager.model.Transaction
+import java.time.LocalDate
+
+/**
+ * Remembers that demo data has been replaced. Shared between the repository factory
+ * and the importer so a relaunch does not reseed the mockups (product decision, S10).
+ */
+interface DemoDataState {
+    val demoCleared: Boolean
+    fun markDemoCleared()
+}
+
+class DemoDataStore(private val preferences: SharedPreferences) : DemoDataState {
+    override val demoCleared: Boolean
+        get() = preferences.getBoolean(KeyDemoCleared, false)
+
+    override fun markDemoCleared() {
+        preferences.edit().putBoolean(KeyDemoCleared, true).apply()
+    }
+
+    companion object {
+        const val KeyDemoCleared = "demo_cleared"
+    }
+}
+
+/**
+ * The one path from device SMS to stored rows.
+ *
+ * The first genuinely transactional message replaces the seeded demo corpus; after
+ * that the import is only additive and deduplicated. Clearing only happens when a
+ * parseable message exists, so granting access to an empty inbox does not wipe the
+ * sample data the user is looking at.
+ */
+class SmsImportCoordinator(
+    private val repository: TransactionRepository,
+    private val importer: SmsImporter,
+    private val demoData: DemoDataState,
+    private val parser: (SmsMessage) -> Transaction? = SmsParser::parse,
+) {
+
+    suspend fun importFromInbox(context: Context): SmsImportResult {
+        val messages = SmsInboxReader.readRecent(context)
+        return importMessages(messages)
+    }
+
+    suspend fun importMessages(messages: List<SmsMessage>): SmsImportResult {
+        if (messages.isEmpty()) return SmsImportResult(imported = 0, duplicates = 0, rejected = 0)
+
+        val hasTransaction = messages.any { parser(it) != null }
+        if (hasTransaction && !demoData.demoCleared) {
+            repository.clearAll()
+            demoData.markDemoCleared()
+        }
+        return importer.import(messages)
+    }
+
+    /** For tests and diagnostics: the exact look-back start used by the reader. */
+    fun windowStart(today: LocalDate = LocalDate.now(AppZone)): LocalDate =
+        today.minusMonths(SmsInboxReader.WindowMonths.toLong())
+}

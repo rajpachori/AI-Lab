@@ -99,6 +99,10 @@ object SmsParser {
         RegexOption.IGNORE_CASE,
     )
 
+    /** True when the sender belongs to one of the eight supported institutions (SMS-03, SMS-13). */
+    fun isSupportedSender(sender: String): Boolean =
+        sender.uppercase(Locale.ROOT).substringBefore("-").trim() in senderInstitutions
+
     /** Returns null for anything that is not a supported financial transaction. */
     fun parse(message: SmsMessage): Transaction? {
         val sender = message.sender.uppercase(Locale.ROOT).substringBefore("-").trim()

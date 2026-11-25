@@ -4,12 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -17,17 +21,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -35,6 +46,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.MonthTotal
 import com.rajpachori.expensemanager.model.PeriodSelection
@@ -48,10 +60,15 @@ import com.rajpachori.expensemanager.ui.components.SearchIcon
 import com.rajpachori.expensemanager.ui.components.TreeRow
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.monthShortName
+import com.rajpachori.expensemanager.ui.sms.rememberSmsPermissionState
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
+import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
+import com.rajpachori.expensemanager.ui.theme.ChipBlue
 import com.rajpachori.expensemanager.ui.theme.ExpenseManagerTheme
+import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
+import com.rajpachori.expensemanager.ui.theme.Radius
 import com.rajpachori.expensemanager.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
@@ -69,13 +86,51 @@ fun TreeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val smsPermission = rememberSmsPermissionState()
+    var disclosureVisible by remember { mutableStateOf(false) }
 
     WhiteStatusBarIcons()
 
-    // Coming back from the list or detail after an edit/delete must show new totals
-    // (TREE-08) without flashing the loading spinner.
+    // SMS-01: disclose before the system permission dialog, and only once per install.
+    LaunchedEffect(smsPermission.granted, smsPermission.disclosureShown) {
+        if (!smsPermission.granted && !smsPermission.disclosureShown) {
+            disclosureVisible = true
+        }
+    }
+
+    suspend fun importSms() {
+        runCatching { AppGraph.smsImport.importFromInbox(context) }
+            .onSuccess { result ->
+                if (result.imported > 0) {
+                    viewModel.refresh(showLoading = false)
+                    snackbarHostState.showSnackbar(
+                        if (result.imported == 1) {
+                            "Imported 1 transaction"
+                        } else {
+                            "Imported ${result.imported} transactions"
+                        },
+                    )
+                }
+            }
+            .onFailure {
+                snackbarHostState.showSnackbar("Could not read SMS. Try again.")
+            }
+    }
+
+    // Coming back from the list, detail, permission dialog or settings: refresh totals
+    // (TREE-08) and pick up newly arrived messages without a spinner.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refresh(showLoading = false)
+        if (smsPermission.granted) {
+            coroutineScope.launch { importSms() }
+        }
+    }
+
+    // Granting permission does not always produce a resume in the same frame, so this
+    // covers the first import after the dialog as well.
+    LaunchedEffect(smsPermission.granted) {
+        if (smsPermission.granted) importSms()
     }
 
     val showUnavailable: () -> Unit = {
@@ -120,7 +175,90 @@ fun TreeScreen(
                     },
                     onToggleYear = viewModel::toggleYear,
                     onToggleAll = viewModel::toggleAll,
+                    showSmsBanner = !smsPermission.granted && smsPermission.disclosureShown,
+                    onEnableSms = smsPermission.enableSms,
                 )
+            }
+        }
+    }
+
+    if (disclosureVisible) {
+        SmsDisclosureDialog(
+            onAllow = {
+                smsPermission.markDisclosureShown()
+                disclosureVisible = false
+                smsPermission.enableSms()
+            },
+            onDismiss = {
+                smsPermission.markDisclosureShown()
+                disclosureVisible = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun SmsDisclosureDialog(
+    onAllow: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Read your bank SMS?",
+                style = MaterialTheme.typography.titleLarge,
+                color = Ink,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(
+                    text = "Expense Manager reads transaction messages from supported " +
+                        "banks, cards and payment apps so expenses are added for you.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkMuted,
+                )
+                Text(
+                    text = "• Messages stay on this phone; nothing is uploaded.\n" +
+                        "• Only the last 12 months of supported senders are read.\n" +
+                        "• OTPs, offers and personal messages are ignored.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkMuted,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onAllow) {
+                Text("Allow SMS access", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Not now", color = InkMuted) }
+        },
+        containerColor = Color.White,
+    )
+}
+
+@Composable
+private fun SmsOffBanner(onEnable: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = ChipBlue,
+        shape = RoundedCornerShape(Radius.md),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "SMS access is off. Showing sample data.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = BrandBlueDeep,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onEnable) {
+                Text("Enable", color = BrandBlue, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -132,6 +270,8 @@ private fun TreeContent(
     onOpen: (PeriodSelection) -> Unit,
     onToggleYear: (Int) -> Unit,
     onToggleAll: () -> Unit,
+    showSmsBanner: Boolean = false,
+    onEnableSms: () -> Unit = {},
 ) {
     val summary = state.summary ?: return
 
@@ -144,6 +284,13 @@ private fun TreeContent(
             bottom = Spacing.xxl,
         ),
     ) {
+        if (showSmsBanner) {
+            item(key = "sms-banner") {
+                SmsOffBanner(onEnable = onEnableSms)
+                Spacer(Modifier.height(Spacing.sm))
+            }
+        }
+
         item(key = "all") {
             TreeRow(
                 label = "All",
@@ -228,15 +375,24 @@ private fun TreeTopBar(
         },
         navigationIcon = {
             IconButton(onClick = onMenu) {
-                MenuIcon(tint = Color.White)
+                MenuIcon(
+                    tint = Color.White,
+                    modifier = Modifier.semantics { contentDescription = "Menu" },
+                )
             }
         },
         actions = {
             IconButton(onClick = onSearch) {
-                SearchIcon(tint = Color.White)
+                SearchIcon(
+                    tint = Color.White,
+                    modifier = Modifier.semantics { contentDescription = "Search" },
+                )
             }
             IconButton(onClick = onFilter) {
-                FilterIcon(tint = Color.White)
+                FilterIcon(
+                    tint = Color.White,
+                    modifier = Modifier.semantics { contentDescription = "Filter" },
+                )
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(

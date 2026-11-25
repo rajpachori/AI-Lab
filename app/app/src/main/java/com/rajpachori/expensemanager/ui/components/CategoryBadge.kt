@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rajpachori.expensemanager.model.Category
@@ -36,12 +38,18 @@ fun CategoryBadge(
     modifier: Modifier = Modifier,
     size: Dp = Sizes.iconBadge,
     background: Color = ChipBlue,
+    contentDescription: String? = category.name,
 ) {
+    val base = modifier
+        .size(size)
+        .clip(CircleShape)
+        .background(background)
     Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(background),
+        modifier = if (contentDescription == null) {
+            base
+        } else {
+            base.semantics { this.contentDescription = contentDescription }
+        },
         contentAlignment = Alignment.Center,
     ) {
         CategoryGlyph(

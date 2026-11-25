@@ -1,0 +1,58 @@
+# Installing the v1 APK
+
+This build is a debug-signed, sideloaded APK. It is **not** a Play Store release;
+`READ_SMS` makes Play distribution a separate, policy-gated track (D11).
+
+## Artefact
+
+`build-artifacts/expense-manager-debug.apk` (git-ignored, but it is inside the
+Drive-synced project folder so it is easy to copy to a phone).
+
+Rebuild it with:
+
+```powershell
+cd app
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew.bat :app:assembleDebug
+```
+
+The APK lands in the redirected build directory; copy it to `build-artifacts/` if
+you want the Drive copy refreshed.
+
+## Install over USB
+
+1. On the phone, open **Settings → About phone** and tap **HyperOS version** seven
+   times to enable Developer options.
+2. **Settings → Additional settings → Developer options**: enable **USB debugging**
+   and, if present, **Install via USB**. HyperOS may require a Xiaomi account and a
+   SIM for that switch.
+3. Connect USB, accept the debugging prompt, then:
+
+```powershell
+adb devices
+adb install -r "C:\Users\rajpa\My Drive\Growth\Learning\Technology\AI\DeepSeek\build-artifacts\expense-manager-debug.apk"
+```
+
+If `adb install` is blocked, copy the APK to the phone and open it from Files,
+allowing **Install unknown apps** for that file manager.
+
+## First run
+
+1. Enter any valid Indian mobile number (10 digits, starting 6–9).
+2. OTP is fixed to **123456** in this debug build.
+3. The disclosure dialog appears immediately after login. Tap **Allow SMS access**,
+   then **Allow** the system SMS permission.
+4. Supported bank/payment messages from the last 12 months are imported, replacing
+   the seeded sample data on the first successful import.
+
+## What to expect
+
+- Only senders from the eight supported institutions are read: ICICI, HDFC, SBI,
+  Axis, Kotak, Amazon Pay, PhonePe and Google Pay. Everything else is ignored.
+- If SMS access is denied, the tree keeps the sample data and shows an **SMS access
+  is off** banner with an **Enable** action.
+- New messages are picked up whenever the tree screen resumes (launch, returning
+  from another app or another screen); duplicates are ignored.
+- **Known v1 limitation:** rows live in memory until the S12 storage work. Imported
+  SMS transactions reappear after a restart because the inbox is re-imported, but
+  edits and deletions made in the app do not survive a restart yet.
