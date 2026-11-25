@@ -1,0 +1,101 @@
+package com.rajpachori.expensemanager.ui.transactions
+
+import com.rajpachori.expensemanager.data.FakeTransactionRepository
+import com.rajpachori.expensemanager.model.PeriodSelection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TransactionListViewModelTest {
+
+    private val dispatcher = UnconfinedTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun viewModel(period: PeriodSelection = PeriodSelection.month(2026, 6)) =
+        TransactionListViewModel(period, FakeTransactionRepository())
+
+    @Test
+    fun `month shows its total and newest first rows`() = runTest {
+        val state = viewModel().state.value
+
+        assertFalse(state.loading)
+        assertEquals(PeriodSelection.month(2026, 6), state.period)
+        assertEquals(13_196_300L, state.summary?.totalMinor)
+        assertEquals(11, state.rows.size)
+        assertEquals(state.rows.map { it.occurredAt }.sortedDescending(), state.rows.map { it.occurredAt })
+        // The refund and transfer are present in the list, but not in the total.
+        assertTrue(state.rows.any { it.id == "j26_refund" })
+        assertTrue(state.rows.any { it.id == "j26_transfer" })
+    }
+
+    @Test
+    fun `switching to a year refreshes total and rows`() = runTest {
+        val vm = viewModel()
+
+        vm.selectPeriod(PeriodSelection.year(2026))
+
+        assertEquals(49_132_000L, vm.state.value.summary?.totalMinor)
+        assertEquals(36, vm.state.value.rows.size)
+        assertEquals(PeriodSelection.year(2026), vm.state.value.period)
+    }
+
+    @Test
+    fun `switching to all time refreshes total and rows`() = runTest {
+        val vm = viewModel()
+
+        vm.selectPeriod(PeriodSelection.All)
+
+        assertEquals(89_214_500L, vm.state.value.summary?.totalMinor)
+        assertEquals(71, vm.state.value.rows.size)
+    }
+
+    @Test
+    fun `jumping to an older year works in one step`() = runTest {
+        val vm = viewModel()
+
+        vm.selectPeriod(PeriodSelection.month(2025, 12))
+
+        assertEquals(1_210_000L, vm.state.value.summary?.totalMinor)
+        assertEquals(5, vm.state.value.rows.size)
+        assertEquals(PeriodSelection.month(2025, 12), vm.state.value.period)
+    }
+
+    @Test
+    fun `empty period returns zero and no rows`() = runTest {
+        val empty = TransactionListViewModel(PeriodSelection.All, FakeTransactionRepository(emptyList()))
+
+        assertEquals(0L, empty.state.value.summary?.totalMinor)
+        assertTrue(empty.state.value.rows.isEmpty())
+        assertFalse(empty.state.value.loading)
+    }
+
+    @Test
+    fun `selecting the same period keeps the loaded state`() = runTest {
+        val vm = viewModel()
+        val before = vm.state.value
+
+        vm.selectPeriod(PeriodSelection.month(2026, 6))
+
+        assertEquals(before.rows, vm.state.value.rows)
+        assertFalse(vm.state.value.loading)
+    }
+}

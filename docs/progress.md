@@ -15,14 +15,14 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S4 | Data seam | `TransactionRepository` + fake data + money/date formatters, totals tested | [x] |
 | S5 | Login | Layout, validation, fixed OTP `123456`, navigation | [x] |
 | S6 | Tree | All → year → month, expand/collapse, selection | [x] |
-| S7 | List | Period header, circular total, rows, sorting, empty state | [ ] |
+| S7 | List | Period header, circular total, rows, sorting, empty state | [x] |
 | S8 | Detail | Summary card, institution row, direction toggle, notes, read-only SMS | [ ] |
 | S9 | SMS pipeline | Parser + 8 institution fixtures + dedup + Needs Review | [ ] |
 | S10 | Hardening | Back stack, a11y, formatters, APK on a real device | [ ] |
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **S7**
+Current session: **S8**
 
 ## Toolchain baseline (verified in S2)
 
@@ -96,11 +96,30 @@ so a different machine builds into `app/app/build/` as usual.
   month stays tinted after BACK — matching mockup 2's two tinted rows.
 - `ui/tree/TreeScreen.kt` uses a `LazyColumn`, so long histories scroll (TREE-10).
   Toolbar icons are inert except for the snackbar (D20).
-- `ui/transactions/TransactionListScreen.kt` is an S6 scaffold: it proves the chosen
-  period reaches the list by querying the repository and showing its total and count.
-  S7 replaces it with the real header, circular total and rows.
+- `ui/transactions/TransactionListScreen.kt` was an S6 scaffold proving the period
+  reached the list; S7 replaced it with the real screen.
 - `ui/components/SystemBars.kt` switches the status bar to white icons while a blue
   app bar is on screen and restores the previous setting on the way out.
+
+## All Transactions (S7)
+
+- `ui/transactions/TransactionListViewModel` owns the current period, reloads both the
+  total and the rows on every change, and cancels a superseded load so a slow response
+  cannot overwrite a newer period (TXN-02).
+- The period menu (D21) lists All Time, every year, and the months of the year being
+  viewed; tapping another year switches to it in one tap, and reopening lists that
+  year's months. This is the "jump to another year" behaviour requested for v1.
+- `TotalRing` (TXN-03) draws the 228dp ring, the arrow badge and the total through
+  `MoneyText`, so it cannot disagree with the tree or the rows.
+- Rows reuse `TransactionRow` with TXN-08 ordering from the repository. Category
+  badges use a drawn glyph per category (`CategoryBadge`, TXN-06) instead of a
+  merchant initial; direction still has both a glyph and a text label (TXN-07).
+- Rows are one `Surface` each, with rounded corners only on the first and last, which
+  gives mockup 3's card without nesting a scrolling `Column` inside a `LazyColumn`.
+- Empty periods show an explicit card (TXN-12); the ring shows ₹0.
+- Toolbar icons are inert by D05 (snackbar). Tapping a row passes the transaction id
+  to `ui/detail/TransactionInfoScreen`, which is an S8 scaffold: it loads that id and
+  shows the merchant, amount and timestamp, proving TXN-09.
 
 ## Acceptance tests per session
 
@@ -127,7 +146,7 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-24 | Mockup 2's 2025 month rows sum to ₹4,60,825 but its own year row says ₹4,00,825. Contract totals win, so the Dec 2025 fixture is ₹12,100 (D18) | — |
 | 2026-11-24 | Terms & Privacy Policy has no supplied legal copy or URL; the in-app screen says so rather than inventing terms | — |
 | 2026-11-25 | Tree toolbar icons are inert by D20; search/filter UI is undefined until PRD question 7 is answered | — |
-| 2026-11-25 | `TransactionListScreen` is an S6 scaffold (total + count only), replaced in S7 | — |
+| 2026-11-25 | `TransactionInfoScreen` is an S8 scaffold (merchant, amount, timestamp only), replaced in S8 | — |
 
 ## How to resume in a fresh session
 

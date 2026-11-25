@@ -311,3 +311,139 @@ fun FilterIcon(
         )
     }
 }
+
+/** Small triangle used by the period dropdown in mockup 3. */
+@Composable
+fun ChevronDownIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = BrandBlue,
+    size: Dp = 14.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val path = Path().apply {
+            moveTo(w * 0.14f, h * 0.34f)
+            lineTo(w * 0.5f, h * 0.7f)
+            lineTo(w * 0.86f, h * 0.34f)
+        }
+        drawPath(
+            path = path,
+            color = tint,
+            style = Stroke(
+                width = 1.8.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
+        )
+    }
+}
+
+/** Diagonal arrow inside the circular total (mockup 3). */
+@Composable
+fun ArrowUpRightIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = BrandBlue,
+    size: Dp = 20.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = 2.dp.toPx()
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.24f, h * 0.76f),
+            end = Offset(w * 0.76f, h * 0.24f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.42f, h * 0.24f),
+            end = Offset(w * 0.76f, h * 0.24f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.76f, h * 0.24f),
+            end = Offset(w * 0.76f, h * 0.58f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/** Two overlapping cards — the left-most toolbar action in mockup 3. */
+@Composable
+fun StatementIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = BrandBlue,
+    size: Dp = 22.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = 1.6.dp.toPx()
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(w * 0.34f, h * 0.14f),
+            size = Size(w * 0.54f, h * 0.58f),
+            cornerRadius = CornerRadius(2.dp.toPx()),
+            style = Stroke(width = stroke),
+        )
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(w * 0.10f, h * 0.30f),
+            size = Size(w * 0.54f, h * 0.58f),
+            cornerRadius = CornerRadius(2.dp.toPx()),
+            style = Stroke(width = stroke),
+        )
+        listOf(0.48f, 0.62f, 0.76f).forEach { y ->
+            drawLine(
+                color = tint,
+                start = Offset(w * 0.20f, h * y),
+                end = Offset(w * 0.54f, h * y),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
+/** List with a plus badge — the right-most toolbar action in mockup 3. */
+@Composable
+fun AddListIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = BrandBlue,
+    size: Dp = 22.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = 1.6.dp.toPx()
+        listOf(0.24f, 0.48f, 0.72f).forEachIndexed { index, y ->
+            drawLine(
+                color = tint,
+                start = Offset(w * 0.10f, h * y),
+                end = Offset(w * if (index == 2) 0.44f else 0.62f, h * y),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+        }
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.74f, h * 0.52f),
+            end = Offset(w * 0.74f, h * 0.88f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.56f, h * 0.70f),
+            end = Offset(w * 0.92f, h * 0.70f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}

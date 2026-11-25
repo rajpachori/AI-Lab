@@ -25,6 +25,10 @@ val AccentGold = Color(0xFFF2A33C)
 val ErrorRed = Color(0xFFB3261E)
 val IncomeGreen = Color(0xFF1B7F4B)
 
+// All Transactions (mockup 3): the ring around the total and the row separators.
+val RingTrack = Color(0xFFBFDDFB)
+val DividerGrey = Color(0xFFE7EDF4)
+
 // Dark equivalents: same hues, so the app does not look like a different product.
 val DarkSurface = Color(0xFF0E1520)
 val DarkSurfaceCard = Color(0xFF16202E)

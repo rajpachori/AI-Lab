@@ -8,6 +8,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
+import com.rajpachori.expensemanager.ui.detail.TransactionInfoScreen
 import com.rajpachori.expensemanager.ui.login.LoginScreen
 import com.rajpachori.expensemanager.ui.terms.TermsScreen
 import com.rajpachori.expensemanager.ui.transactions.TransactionListScreen
@@ -23,6 +24,8 @@ private object Routes {
      * which of year/month are read, so the unused one is ignored on the way in.
      */
     const val Transactions = "transactions?scope={scope}&year={year}&month={month}"
+
+    const val TransactionInfo = "transaction/{transactionId}"
 
     fun transactions(period: PeriodSelection): String {
         val year = period.year ?: -1
@@ -80,6 +83,20 @@ fun AppNavHost() {
             )
             TransactionListScreen(
                 period = period,
+                onBack = { navController.popBackStack() },
+                onOpenTransaction = { transactionId ->
+                    navController.navigate("transaction/$transactionId")
+                },
+            )
+        }
+        composable(
+            route = Routes.TransactionInfo,
+            arguments = listOf(
+                navArgument("transactionId") { type = NavType.StringType },
+            ),
+        ) { entry ->
+            TransactionInfoScreen(
+                transactionId = entry.arguments?.getString("transactionId").orEmpty(),
                 onBack = { navController.popBackStack() },
             )
         }
