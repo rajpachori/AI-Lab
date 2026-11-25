@@ -202,6 +202,11 @@ so a different machine builds into `app/app/build/` as usual.
   a real `AX-HDFCBK-S` message: Swiggy ₹500 imported and the sample data was replaced.
 - Version bumped to `0.1.1` (versionCode 2); the APK at
   `build-artifacts/expense-manager-debug.apk` is the updated build.
+- **0.1.2:** added a real adaptive launcher icon (blue field, white wallet with a
+  receipt behind it) in `drawable/ic_launcher_*` + `mipmap-anydpi-v26`, with a
+  monochrome layer for Android 13 themed icons and the manifest now declaring
+  `android:icon` / `android:roundIcon`. Verified in the emulator app drawer; versionCode
+  is 3.
 
 ## Acceptance tests per session
 

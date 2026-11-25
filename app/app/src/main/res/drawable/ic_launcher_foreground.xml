@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Receipt peeking above the wallet. -->
+    <path
+        android:fillColor="#CFE8FD"
+        android:pathData="M44,28h20a4,4 0 0 1 4,4v28h-28v-28a4,4 0 0 1 4,-4z" />
+    <path
+        android:pathData="M46,36h16 M46,43h16 M46,50h10"
+        android:strokeColor="#035DE8"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round" />
+
+    <!-- Wallet body. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,52h36a8,8 0 0 1 8,8v16a8,8 0 0 1 -8,8h-36a8,8 0 0 1 -8,-8v-16a8,8 0 0 1 8,-8z" />
+
+    <!-- Clasp, punched through to the background blue. -->
+    <path
+        android:fillColor="#035DE8"
+        android:pathData="M68,64a4,4 0 1 0 0,8a4,4 0 1 0 0,-8z" />
+</vector>
