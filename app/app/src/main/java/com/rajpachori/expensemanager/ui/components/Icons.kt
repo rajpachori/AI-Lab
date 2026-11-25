@@ -228,3 +228,86 @@ fun BackArrowIcon(
         )
     }
 }
+
+/** Hamburger on the tree toolbar (mockup 2). No drawer exists in v1. */
+@Composable
+fun MenuIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = BrandBlue,
+    size: Dp = 22.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = 2.dp.toPx()
+        listOf(0.26f, 0.5f, 0.74f).forEach { y ->
+            drawLine(
+                color = tint,
+                start = Offset(w * 0.10f, h * y),
+                end = Offset(w * 0.90f, h * y),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
+/** Search entry point on the tree toolbar (TREE-09). */
+@Composable
+fun SearchIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = BrandBlue,
+    size: Dp = 22.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = 2.dp.toPx()
+        val radius = w * 0.30f
+        val center = Offset(w * 0.44f, h * 0.42f)
+        drawCircle(
+            color = tint,
+            radius = radius,
+            center = center,
+            style = Stroke(width = stroke),
+        )
+        drawLine(
+            color = tint,
+            start = Offset(center.x + radius * 0.72f, center.y + radius * 0.72f),
+            end = Offset(w * 0.87f, h * 0.87f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/** Funnel outline on the tree toolbar (TREE-09). */
+@Composable
+fun FilterIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = BrandBlue,
+    size: Dp = 22.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val path = Path().apply {
+            moveTo(w * 0.10f, h * 0.18f)
+            lineTo(w * 0.90f, h * 0.18f)
+            lineTo(w * 0.58f, h * 0.52f)
+            lineTo(w * 0.58f, h * 0.86f)
+            lineTo(w * 0.42f, h * 0.74f)
+            lineTo(w * 0.42f, h * 0.52f)
+            close()
+        }
+        drawPath(
+            path = path,
+            color = tint,
+            style = Stroke(
+                width = 1.8.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
+        )
+    }
+}

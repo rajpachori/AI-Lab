@@ -14,7 +14,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S3 | Design system | Colour/type/spacing tokens + 4 shared components with previews | [x] |
 | S4 | Data seam | `TransactionRepository` + fake data + money/date formatters, totals tested | [x] |
 | S5 | Login | Layout, validation, fixed OTP `123456`, navigation | [x] |
-| S6 | Tree | All → year → month, expand/collapse, selection | [ ] |
+| S6 | Tree | All → year → month, expand/collapse, selection | [x] |
 | S7 | List | Period header, circular total, rows, sorting, empty state | [ ] |
 | S8 | Detail | Summary card, institution row, direction toggle, notes, read-only SMS | [ ] |
 | S9 | SMS pipeline | Parser + 8 institution fixtures + dedup + Needs Review | [ ] |
@@ -22,7 +22,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **S6**
+Current session: **S7**
 
 ## Toolchain baseline (verified in S2)
 
@@ -35,6 +35,8 @@ Current session: **S6**
 | compileSdk | 37 + `compileSdkMinor = 2` | Minor API levels need the separate property |
 | targetSdk / minSdk | 37 / 26 | |
 | JDK | JBR 25 | `org.gradle.java.home` in `~/.gradle/gradle.properties` |
+| Navigation | 2.10.2 | `navigation-compose`, argument-based period routes |
+| coroutines-test | 1.11.0 | Test-only `Dispatchers.setMain` for ViewModel tests |
 | AVD | `Medium_Phone_API_37.0` | Android 17 x86_64 |
 | Build outputs | `%LOCALAPPDATA%\Temp\opencode\em-build\<module>` | Moved off Google Drive, see below |
 
@@ -80,7 +82,25 @@ so a different machine builds into `app/app/build/` as usual.
   the tree exits instead of returning to the form.
 - `ui/terms/TermsScreen.kt` is an in-app placeholder (O01 answer): it states plainly that legal
   copy has not been supplied, plus the on-device data statement. Swap in real copy/URL later.
-- `ui/tree/TreePlaceholder.kt` is temporary scaffolding for S6 and must be deleted then.
+- `ui/tree/TreePlaceholder.kt` was S5 scaffolding; deleted in S6 when the real tree landed.
+
+## Tree (S6)
+
+- `ui/tree/TreeViewModel` loads `summary()` once and derives every row from it; the
+  current year opens by default (newest year if the current one is empty, D19).
+- `ui/tree/TreeLogic.kt` holds expansion as pure functions so the toggle matrix is
+  unit tested: one year, the root chevron (collapse-all then expand-all), and the
+  fallback rule.
+- Row taps navigate (TREE-06); only the chevron expands, so opening a year never
+  accidentally leaves the screen. Selection is remembered, which is why the visited
+  month stays tinted after BACK — matching mockup 2's two tinted rows.
+- `ui/tree/TreeScreen.kt` uses a `LazyColumn`, so long histories scroll (TREE-10).
+  Toolbar icons are inert except for the snackbar (D20).
+- `ui/transactions/TransactionListScreen.kt` is an S6 scaffold: it proves the chosen
+  period reaches the list by querying the repository and showing its total and count.
+  S7 replaces it with the real header, circular total and rows.
+- `ui/components/SystemBars.kt` switches the status bar to white icons while a blue
+  app bar is on screen and restores the previous setting on the way out.
 
 ## Acceptance tests per session
 
@@ -106,6 +126,8 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-23 | `docs/requirements.md` image links point at `../mockups/` because the screenshots live there, not in `docs/screenshots/` | — |
 | 2026-11-24 | Mockup 2's 2025 month rows sum to ₹4,60,825 but its own year row says ₹4,00,825. Contract totals win, so the Dec 2025 fixture is ₹12,100 (D18) | — |
 | 2026-11-24 | Terms & Privacy Policy has no supplied legal copy or URL; the in-app screen says so rather than inventing terms | — |
+| 2026-11-25 | Tree toolbar icons are inert by D20; search/filter UI is undefined until PRD question 7 is answered | — |
+| 2026-11-25 | `TransactionListScreen` is an S6 scaffold (total + count only), replaced in S7 | — |
 
 ## How to resume in a fresh session
 

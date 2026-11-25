@@ -39,6 +39,8 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D16 | How is money represented? | **Integer minor units (paise) in a `Long`. Never `Double`/`Float`.** Formatted to INR at the UI edge. | Floating-point money is a correctness bug waiting to happen. |
 | D17 | Date/time storage | Store `Instant` (UTC epoch millis) plus the original offset when the SMS supplies it; display in device timezone. | PRD §5.1 requires transaction time, not SMS receipt time. |
 | D18 | Mockup 2's 2025 months contradict its own year total (rows sum to ₹4,60,825, year says ₹4,00,825) | The contract totals win: root ₹8,92,145, 2026 ₹4,91,320, 2025 ₹4,00,825. Dec 2025 is seeded as ₹12,100 so every level reconciles. | A total that does not equal its children is a correctness bug; PRD §3.2 requires them to match. |
+| D19 | Tree initial state and row taps | Opens with the **current year** expanded, all other years collapsed. Tapping a year or month navigates to All Transactions immediately; only the chevron expands/collapses (TREE-05/06). If the current year has no rows, the newest year present is opened instead. | Product owner decision, 2026-11-25: the tree should show where you are now, and selection should be one tap away. |
+| D20 | Tree toolbar icons | Hamburger, search and filter render to match mockup 2 but do nothing in v1 except a "Not available in this version" snackbar. | Same treatment as D05; search/filter UI is undefined (PRD open question 7). |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -63,3 +65,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-11-23 | Initial decisions D01–D17 from PRD §8 and architecture §11. |
 | 2026-11-24 | D18: mockup 2's 2025 month figures are inconsistent with its year total; contract totals applied. |
 | 2026-11-24 | O01 answered: OTP feedback names the debug code; Terms opens an in-app placeholder. Legal copy/URL still outstanding. |
+| 2026-11-25 | D19/D20: current year expands by default, year/month taps navigate immediately, tree toolbar stays inert in v1. |

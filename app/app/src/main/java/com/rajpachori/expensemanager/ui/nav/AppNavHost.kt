@@ -1,17 +1,34 @@
 package com.rajpachori.expensemanager.ui.nav
 
 import androidx.compose.runtime.Composable
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.rajpachori.expensemanager.model.PeriodSelection
+import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.ui.login.LoginScreen
 import com.rajpachori.expensemanager.ui.terms.TermsScreen
-import com.rajpachori.expensemanager.ui.tree.TreePlaceholder
+import com.rajpachori.expensemanager.ui.transactions.TransactionListScreen
+import com.rajpachori.expensemanager.ui.tree.TreeScreen
 
 private object Routes {
     const val Login = "login"
     const val Terms = "terms"
     const val Tree = "tree"
+
+    /**
+     * `-1` means "not set", because navigation arguments cannot be null. Scope decides
+     * which of year/month are read, so the unused one is ignored on the way in.
+     */
+    const val Transactions = "transactions?scope={scope}&year={year}&month={month}"
+
+    fun transactions(period: PeriodSelection): String {
+        val year = period.year ?: -1
+        val month = period.month ?: -1
+        return "transactions?scope=${period.scope.name}&year=$year&month=$month"
+    }
 }
 
 @Composable
@@ -34,7 +51,37 @@ fun AppNavHost() {
             TermsScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.Tree) {
-            TreePlaceholder()
+            TreeScreen(onOpenPeriod = { period -> navController.navigate(Routes.transactions(period)) })
+        }
+        composable(
+            route = Routes.Transactions,
+            arguments = listOf(
+                navArgument("scope") {
+                    type = NavType.StringType
+                    defaultValue = Scope.ALL.name
+                },
+                navArgument("year") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                },
+                navArgument("month") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                },
+            ),
+        ) { entry ->
+            val arguments = entry.arguments
+            val period = PeriodSelection(
+                scope = arguments?.getString("scope")
+                    ?.let { runCatching { Scope.valueOf(it) }.getOrNull() }
+                    ?: Scope.ALL,
+                year = arguments?.getInt("year")?.takeIf { it > 0 },
+                month = arguments?.getInt("month")?.takeIf { it > 0 },
+            )
+            TransactionListScreen(
+                period = period,
+                onBack = { navController.popBackStack() },
+            )
         }
     }
 }
