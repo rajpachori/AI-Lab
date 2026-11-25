@@ -1,0 +1,360 @@
+package com.rajpachori.expensemanager.data.sms
+
+import com.rajpachori.expensemanager.data.Categories
+import com.rajpachori.expensemanager.data.Institutions
+import com.rajpachori.expensemanager.model.AppZone
+import com.rajpachori.expensemanager.model.Category
+import com.rajpachori.expensemanager.model.Direction
+import com.rajpachori.expensemanager.model.Institution
+import com.rajpachori.expensemanager.model.Instrument
+import com.rajpachori.expensemanager.model.ParseStatus
+import com.rajpachori.expensemanager.model.SourceSms
+import com.rajpachori.expensemanager.model.Transaction
+import com.rajpachori.expensemanager.model.normalizedReference
+import java.security.MessageDigest
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.Month
+import java.util.Locale
+
+/**
+ * Rule-based SMS parser for the eight v1 institutions (D08).
+ *
+ * It only ever reads fields that are present: a missing merchant becomes
+ * "Unknown merchant", a missing time becomes 00:00, and either one downgrades the
+ * row to [ParseStatus.NEEDS_REVIEW]. Nothing is guessed from unrelated text
+ * (SMS-05, AC-11).
+ */
+object SmsParser {
+
+    const val UnknownMerchant = "Unknown merchant"
+
+    private val senderInstitutions: Map<String, Institution> = mapOf(
+        "ICICIB" to Institutions.Icici,
+        "ICICIBK" to Institutions.Icici,
+        "ICICI" to Institutions.Icici,
+        "HDFCBK" to Institutions.Hdfc,
+        "HDFCB" to Institutions.Hdfc,
+        "HDFC" to Institutions.Hdfc,
+        "SBIINB" to Institutions.Sbi,
+        "SBIBK" to Institutions.Sbi,
+        "SBI" to Institutions.Sbi,
+        "AXISBK" to Institutions.Axis,
+        "AXIS" to Institutions.Axis,
+        "KOTAKB" to Institutions.Kotak,
+        "KOTAK" to Institutions.Kotak,
+        "AMZNPY" to Institutions.AmazonPay,
+        "AMAZONPAY" to Institutions.AmazonPay,
+        "PHONEPE" to Institutions.PhonePe,
+        "PHONPE" to Institutions.PhonePe,
+        "GOOGLEPAY" to Institutions.GPay,
+        "GPAY" to Institutions.GPay,
+        "GOOGLE" to Institutions.GPay,
+    )
+
+    private val amountPattern = Regex(
+        """(?:INR|Rs\.?|₹)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val referencePattern = Regex(
+        """(?:UPI\s+Ref(?:erence)?(?:\s*(?:No\.?|:))?|Ref(?:erence)?(?:\s*(?:No\.?|:))?|RRN\s*:?)\s*([0-9][0-9 ]{4,}[0-9]|[A-Za-z0-9]{6,})""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val accountSuffixPattern = Regex(
+        """(?:XX|\*{2,})(\d{3,4})\b""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val atPattern = Regex(
+        """\bat\s+([A-Za-z0-9][A-Za-z0-9 &.'-]*?)\s+(?:on|dated|credited|debited|\.|,|$)""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val toPattern = Regex(
+        """\bto\s+([A-Za-z0-9][A-Za-z0-9 &.'-]*?)\s+(?:on|dated|credited|debited|\.|,|Ref|UPI|$)""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val fromPattern = Regex(
+        """\bfrom\s+([A-Za-z0-9][A-Za-z0-9 &.'-]*?)\s+(?:on|dated|credited|debited|\.|,|Ref|UPI|$)""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val dateWithMonthName = Regex(
+        """(\d{1,2})-([A-Za-z]{3})-(\d{2,4})(?:\s+(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val slashDate = Regex(
+        """(\d{1,2})/(\d{1,2})/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val numericDate = Regex(
+        """(\d{1,2})-(\d{1,2})-(\d{2,4})(?:\s+(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val dateWithoutYear = Regex(
+        """(\d{1,2})-([A-Za-z]{3})(?:\s+(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** Returns null for anything that is not a supported financial transaction. */
+    fun parse(message: SmsMessage): Transaction? {
+        val sender = message.sender.uppercase(Locale.ROOT).substringBefore("-").trim()
+        val institution = senderInstitutions[sender] ?: return null
+        val body = message.body
+        val lower = body.lowercase(Locale.ROOT)
+
+        // OTP and marketing traffic must never become a transaction (SMS-04).
+        if (lower.contains("otp")) return null
+        if (containsAny(lower, "cashback", "discount", "coupon", "offer") &&
+            !containsAny(lower, "debited", "spent", "paid", "credited", "transferred")
+        ) {
+            return null
+        }
+
+        val amountMinor = parseAmountMinor(body) ?: return null
+        val direction = parseDirection(lower) ?: return null
+
+        val merchant = extractMerchant(body, direction) ?: UnknownMerchant
+        val category = categoryFor(merchant, direction)
+        val timestamp = parseTimestamp(body, message.receivedAt)
+        val reference = extractReference(body)
+        val suffix = accountSuffixPattern.find(body)?.groupValues?.get(1)
+        val fingerprint = fingerprintOf(message)
+        val dedupKey = reference?.let { "ref:${it.normalizedReference()}" } ?: "fp:$fingerprint"
+
+        val needsReview = category == Categories.Uncategorized ||
+            merchant == UnknownMerchant ||
+            timestamp.timeMissing ||
+            timestamp.dateMissing
+
+        return Transaction(
+            id = "sms_" + sha256(dedupKey).take(12),
+            merchant = merchant,
+            description = null,
+            amountMinor = amountMinor,
+            direction = direction,
+            instrument = parseInstrument(lower),
+            category = category,
+            institution = suffix?.let { institution.copy(accountSuffix = it) } ?: institution,
+            occurredAt = timestamp.occurredAt,
+            notes = "",
+            parseStatus = if (needsReview) ParseStatus.NEEDS_REVIEW else ParseStatus.PARSED,
+            sourceSms = SourceSms(
+                sender = message.sender,
+                receivedAt = message.receivedAt,
+                body = body,
+                messageId = message.id,
+                reference = reference,
+                fingerprint = fingerprint,
+            ),
+        )
+    }
+
+    private fun parseAmountMinor(body: String): Long? {
+        val raw = amountPattern.find(body)?.groupValues?.get(1) ?: return null
+        return raw.replace(",", "").toBigDecimalOrNull()?.movePointRight(2)?.toLong()
+    }
+
+    private fun parseDirection(lower: String): Direction? = when {
+        containsAny(lower, "refund", "reversal", "reversed") -> Direction.REFUND
+        containsAny(lower, "transferred", "transfer to", "trf to") -> Direction.TRANSFER
+        containsAny(lower, "credited", "credit of", "deposited", "received in") -> Direction.INCOME
+        containsAny(lower, "debited", "debit", "spent", "paid", "purchase", "withdrawn", "used for") ->
+            Direction.EXPENSE
+        else -> null
+    }
+
+    private fun extractMerchant(body: String, direction: Direction): String? {
+        val patterns = when (direction) {
+            Direction.INCOME -> listOf(fromPattern, atPattern, toPattern)
+            else -> listOf(atPattern, toPattern, fromPattern)
+        }
+        patterns.forEach { pattern ->
+            pattern.findAll(body).forEach { match ->
+                val candidate = cleanMerchant(match.groupValues[1])
+                if (candidate != null) return candidate
+            }
+        }
+        return null
+    }
+
+    private fun cleanMerchant(raw: String): String? {
+        val candidate = raw.trim().trim('.', ',', ';', ':')
+            .replace(Regex("\\s+"), " ")
+        if (candidate.length < 2 || candidate.length > 60) return null
+        val lower = candidate.lowercase(Locale.ROOT)
+        if (lower.startsWith("a/c") || lower.startsWith("your") || lower == "account") return null
+        if (lower.contains("xx") || lower.contains("account") || lower.contains("inr")) return null
+        if (candidate.all { it.isDigit() }) return null
+
+        val letters = candidate.filter { it.isLetter() }
+        if (letters.length >= 3 && letters.all { it.isUpperCase() }) {
+            return candidate.lowercase(Locale.ROOT).split(" ").joinToString(" ") { word ->
+                word.replaceFirstChar { it.titlecase(Locale.ROOT) }
+            }
+        }
+        return candidate
+    }
+
+    private fun categoryFor(merchant: String, direction: Direction): Category {
+        if (direction == Direction.TRANSFER) return Categories.Transfers
+        val text = merchant.lowercase(Locale.ROOT)
+        return when {
+            containsAny(text, "kims", "apollo", "medical", "hospital", "pharmacy", "clinic", "health") ->
+                Categories.Health
+            containsAny(text, "big bazaar", "dmart", "grofers", "grocer", "reliance fresh") ->
+                Categories.Groceries
+            containsAny(text, "swiggy", "zomato", "restaurant", "cafe", "food") -> Categories.Food
+            containsAny(text, "indian oil", "fuel", "petrol", "diesel", "hp petrol") -> Categories.Transport
+            containsAny(text, "amazon", "flipkart", "myntra", "shopping") -> Categories.Shopping
+            containsAny(text, "airtel", "jio", "bescom", "electricity", "broadband", "bill") ->
+                Categories.Bills
+            containsAny(text, "rent") -> Categories.Rent
+            containsAny(text, "school", "fees", "college", "tuition") -> Categories.Education
+            containsAny(text, "netflix", "bookmyshow", "pvr", "cinema") -> Categories.Entertainment
+            containsAny(text, "irctc", "flight", "hotel", "travel") -> Categories.Travel
+            else -> Categories.Uncategorized
+        }
+    }
+
+    private fun parseInstrument(lower: String): Instrument = when {
+        lower.contains("debit card") -> Instrument.DEBIT_CARD
+        lower.contains("credit card") -> Instrument.CREDIT_CARD
+        lower.contains("upi") || lower.contains("phonepe") || lower.contains("google pay") ->
+            Instrument.UPI
+        lower.contains("wallet") -> Instrument.WALLET
+        lower.contains("neft") || lower.contains("imps") || lower.contains("net banking") ->
+            Instrument.NETBANKING
+        else -> Instrument.BANK
+    }
+
+    private fun extractReference(body: String): String? =
+        referencePattern.find(body)?.groupValues?.get(1)?.takeIf { it.length >= 6 }
+
+    private data class ParsedTimestamp(
+        val occurredAt: Instant,
+        val timeMissing: Boolean,
+        val dateMissing: Boolean,
+    )
+
+    private fun parseTimestamp(body: String, receivedAt: Instant): ParsedTimestamp {
+        dateWithMonthName.find(body)?.let { match ->
+            return buildTimestamp(
+                day = match.groupValues[1],
+                monthName = match.groupValues[2],
+                year = match.groupValues[3],
+                hour = match.groupValues[4],
+                minute = match.groupValues[5],
+                meridiem = match.groupValues[6],
+                receivedAt = receivedAt,
+            )
+        }
+        slashDate.find(body)?.let { match ->
+            return buildTimestamp(
+                day = match.groupValues[1],
+                monthNumber = match.groupValues[2],
+                year = match.groupValues[3],
+                hour = match.groupValues[4],
+                minute = match.groupValues[5],
+                meridiem = match.groupValues[6],
+                receivedAt = receivedAt,
+            )
+        }
+        numericDate.find(body)?.let { match ->
+            return buildTimestamp(
+                day = match.groupValues[1],
+                monthNumber = match.groupValues[2],
+                year = match.groupValues[3],
+                hour = match.groupValues[4],
+                minute = match.groupValues[5],
+                meridiem = match.groupValues[6],
+                receivedAt = receivedAt,
+            )
+        }
+        dateWithoutYear.find(body)?.let { match ->
+            return buildTimestamp(
+                day = match.groupValues[1],
+                monthName = match.groupValues[2],
+                hour = match.groupValues[3],
+                minute = match.groupValues[4],
+                meridiem = match.groupValues[5],
+                receivedAt = receivedAt,
+            )
+        }
+        return ParsedTimestamp(
+            occurredAt = receivedAt,
+            timeMissing = false,
+            dateMissing = true,
+        )
+    }
+
+    private fun buildTimestamp(
+        day: String,
+        monthName: String? = null,
+        monthNumber: String? = null,
+        year: String? = null,
+        hour: String = "",
+        minute: String = "",
+        meridiem: String = "",
+        receivedAt: Instant,
+    ): ParsedTimestamp {
+        val month = when {
+            monthName != null -> Month.entries
+                .firstOrNull { it.name.startsWith(monthName.uppercase(Locale.ROOT)) }
+                ?: return ParsedTimestamp(receivedAt, false, true)
+            else -> monthNumber?.toIntOrNull()?.takeIf { it in 1..12 }?.let(Month::of)
+                ?: return ParsedTimestamp(receivedAt, false, true)
+        }
+
+        val dayOfMonth = day.toIntOrNull()?.takeIf { it in 1..31 }
+            ?: return ParsedTimestamp(receivedAt, false, true)
+
+        val receivedLocal = receivedAt.atZone(AppZone)
+        val explicitYear = year?.toIntOrNull()?.let { if (it < 100) 2000 + it else it }
+        val resolvedYear = explicitYear ?: run {
+            val thisYear = receivedLocal.year
+            val candidate = runCatching { LocalDate.of(thisYear, month, dayOfMonth) }.getOrNull()
+            if (candidate != null && candidate.isAfter(receivedLocal.toLocalDate().plusDays(1))) {
+                thisYear - 1
+            } else {
+                thisYear
+            }
+        }
+
+        val time = if (hour.isBlank()) {
+            LocalTime.MIDNIGHT
+        } else {
+            val parsedHour = hour.toIntOrNull() ?: return ParsedTimestamp(receivedAt, true, false)
+            val parsedMinute = minute.toIntOrNull() ?: 0
+            val adjusted = when (meridiem.uppercase(Locale.ROOT)) {
+                "PM" -> if (parsedHour % 12 == 0) 12 else parsedHour % 12 + 12
+                "AM" -> if (parsedHour == 12) 0 else parsedHour % 12
+                else -> parsedHour
+            }
+            LocalTime.of(adjusted.coerceIn(0, 23), parsedMinute.coerceIn(0, 59))
+        }
+
+        val date = runCatching { LocalDate.of(resolvedYear, month, dayOfMonth) }.getOrNull()
+            ?: return ParsedTimestamp(receivedAt, false, true)
+        val occurredAt = LocalDateTime.of(date, time).atZone(AppZone).toInstant()
+        return ParsedTimestamp(
+            occurredAt = occurredAt,
+            timeMissing = hour.isBlank(),
+            dateMissing = false,
+        )
+    }
+
+    private fun containsAny(text: String, vararg needles: String): Boolean =
+        needles.any { text.contains(it) }
+
+    private fun fingerprintOf(message: SmsMessage): String =
+        sha256("${message.sender.uppercase(Locale.ROOT)}|${message.receivedAt.toEpochMilli()}|${message.body}")
+
+    private fun sha256(value: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+}

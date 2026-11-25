@@ -17,12 +17,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S6 | Tree | All → year → month, expand/collapse, selection | [x] |
 | S7 | List | Period header, circular total, rows, sorting, empty state | [x] |
 | S8 | Detail | Summary card, institution row, direction toggle, notes, read-only SMS | [x] |
-| S9 | SMS pipeline | Parser + 8 institution fixtures + dedup + Needs Review | [ ] |
-| S10 | Hardening | Back stack, a11y, formatters, APK on a real device | [ ] |
+| S9 | SMS pipeline | Parser + 8 institution fixtures + dedup + Needs Review | [x] |
+| S10 | Hardening | Back stack, a11y, READ_SMS permission + device import, APK on a real device | [ ] |
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **S9**
+Current session: **S10**
 
 ## Toolchain baseline (verified in S2)
 
@@ -142,6 +142,30 @@ so a different machine builds into `app/app/build/` as usual.
 - SMS is rendered as plain read-only text in a muted panel and preserves line breaks
   (INFO-06/07); there is no editable field wired to it.
 
+## SMS pipeline (S9)
+
+- `data/sms/SmsParser` is rule-based, one sender-alias table for the 8 institutions
+  (D08), and returns `null` for OTPs, promotions, personal messages and unsupported
+  senders. It never guesses a merchant or time: missing values become "Unknown
+  merchant" / midnight and downgrade the row to `NEEDS_REVIEW` (SMS-05, AC-11).
+- It handles the amount spellings in the corpus (`INR 499`, `Rs.85,000.00`, `₹500`),
+  four date shapes including yearless `28-Jun`, time inference across New Year, masked
+  card/account suffixes only, and bank references with spaces or hyphens.
+- `data/sms/SmsCorpus` holds 12 financial templates and 3 noise messages (OTP, promo,
+  personal). It is separate from `Fixtures` so the mockup totals stay stable; the
+  corpus proves parsing and import in unit tests.
+- `data/sms/SmsImporter` parses a batch, rejects non-financial traffic, and dedupes
+  both within the batch and against stored rows. Identity is the normalised reference,
+  or a SHA-256 fingerprint of sender + receipt instant + body when there is none
+  (D23, SMS-09, AC-10).
+- `TransactionRepository.addAll` is the idempotent insert. It never overwrites an
+  existing row, so a re-import cannot undo a user edit (D03) and does not resurrect a
+  soft-deleted transaction.
+- Uncategorised transactions are imported and visible, flagged `NEEDS_REVIEW` (D24);
+  they are not hidden or held back for confirmation.
+- The device `READ_SMS` source, runtime permission and disclosure screen are **not**
+  wired yet; they belong to S10, so the app still runs on `Fixtures` for now.
+
 ## Acceptance tests per session
 
 | Session | Done when |
@@ -155,7 +179,7 @@ so a different machine builds into `app/app/build/` as usual.
 | S7 | List matches mockup 3; tapping a row opens that transaction's detail |
 | S8 | Toggle persists across navigation and updates totals; SMS field is not editable |
 | S9 | Corpus tests pass; re-importing the same corpus creates zero duplicates |
-| S10 | Full journey works on a physical device; TalkBack announces direction in text |
+| S10 | Full journey works on a physical device; SMS permission imports real messages; TalkBack announces direction in text |
 
 ## Known gaps / debt
 
@@ -168,6 +192,8 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-24 | Terms & Privacy Policy has no supplied legal copy or URL; the in-app screen says so rather than inventing terms | — |
 | 2026-11-25 | Tree toolbar icons are inert by D20; search/filter UI is undefined until PRD question 7 is answered | — |
 | 2026-11-25 | Deleted transactions are soft-deleted in storage but there is no restore/undo UI in v1 (D22) | — |
+| 2026-11-25 | `READ_SMS` permission, disclosure copy and device ingestion are S10; S9 proves the pipeline against the corpus | — |
+| 2026-11-25 | Parse status is stored; a numeric confidence score is not (SMS-11 is a Should) | — |
 
 ## How to resume in a fresh session
 

@@ -54,4 +54,11 @@ interface TransactionRepository {
      * from every list and total. Returns false when the id is unknown or already gone.
      */
     suspend fun delete(id: String): Boolean
+
+    /**
+     * Inserts SMS-imported rows, skipping any whose [Transaction.dedupKey] is already
+     * stored (SMS-09, AC-10). Idempotent: re-importing the same batch returns 0.
+     * Existing rows are never overwritten, so a re-import cannot undo a user edit (D03).
+     */
+    suspend fun addAll(incoming: List<Transaction>): Int
 }

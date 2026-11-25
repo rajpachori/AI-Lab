@@ -35,4 +35,8 @@ data class Transaction(
             Direction.REFUND -> -amountMinor
             Direction.INCOME, Direction.TRANSFER -> 0L
         }
+
+    /** Dedup identity for SMS-imported rows; null for manual rows (SMS-09). */
+    val dedupKey: String?
+        get() = sourceSms?.dedupKey
 }

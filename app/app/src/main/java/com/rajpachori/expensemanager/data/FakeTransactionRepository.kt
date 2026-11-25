@@ -23,6 +23,10 @@ class FakeTransactionRepository(
 
     private val rows: MutableMap<String, Transaction> = initial.associateBy { it.id }.toMutableMap()
 
+    /** Every identity already in storage, so an import is O(1) per message. */
+    private val dedupIndex: MutableSet<String> =
+        initial.mapNotNull { it.dedupKey }.toMutableSet()
+
     override suspend fun summary(scope: Scope, year: Int?, month: Int?): ExpenseSummary {
         val tree = buildTree()
         val total = when (scope) {
@@ -68,6 +72,23 @@ class FakeTransactionRepository(
         val current = rows[id]?.takeUnless { it.deleted } ?: return false
         rows[id] = current.copy(deleted = true, userEdited = true)
         return true
+    }
+
+    override suspend fun addAll(incoming: List<Transaction>): Int {
+        var inserted = 0
+        incoming.forEach { transaction ->
+            val key = transaction.dedupKey
+            val duplicate = if (key != null) {
+                !dedupIndex.add(key)
+            } else {
+                rows.containsKey(transaction.id)
+            }
+            if (!duplicate) {
+                rows[transaction.id] = transaction
+                inserted++
+            }
+        }
+        return inserted
     }
 
     private fun buildTree(): List<YearTotal> {

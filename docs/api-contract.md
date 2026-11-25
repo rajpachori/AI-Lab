@@ -65,7 +65,10 @@ Scope         ALL | YEAR | MONTH
   "sourceSms": {
     "sender": "ICICIB",
     "receivedAt": "2026-06-30T11:02:14+05:30",
-    "body": "ICICI Bank Debit Card XX870 spent INR 499 at Kims Hospital B on 30-Jun 11:02 AM."
+    "body": "ICICI Bank Debit Card XX870 spent INR 499 at Kims Hospital B on 30-Jun 11:02 AM.",
+    "messageId": "sms_88213",
+    "reference": "123456789012",
+    "fingerprint": "9f2c..."
   },
   "userEdited": false,
   "createdAt": "2026-06-30T11:02:20+05:30",
@@ -80,6 +83,10 @@ Notes:
   `"Unknown merchant"` rather than `null`, so the row never renders blank (§3.3).
 - `accountSuffix` is **masked only** (last 3–4 digits). Never a full number (§8).
 - `sourceSms` is absent for manually-created transactions and read-only when present.
+- For SMS-imported rows, `sourceSms.reference` (normalised bank/UPI reference) is the
+  dedup identity when present; otherwise `sourceSms.fingerprint` (SHA-256 of sender,
+  receipt instant and body) is. At least one is present for imported rows, and neither
+  is accepted in a PATCH (§4.6).
 - `userEdited = true` means a human changed a field; auto-classification must not
   overwrite it (D03).
 
