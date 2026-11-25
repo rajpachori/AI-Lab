@@ -35,12 +35,13 @@ fun CategoryBadge(
     category: Category,
     modifier: Modifier = Modifier,
     size: Dp = Sizes.iconBadge,
+    background: Color = ChipBlue,
 ) {
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(ChipBlue),
+            .background(background),
         contentAlignment = Alignment.Center,
     ) {
         CategoryGlyph(

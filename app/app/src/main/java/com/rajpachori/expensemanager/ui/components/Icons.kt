@@ -312,6 +312,60 @@ fun FilterIcon(
     }
 }
 
+/** Overflow affordance in the Transaction Info header (INFO-09). */
+@Composable
+fun MoreVertIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = BrandBlue,
+    size: Dp = 22.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        listOf(0.24f, 0.5f, 0.76f).forEach { y ->
+            drawCircle(
+                color = tint,
+                radius = w * 0.075f,
+                center = Offset(w * 0.5f, h * y),
+            )
+        }
+    }
+}
+
+/** Generic card mark for the institution row; no bank logos are bundled. */
+@Composable
+fun InstitutionCardIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = BrandBlue,
+    size: Dp = 20.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = 1.7.dp.toPx()
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(w * 0.10f, h * 0.24f),
+            size = Size(w * 0.80f, h * 0.54f),
+            cornerRadius = CornerRadius(2.dp.toPx()),
+            style = Stroke(width = stroke),
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.10f, h * 0.40f),
+            end = Offset(w * 0.90f, h * 0.40f),
+            strokeWidth = stroke,
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.22f, h * 0.62f),
+            end = Offset(w * 0.52f, h * 0.62f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
 /** Small triangle used by the period dropdown in mockup 3. */
 @Composable
 fun ChevronDownIcon(

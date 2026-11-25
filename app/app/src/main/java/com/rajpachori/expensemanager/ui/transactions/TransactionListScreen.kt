@@ -41,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rajpachori.expensemanager.model.PeriodSelection
@@ -89,6 +91,10 @@ fun TransactionListScreen(
     var menuExpanded by remember { mutableStateOf(false) }
 
     WhiteStatusBarIcons()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refresh(showLoading = false)
+    }
 
     val showUnavailable: () -> Unit = {
         coroutineScope.launch {

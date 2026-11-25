@@ -42,6 +42,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D19 | Tree initial state and row taps | Opens with the **current year** expanded, all other years collapsed. Tapping a year or month navigates to All Transactions immediately; only the chevron expands/collapses (TREE-05/06). If the current year has no rows, the newest year present is opened instead. | Product owner decision, 2026-11-25: the tree should show where you are now, and selection should be one tap away. |
 | D20 | Tree toolbar icons | Hamburger, search and filter render to match mockup 2 but do nothing in v1 except a "Not available in this version" snackbar. | Same treatment as D05; search/filter UI is undefined (PRD open question 7). |
 | D21 | All Transactions period menu | The menu lists All Time, every year, and the months of the year being viewed. Choosing another year stays on the screen and switches to that year; reopening the menu lists its months. | Product owner decision, 2026-11-25: users must be able to jump years from the period control, not only months of the current year. |
+| D22 | Transaction Info editing and delete | Edit is a modal bottom sheet (merchant, category, direction, notes) opened from the overflow. The inline switch toggles Expense ↔ Income; Refund/Transfer are changed in the sheet. Delete runs immediately, with **no confirmation dialog**. | Product owner decisions, 2026-11-25. Soft delete keeps the row recoverable in storage even though v1 exposes no restore UI. |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -49,7 +50,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 |----|----------|-----------|
 | O01 | ~~Exact OTP message copy, Terms & Privacy URL~~ — answered in S5: OTP feedback is "Debug build — use 123456"; Terms link opens an in-app placeholder screen. Real legal copy and a hosted URL are still unsupplied, tracked as debt | S5 (Login) |
 | O02 | Real bank SMS boilerplate for the 8 institutions | S9 (SMS pipeline) |
-| O03 | Which fields the Edit sheet exposes first | S8 (Detail) |
+| O03 | ~~Which fields the Edit sheet exposes first~~ — answered in S8: merchant, category, direction, notes (D06/D22) | S8 (Detail) |
 
 ## Rejected / deferred
 
@@ -68,3 +69,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-11-24 | O01 answered: OTP feedback names the debug code; Terms opens an in-app placeholder. Legal copy/URL still outstanding. |
 | 2026-11-25 | D19/D20: current year expands by default, year/month taps navigate immediately, tree toolbar stays inert in v1. |
 | 2026-11-25 | D21: All Transactions period menu can jump to any year and lists that year's months. |
+| 2026-11-25 | D22: editing lives in a bottom sheet; delete has no confirmation dialog. |

@@ -64,6 +64,12 @@ class FakeTransactionRepository(
         return updated
     }
 
+    override suspend fun delete(id: String): Boolean {
+        val current = rows[id]?.takeUnless { it.deleted } ?: return false
+        rows[id] = current.copy(deleted = true, userEdited = true)
+        return true
+    }
+
     private fun buildTree(): List<YearTotal> {
         val live = rows.values.filterNot { it.deleted }
 

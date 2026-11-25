@@ -2,7 +2,7 @@ package com.rajpachori.expensemanager.ui.transactions
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.rajpachori.expensemanager.data.FakeTransactionRepository
+import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.data.TransactionRepository
 import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.PeriodSelection
@@ -30,7 +30,7 @@ data class TransactionListUiState(
  */
 class TransactionListViewModel(
     initialPeriod: PeriodSelection,
-    private val repository: TransactionRepository = FakeTransactionRepository(),
+    private val repository: TransactionRepository = AppGraph.transactions,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TransactionListUiState(period = initialPeriod))
@@ -52,10 +52,21 @@ class TransactionListViewModel(
         load(_state.value.period)
     }
 
-    private fun load(period: PeriodSelection) {
+    /**
+     * Reloads the current period. Called when the screen resumes, so an edit or delete
+     * made in Transaction Info is reflected here (INFO-04, TREE-08).
+     */
+    fun refresh(showLoading: Boolean = false) {
+        load(_state.value.period, showLoading = showLoading)
+    }
+
+    private fun load(period: PeriodSelection, showLoading: Boolean = true) {
         // Switching periods quickly must not let an older response overwrite a newer one.
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
+            if (showLoading) {
+                _state.update { it.copy(loading = true, error = null) }
+            }
             runCatching {
                 val summary = repository.summary(period.scope, period.year, period.month)
                 val rows = repository.transactions(period.scope, period.year, period.month)

@@ -117,6 +117,21 @@ class FakeTransactionRepositoryTest {
     }
 
     @Test
+    fun `soft delete removes the row from lists and totals`() = runBlocking {
+        val repo = FakeTransactionRepository()
+        val before = repo.summary(Scope.MONTH, year = 2026, month = 6).totalMinor
+
+        assertTrue(repo.delete("j26_swiggy"))
+
+        assertNull(repo.transaction("j26_swiggy"))
+        assertFalse(repo.transactions(Scope.MONTH, year = 2026, month = 6).any { it.id == "j26_swiggy" })
+        // Swiggy was ₹500 of June spending.
+        assertEquals(before - 50_000L, repo.summary(Scope.MONTH, year = 2026, month = 6).totalMinor)
+        // Deleting twice is a no-op rather than an error.
+        assertFalse(repo.delete("j26_swiggy"))
+    }
+
+    @Test
     fun `empty data returns zero and no years`() = runBlocking {
         val empty = FakeTransactionRepository(emptyList())
         val summary = empty.summary()

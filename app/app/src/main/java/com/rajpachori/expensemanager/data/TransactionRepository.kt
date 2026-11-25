@@ -48,4 +48,10 @@ interface TransactionRepository {
         notes: String? = null,
         merchant: String? = null,
     ): Transaction?
+
+    /**
+     * Soft delete (D06): the row stays in storage with `deleted = true` and disappears
+     * from every list and total. Returns false when the id is unknown or already gone.
+     */
+    suspend fun delete(id: String): Boolean
 }

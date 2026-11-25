@@ -1,6 +1,7 @@
 package com.rajpachori.expensemanager.ui.transactions
 
 import com.rajpachori.expensemanager.data.FakeTransactionRepository
+import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.PeriodSelection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -97,5 +98,30 @@ class TransactionListViewModelTest {
 
         assertEquals(before.rows, vm.state.value.rows)
         assertFalse(vm.state.value.loading)
+    }
+
+    @Test
+    fun `refresh picks up an edit made on another screen`() = runTest {
+        val repository = FakeTransactionRepository()
+        val vm = TransactionListViewModel(PeriodSelection.month(2026, 6), repository)
+
+        repository.patch("j26_swiggy", direction = Direction.INCOME)
+        vm.refresh()
+
+        // Swiggy's ₹500 stops counting once it is marked as income.
+        assertEquals(13_196_300L - 50_000L, vm.state.value.summary?.totalMinor)
+        assertEquals(11, vm.state.value.rows.size)
+    }
+
+    @Test
+    fun `refresh picks up a delete made on another screen`() = runTest {
+        val repository = FakeTransactionRepository()
+        val vm = TransactionListViewModel(PeriodSelection.month(2026, 6), repository)
+
+        repository.delete("j26_swiggy")
+        vm.refresh()
+
+        assertEquals(10, vm.state.value.rows.size)
+        assertEquals(13_196_300L - 50_000L, vm.state.value.summary?.totalMinor)
     }
 }

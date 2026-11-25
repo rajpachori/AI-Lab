@@ -1,0 +1,105 @@
+package com.rajpachori.expensemanager.ui.detail
+
+import com.rajpachori.expensemanager.data.Categories
+import com.rajpachori.expensemanager.data.FakeTransactionRepository
+import com.rajpachori.expensemanager.model.Direction
+import com.rajpachori.expensemanager.model.Scope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TransactionInfoViewModelTest {
+
+    private val dispatcher = UnconfinedTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun viewModel(
+        id: String = "j26_kims",
+        repository: FakeTransactionRepository = FakeTransactionRepository(),
+    ) = TransactionInfoViewModel(id, repository)
+
+    @Test
+    fun `loads the requested transaction`() = runTest {
+        val state = viewModel().state.value
+
+        assertFalse(state.loading)
+        assertEquals("Kims Hospital B", state.transaction?.merchant)
+        assertEquals(49_900L, state.transaction?.amountMinor)
+        assertEquals("Medicine", state.transaction?.notes)
+    }
+
+    @Test
+    fun `missing id is reported rather than invented`() = runTest {
+        val state = viewModel(id = "nope").state.value
+
+        assertTrue(state.missing)
+        assertEquals(null, state.transaction)
+    }
+
+    @Test
+    fun `edit saves the four permitted fields and leaves the amount alone`() = runTest {
+        val vm = viewModel()
+
+        vm.update(
+            category = Categories.Food,
+            direction = Direction.INCOME,
+            merchant = "Kims Hospital",
+            notes = "  Lunch after discharge  ",
+        )
+
+        val updated = vm.state.value.transaction!!
+        assertEquals(Categories.Food, updated.category)
+        assertEquals(Direction.INCOME, updated.direction)
+        assertEquals("Kims Hospital", updated.merchant)
+        assertEquals("Lunch after discharge", updated.notes)
+        assertTrue(updated.userEdited)
+        assertEquals(49_900L, updated.amountMinor)
+    }
+
+    @Test
+    fun `direction toggle changes the totals other screens will read`() = runTest {
+        val repository = FakeTransactionRepository()
+        val vm = viewModel(repository = repository)
+
+        vm.setDirection(Direction.INCOME)
+
+        assertEquals(Direction.INCOME, vm.state.value.transaction?.direction)
+        // Kims was ₹499 of June spending; as income it no longer contributes.
+        assertEquals(
+            13_196_300L - 49_900L,
+            repository.summary(Scope.MONTH, year = 2026, month = 6).totalMinor,
+        )
+    }
+
+    @Test
+    fun `delete soft deletes and raises the navigation signal`() = runTest {
+        val repository = FakeTransactionRepository()
+        val vm = viewModel(repository = repository)
+
+        vm.delete()
+
+        assertTrue(vm.state.value.deleted)
+        assertEquals(null, repository.transaction("j26_kims"))
+        // Still counted nowhere, but the row is hidden rather than vanished from storage.
+        assertFalse(repository.transactions(Scope.MONTH, year = 2026, month = 6).any { it.id == "j26_kims" })
+    }
+}

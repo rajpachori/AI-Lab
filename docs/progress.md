@@ -16,13 +16,13 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S5 | Login | Layout, validation, fixed OTP `123456`, navigation | [x] |
 | S6 | Tree | All → year → month, expand/collapse, selection | [x] |
 | S7 | List | Period header, circular total, rows, sorting, empty state | [x] |
-| S8 | Detail | Summary card, institution row, direction toggle, notes, read-only SMS | [ ] |
+| S8 | Detail | Summary card, institution row, direction toggle, notes, read-only SMS | [x] |
 | S9 | SMS pipeline | Parser + 8 institution fixtures + dedup + Needs Review | [ ] |
 | S10 | Hardening | Back stack, a11y, formatters, APK on a real device | [ ] |
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **S8**
+Current session: **S9**
 
 ## Toolchain baseline (verified in S2)
 
@@ -121,6 +121,27 @@ so a different machine builds into `app/app/build/` as usual.
   to `ui/detail/TransactionInfoScreen`, which is an S8 scaffold: it loads that id and
   shows the merchant, amount and timestamp, proving TXN-09.
 
+## Transaction Info (S8)
+
+- `ui/detail/TransactionInfoViewModel` owns the four editable fields (D06) and soft
+  delete. Amount, currency and the source SMS are deliberately absent from its update
+  API, so the screen cannot drift them (INFO-06).
+- `data/AppGraph` is the composition root. Every ViewModel now defaults to the same
+  `TransactionRepository`, which is what makes an edit visible to the list and the tree.
+  S9 swaps the fake for Room there.
+- List and tree refresh on `ON_RESUME` (silently — no spinner flash), so a direction
+  change or delete updates every total on the way back (INFO-04, TREE-08).
+- The hero card (INFO-01) renders merchant, amount, direction arrow, category chip and
+  timestamp over a gradient, with a faint drawn tower instead of stock photography.
+- Institution row (INFO-02, INFO-10) shows `ICICI 870` from the masked suffix and
+  "Not available" when the source had none. The switch toggles Expense ↔ Income
+  (INFO-03/04); Refund and Transfer rows show their label without the switch and are
+  changed in the Edit sheet (D22).
+- Edit opens a modal bottom sheet with merchant, category, direction and notes. Delete
+  is immediate from the overflow menu, with no confirmation dialog (D22).
+- SMS is rendered as plain read-only text in a muted panel and preserves line breaks
+  (INFO-06/07); there is no editable field wired to it.
+
 ## Acceptance tests per session
 
 | Session | Done when |
@@ -146,7 +167,7 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-24 | Mockup 2's 2025 month rows sum to ₹4,60,825 but its own year row says ₹4,00,825. Contract totals win, so the Dec 2025 fixture is ₹12,100 (D18) | — |
 | 2026-11-24 | Terms & Privacy Policy has no supplied legal copy or URL; the in-app screen says so rather than inventing terms | — |
 | 2026-11-25 | Tree toolbar icons are inert by D20; search/filter UI is undefined until PRD question 7 is answered | — |
-| 2026-11-25 | `TransactionInfoScreen` is an S8 scaffold (merchant, amount, timestamp only), replaced in S8 | — |
+| 2026-11-25 | Deleted transactions are soft-deleted in storage but there is no restore/undo UI in v1 (D22) | — |
 
 ## How to resume in a fresh session
 

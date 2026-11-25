@@ -2,7 +2,7 @@ package com.rajpachori.expensemanager.ui.tree
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.rajpachori.expensemanager.data.FakeTransactionRepository
+import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.data.TransactionRepository
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.ExpenseSummary
@@ -31,7 +31,7 @@ data class TreeUiState(
  * depending on the wall clock.
  */
 class TreeViewModel(
-    private val repository: TransactionRepository = FakeTransactionRepository(),
+    private val repository: TransactionRepository = AppGraph.transactions,
     private val today: () -> YearMonth = { YearMonth.now(AppZone) },
 ) : ViewModel() {
 
@@ -44,9 +44,9 @@ class TreeViewModel(
         refresh()
     }
 
-    fun refresh() {
+    fun refresh(showLoading: Boolean = true) {
         viewModelScope.launch {
-            _state.update { it.copy(loading = true, error = null) }
+            _state.update { it.copy(loading = showLoading || it.loading, error = null) }
             runCatching { repository.summary() }
                 .onSuccess { summary ->
                     val years = summary.years.map { it.year }
