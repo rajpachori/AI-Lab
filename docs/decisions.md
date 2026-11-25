@@ -46,6 +46,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D23 | SMS duplicate identity | Same normalised bank/UPI reference = one transaction. When no reference exists, a SHA-256 fingerprint of sender + receipt instant + body is the fallback; importing the same message again is a no-op. | Product owner decision, 2026-11-25, plus SMS-09/AC-10 which require a deterministic fallback. |
 | D24 | Insufficient category evidence | Still import the transaction, categorise it as **Uncategorized** and mark it `NEEDS_REVIEW`; it appears in lists and totals like any other row. | Product owner decision, 2026-11-25, aligned with SMS-07/AC-11: fallback, never a guessed category. |
 | D25 | SMS onboarding and demo replacement | Disclosure dialog appears immediately after login, before the system `READ_SMS` prompt. Declining is remembered and leaves a persistent banner. The first parseable real import clears the seeded mockup transactions once; later imports are additive. | Product owner decisions, 2026-11-25, plus SMS-01/SMS-04/D14. |
+| D26 | SMS sender resolution | Indian addresses arrive as `AX-HDFCBK-S` / `VM-HDFCBN-S`. Take the longest alphabetic token as the DLT header, match the alias table exactly, then fall back to containment for variants (`HDFCBN` → HDFC). | Real-device finding, 2026-11-25: splitting on the first hyphen reduced the sender to `AX` and rejected every bank message. |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -75,3 +76,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-11-25 | D22: editing lives in a bottom sheet; delete has no confirmation dialog. |
 | 2026-11-25 | D23/D24: reference-first dedup with fingerprint fallback; uncategorised messages import as Uncategorized + Needs Review. |
 | 2026-11-25 | D25: disclosure immediately after login; first real import replaces demo data; denial leaves a persistent banner. |
+| 2026-11-25 | D26: DLT-prefixed sender IDs are resolved by their longest token, not the text before the first hyphen. |

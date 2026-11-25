@@ -34,25 +34,67 @@ object SmsParser {
     private val senderInstitutions: Map<String, Institution> = mapOf(
         "ICICIB" to Institutions.Icici,
         "ICICIBK" to Institutions.Icici,
+        "ICICIBN" to Institutions.Icici,
+        "ICICIC" to Institutions.Icici,
+        "ICICIA" to Institutions.Icici,
         "ICICI" to Institutions.Icici,
         "HDFCBK" to Institutions.Hdfc,
+        "HDFCBN" to Institutions.Hdfc,
+        "HDFCCC" to Institutions.Hdfc,
         "HDFCB" to Institutions.Hdfc,
         "HDFC" to Institutions.Hdfc,
         "SBIINB" to Institutions.Sbi,
         "SBIBK" to Institutions.Sbi,
+        "SBIMSG" to Institutions.Sbi,
+        "SBIUPI" to Institutions.Sbi,
+        "SBICRD" to Institutions.Sbi,
+        "SBICARD" to Institutions.Sbi,
         "SBI" to Institutions.Sbi,
         "AXISBK" to Institutions.Axis,
+        "AXISBNK" to Institutions.Axis,
+        "AXISBN" to Institutions.Axis,
         "AXIS" to Institutions.Axis,
         "KOTAKB" to Institutions.Kotak,
         "KOTAK" to Institutions.Kotak,
+        "KKBK" to Institutions.Kotak,
         "AMZNPY" to Institutions.AmazonPay,
         "AMAZONPAY" to Institutions.AmazonPay,
+        "AMZNPAY" to Institutions.AmazonPay,
+        "AMAZON" to Institutions.AmazonPay,
         "PHONEPE" to Institutions.PhonePe,
         "PHONPE" to Institutions.PhonePe,
         "GOOGLEPAY" to Institutions.GPay,
+        "GPAYIN" to Institutions.GPay,
         "GPAY" to Institutions.GPay,
         "GOOGLE" to Institutions.GPay,
     )
+
+    /**
+     * Indian SMS addresses usually arrive as `AX-HDFCBK-S` or `VM-HDFCBN-S`:
+     * operator prefix, six-character DLT header, single-letter suffix. Taking the
+     * longest alphabetic token extracts the header; matching then falls back to
+     * containment so variants like `HDFCBN` resolve to HDFC.
+     */
+    private fun senderHeader(sender: String): String {
+        val tokens = sender.uppercase(Locale.ROOT)
+            .split(Regex("[^A-Z0-9]+"))
+            .filter { it.isNotBlank() }
+        return tokens
+            .filter { token -> token.any { it.isLetter() } }
+            .maxByOrNull { it.length }
+            .orEmpty()
+    }
+
+    internal fun resolveInstitution(sender: String): Institution? {
+        val header = senderHeader(sender)
+        if (header.isBlank()) return null
+
+        senderInstitutions[header]?.let { return it }
+        return senderInstitutions.entries
+            .sortedByDescending { it.key.length }
+            .firstOrNull { (alias, _) -> alias.length >= 4 && header.contains(alias) }
+            ?.value
+    }
 
     private val amountPattern = Regex(
         """(?:INR|Rs\.?|₹)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)""",
@@ -70,43 +112,49 @@ object SmsParser {
     )
 
     private val atPattern = Regex(
-        """\bat\s+([A-Za-z0-9][A-Za-z0-9 &.'-]*?)\s+(?:on|dated|credited|debited|\.|,|$)""",
+        """\bat\s+([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|credited|debited|using|via)\b|\s*[.,]|\s*$)""",
         RegexOption.IGNORE_CASE,
     )
     private val toPattern = Regex(
-        """\bto\s+([A-Za-z0-9][A-Za-z0-9 &.'-]*?)\s+(?:on|dated|credited|debited|\.|,|Ref|UPI|$)""",
+        """\bto\s+([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|credited|debited|using|via|Ref|UPI)\b|\s*[.,]|\s*$)""",
         RegexOption.IGNORE_CASE,
     )
     private val fromPattern = Regex(
-        """\bfrom\s+([A-Za-z0-9][A-Za-z0-9 &.'-]*?)\s+(?:on|dated|credited|debited|\.|,|Ref|UPI|$)""",
+        """\bfrom\s+([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|credited|debited|using|via|Ref|UPI)\b|\s*[.,]|\s*$)""",
         RegexOption.IGNORE_CASE,
     )
 
     private val dateWithMonthName = Regex(
-        """(\d{1,2})-([A-Za-z]{3})-(\d{2,4})(?:\s+(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        """(\d{1,2})-([A-Za-z]{3})-(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val spaceDate = Regex(
+        """(\d{1,2})\s+([A-Za-z]{3}),?\s+(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val compactDate = Regex(
+        """(\d{1,2})([A-Za-z]{3})(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
         RegexOption.IGNORE_CASE,
     )
     private val slashDate = Regex(
-        """(\d{1,2})/(\d{1,2})/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        """(\d{1,2})/(\d{1,2})/(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
         RegexOption.IGNORE_CASE,
     )
     private val numericDate = Regex(
-        """(\d{1,2})-(\d{1,2})-(\d{2,4})(?:\s+(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        """(\d{1,2})-(\d{1,2})-(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
         RegexOption.IGNORE_CASE,
     )
     private val dateWithoutYear = Regex(
-        """(\d{1,2})-([A-Za-z]{3})(?:\s+(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        """(\d{1,2})-([A-Za-z]{3})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
         RegexOption.IGNORE_CASE,
     )
 
     /** True when the sender belongs to one of the eight supported institutions (SMS-03, SMS-13). */
-    fun isSupportedSender(sender: String): Boolean =
-        sender.uppercase(Locale.ROOT).substringBefore("-").trim() in senderInstitutions
+    fun isSupportedSender(sender: String): Boolean = resolveInstitution(sender) != null
 
     /** Returns null for anything that is not a supported financial transaction. */
     fun parse(message: SmsMessage): Transaction? {
-        val sender = message.sender.uppercase(Locale.ROOT).substringBefore("-").trim()
-        val institution = senderInstitutions[sender] ?: return null
+        val institution = resolveInstitution(message.sender) ?: return null
         val body = message.body
         val lower = body.lowercase(Locale.ROOT)
 
@@ -166,8 +214,19 @@ object SmsParser {
         containsAny(lower, "refund", "reversal", "reversed") -> Direction.REFUND
         containsAny(lower, "transferred", "transfer to", "trf to") -> Direction.TRANSFER
         containsAny(lower, "credited", "credit of", "deposited", "received in") -> Direction.INCOME
-        containsAny(lower, "debited", "debit", "spent", "paid", "purchase", "withdrawn", "used for") ->
-            Direction.EXPENSE
+        containsAny(
+            lower,
+            "debited",
+            "debit",
+            "spent",
+            "paid",
+            "purchase",
+            "withdrawn",
+            "used for",
+            "sent",
+            "dr.",
+            "transaction of",
+        ) -> Direction.EXPENSE
         else -> null
     }
 
@@ -188,6 +247,9 @@ object SmsParser {
     private fun cleanMerchant(raw: String): String? {
         val candidate = raw.trim().trim('.', ',', ';', ':')
             .replace(Regex("\\s+"), " ")
+            .replaceFirst(Regex("""^(?:VPA|UPI)\s+""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\s+(?:using|via|through)$""", RegexOption.IGNORE_CASE), "")
+            .trim()
         if (candidate.length < 2 || candidate.length > 60) return null
         val lower = candidate.lowercase(Locale.ROOT)
         if (lower.startsWith("a/c") || lower.startsWith("your") || lower == "account") return null
@@ -246,6 +308,28 @@ object SmsParser {
 
     private fun parseTimestamp(body: String, receivedAt: Instant): ParsedTimestamp {
         dateWithMonthName.find(body)?.let { match ->
+            return buildTimestamp(
+                day = match.groupValues[1],
+                monthName = match.groupValues[2],
+                year = match.groupValues[3],
+                hour = match.groupValues[4],
+                minute = match.groupValues[5],
+                meridiem = match.groupValues[6],
+                receivedAt = receivedAt,
+            )
+        }
+        spaceDate.find(body)?.let { match ->
+            return buildTimestamp(
+                day = match.groupValues[1],
+                monthName = match.groupValues[2],
+                year = match.groupValues[3],
+                hour = match.groupValues[4],
+                minute = match.groupValues[5],
+                meridiem = match.groupValues[6],
+                receivedAt = receivedAt,
+            )
+        }
+        compactDate.find(body)?.let { match ->
             return buildTimestamp(
                 day = match.groupValues[1],
                 monthName = match.groupValues[2],

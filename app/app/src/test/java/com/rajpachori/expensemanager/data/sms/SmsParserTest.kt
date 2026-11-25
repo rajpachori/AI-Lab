@@ -6,6 +6,7 @@ import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.ParseStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -203,6 +204,65 @@ class SmsParserTest {
             LocalDateTime.of(2026, 6, 10, 13, 30),
             localDateTime(transaction.occurredAt),
         )
+    }
+
+    @Test
+    fun `operator prefixed hdfc sender is recognised`() {
+        val message = SmsMessage(
+            id = "sms_prefixed_hdfc",
+            sender = "AX-HDFCBK-S",
+            body = "Sent Rs.500.00 from HDFC Bank A/c XX1234 to Swiggy on 25-11-26 08:30 PM. " +
+                "UPI Ref 112233445566.",
+            receivedAt = LocalDateTime.of(2026, 11, 25, 20, 31).atZone(AppZone).toInstant(),
+        )
+
+        val transaction = SmsParser.parse(message) ?: error("expected parse")
+        assertEquals(Institutions.Hdfc.id, transaction.institution?.id)
+        assertEquals(50_000L, transaction.amountMinor)
+        assertEquals(Direction.EXPENSE, transaction.direction)
+        assertEquals("Swiggy", transaction.merchant)
+        assertEquals("cat_food", transaction.category.id)
+        assertEquals("1234", transaction.institution?.accountSuffix)
+        assertEquals(LocalDateTime.of(2026, 11, 25, 20, 30), localDateTime(transaction.occurredAt))
+    }
+
+    @Test
+    fun `space separated date with notification sender parses`() {
+        val message = SmsMessage(
+            id = "sms_prefixed_hdfc_bn",
+            sender = "VM-HDFCBN-S",
+            body = "Rs.1,200.00 debited from A/c XX5678 on 25 Nov 26 to Amazon.",
+            receivedAt = LocalDateTime.of(2026, 11, 25, 18, 0).atZone(AppZone).toInstant(),
+        )
+
+        val transaction = SmsParser.parse(message) ?: error("expected parse")
+        assertEquals(120_000L, transaction.amountMinor)
+        assertEquals("Amazon", transaction.merchant)
+        assertEquals("cat_shopping", transaction.category.id)
+        assertEquals(LocalDateTime.of(2026, 11, 25, 0, 0), localDateTime(transaction.occurredAt))
+        assertEquals(ParseStatus.NEEDS_REVIEW, transaction.parseStatus)
+    }
+
+    @Test
+    fun `prefixed senders are resolved by their dlt header`() {
+        assertTrue(SmsParser.isSupportedSender("AX-HDFCBK-S"))
+        assertTrue(SmsParser.isSupportedSender("VM-HDFCBN-S"))
+        assertTrue(SmsParser.isSupportedSender("AX-ICICIO-S"))
+        assertTrue(SmsParser.isSupportedSender("AD-ICICIB-S"))
+        assertFalse(SmsParser.isSupportedSender("AX-UNKNOWN-S"))
+        assertFalse(SmsParser.isSupportedSender("9876543210"))
+    }
+
+    @Test
+    fun `icici otp from a prefixed sender is still rejected`() {
+        val message = SmsMessage(
+            id = "sms_prefixed_otp",
+            sender = "AX-ICICIO-S",
+            body = "Dear Customer, 460143 is your OTP for ICICI Bank. Do not share it with anyone.",
+            receivedAt = LocalDateTime.of(2026, 11, 25, 9, 1).atZone(AppZone).toInstant(),
+        )
+
+        assertNull(SmsParser.parse(message))
     }
 
     @Test

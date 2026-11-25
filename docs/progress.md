@@ -192,6 +192,16 @@ so a different machine builds into `app/app/build/` as usual.
   HyperOS permission notes are in [install.md](install.md).
 - **Still open for S10 sign-off:** installing and running the full journey on the
   physical HyperOS device.
+- **0.1.1 real-device fix:** Indian SMS arrive with DLT/operator prefixes
+  (`AX-HDFCBK-S`, `VM-HDFCBN-S`, `AX-ICICIO-S`). The reader was cutting at the first
+  hyphen, so every bank message looked like it came from `AX` or `VM` and was
+  rejected. `SmsParser.resolveInstitution` now takes the longest alphabetic token as
+  the header, matches aliases exactly, then falls back to containment (`HDFCBN` →
+  HDFC, `ICICIO` → ICICI). Dates like `25 Nov 26` and `01Jan26`, merchants ending in
+  a period, and `Sent Rs…` messages are also accepted. Verified on the emulator with
+  a real `AX-HDFCBK-S` message: Swiggy ₹500 imported and the sample data was replaced.
+- Version bumped to `0.1.1` (versionCode 2); the APK at
+  `build-artifacts/expense-manager-debug.apk` is the updated build.
 
 ## Acceptance tests per session
 

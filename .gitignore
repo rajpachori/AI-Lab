@@ -36,3 +36,6 @@ desktop.ini
 
 # ---- Local install artefacts ----
 build-artifacts/
+
+# ---- Emulator walkthrough artefacts ----
+demo/

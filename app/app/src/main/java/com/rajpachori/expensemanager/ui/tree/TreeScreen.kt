@@ -89,6 +89,7 @@ fun TreeScreen(
     val context = LocalContext.current
     val smsPermission = rememberSmsPermissionState()
     var disclosureVisible by remember { mutableStateOf(false) }
+    var scanAnnounced by remember { mutableStateOf(false) }
 
     WhiteStatusBarIcons()
 
@@ -109,6 +110,15 @@ fun TreeScreen(
                             "Imported 1 transaction"
                         } else {
                             "Imported ${result.imported} transactions"
+                        },
+                    )
+                } else if (!scanAnnounced) {
+                    scanAnnounced = true
+                    snackbarHostState.showSnackbar(
+                        if (result.rejected > 0) {
+                            "Found bank messages, but none looked like a transaction."
+                        } else {
+                            "No supported bank SMS found in the last 12 months."
                         },
                     )
                 }
