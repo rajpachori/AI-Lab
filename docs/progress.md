@@ -251,6 +251,24 @@ so a different machine builds into `app/app/build/` as usual.
   provider uses the same contract and needs a real-device check.
 - **Still pending:** a physical-device uninstall → reinstall test of Android Auto
   Backup (restore depends on the phone's Google backup state).
+
+## Feature round (0.3.0)
+
+- The Google Drive backup dialog opens once automatically on the first tree load, after
+  the SMS disclosure; the menu entry remains. The prompt flag is stored separately and
+  excluded from Auto Backup, so a reinstall prompts again to re-link.
+- Merchant parsing now also reads `towards`, `Merchant:`/`Payee:` labels, `Info:`
+  sections (e.g. `Info: UPI/P2M/123/SWIGGY`) and falls back to a UPI handle. Currency
+  tokens are rejected as merchants. Remaining odd templates need real samples.
+- Transaction Info has a visible **Edit transaction** button below the institution row;
+  the overflow Edit remains. The sheet can create a category inline and selects it.
+- Custom categories are stored in preferences and survive restarts/Auto Backup.
+- The tree has a **Years / Categories** toggle. Category totals are all-time spending;
+  tapping a category opens the existing list screen with a category filter.
+- Launcher icon replaced with a single upright rupee mark (no directional wallet/coin,
+  so no mirrored appearance).
+- While the SMS inbox is scanned, the tree shows a linear progress row, or a centred
+  “Importing your bank SMS…” card when there is no data yet.
 - **0.1.4:** removed the 12-month lookback (D09). The reader now takes every supported
   bank SMS still in the inbox, sender-filtered before retention. The disclosure text
   no longer promises a one-year window. VersionCode is 5.
@@ -267,6 +285,11 @@ so a different machine builds into `app/app/build/` as usual.
 - **0.2.2:** automatic linked backup document (SAF/Drive): writes after every import,
   edit and delete; restore-and-link from an existing file; 1.5 s debounce. VersionCode
   is 10.
+- **0.3.0:** first-run Drive-backup prompt; broader merchant extraction (`towards`,
+  `Info:` sections, merchant labels, UPI handles); visible **Edit transaction** button;
+  custom categories created from the edit sheet; Years/Categories home toggle with a
+  filtered category list; new upright rupee launcher icon; SMS-import progress
+  indicator. VersionCode is 11.
 
 ## Acceptance tests per session
 
@@ -296,6 +319,9 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-25 | Deleted transactions are soft-deleted in storage but there is no restore/undo UI in v1 (D22) | — |
 | 2026-11-25 | `READ_SMS`, disclosure and device ingestion landed in S10; physical-device sign-off still pending | — |
 | 2026-11-26 | Auto Backup restore after uninstall is best-effort and needs the same Google account; export/import is the guaranteed path. Physical uninstall test pending (D28) | — |
+| 2026-11-26 | Category totals are all-time only; no period filter inside the Categories view (D30) | — |
+| 2026-11-26 | Custom categories live in preferences/Auto Backup; manual/Drive transaction backups carry their names inside rows but not the catalogue itself (D29) | — |
+| 2026-11-26 | Merchant extraction covers common HDFC/ICICI templates but unusual bank wording may still fall back to Unknown merchant | — |
 | 2026-11-25 | Parse status is stored; a numeric confidence score is not (SMS-11 is a Should) | — |
 
 ## How to resume in a fresh session

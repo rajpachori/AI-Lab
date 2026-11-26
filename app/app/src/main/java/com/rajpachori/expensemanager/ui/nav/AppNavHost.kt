@@ -7,7 +7,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import android.net.Uri
 import com.rajpachori.expensemanager.data.AppGraph
+import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.ui.detail.TransactionInfoScreen
@@ -28,6 +30,13 @@ private object Routes {
     const val Transactions = "transactions?scope={scope}&year={year}&month={month}"
 
     const val TransactionInfo = "transaction/{transactionId}"
+
+    const val CategoryTransactions =
+        "category-transactions?categoryId={categoryId}&categoryName={categoryName}"
+
+    fun category(category: Category): String =
+        "category-transactions?categoryId=${Uri.encode(category.id)}" +
+            "&categoryName=${Uri.encode(category.name)}"
 
     fun transactions(period: PeriodSelection): String {
         val year = period.year ?: -1
@@ -62,6 +71,7 @@ fun AppNavHost() {
         composable(Routes.Tree) {
             TreeScreen(
                 onOpenPeriod = { period -> navController.navigate(Routes.transactions(period)) },
+                onOpenCategory = { category -> navController.navigate(Routes.category(category)) },
                 onSignedOut = {
                     AppGraph.session.signOut()
                     navController.navigate(Routes.Login) {
@@ -97,6 +107,23 @@ fun AppNavHost() {
             )
             TransactionListScreen(
                 period = period,
+                onBack = { navController.popBackStack() },
+                onOpenTransaction = { transactionId ->
+                    navController.navigate("transaction/$transactionId")
+                },
+            )
+        }
+        composable(
+            route = Routes.CategoryTransactions,
+            arguments = listOf(
+                navArgument("categoryId") { type = NavType.StringType },
+                navArgument("categoryName") { type = NavType.StringType },
+            ),
+        ) { entry ->
+            TransactionListScreen(
+                period = PeriodSelection.All,
+                categoryId = entry.arguments?.getString("categoryId").orEmpty(),
+                categoryName = entry.arguments?.getString("categoryName").orEmpty(),
                 onBack = { navController.popBackStack() },
                 onOpenTransaction = { transactionId ->
                     navController.navigate("transaction/$transactionId")

@@ -4,29 +4,11 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Receipt peeking above the wallet. -->
+    <!-- A single upright rupee mark: no wallet or coin, so there is no mirrored variant. -->
     <path
-        android:fillColor="#CFE8FD"
-        android:pathData="M44,26h20a4,4 0 0 1 4,4v30h-28v-30a4,4 0 0 1 4,-4z" />
-    <path
-        android:pathData="M46,34h16 M46,41h16 M46,48h10"
-        android:strokeColor="#035DE8"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round" />
-
-    <!-- Wallet body. -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M34,50h36a8,8 0 0 1 8,8v16a8,8 0 0 1 -8,8h-36a8,8 0 0 1 -8,-8v-16a8,8 0 0 1 8,-8z" />
-
-    <!-- Gold rupee coin, overlapping the wallet. -->
-    <path
-        android:fillColor="#F2A33C"
-        android:pathData="M70,57a13,13 0 1 0 0,26a13,13 0 1 0 0,-26z" />
-    <path
-        android:pathData="M64,63h12 M64,67h12 M67,63v9 M67,72l8,7"
+        android:pathData="M35,33h38 M35,45h38 M51,33v42 M51,59l20,22"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="1.8"
+        android:strokeWidth="7"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>

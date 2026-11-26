@@ -300,6 +300,47 @@ class SmsParserTest {
     }
 
     @Test
+    fun `merchant can follow towards`() {
+        val message = SmsMessage(
+            id = "towards",
+            sender = "AX-HDFCBK-S",
+            body = "HDFC Bank: Rs.500.00 debited from A/c XX1234 on 01-09-26 towards Swiggy. " +
+                "Ref 111222333444.",
+            receivedAt = LocalDateTime.of(2026, 9, 1, 12, 0).atZone(AppZone).toInstant(),
+        )
+
+        assertEquals("Swiggy", SmsParser.parse(message)?.merchant)
+    }
+
+    @Test
+    fun `merchant can come from the Info section`() {
+        val message = SmsMessage(
+            id = "info_merchant",
+            sender = "AX-ICICIO-S",
+            body = "ICICI Bank Acct XX123 debited Rs.500.00 on 01-Sep-26. " +
+                "Info: UPI/P2M/123456/KIMS HOSPITAL.",
+            receivedAt = LocalDateTime.of(2026, 9, 1, 12, 0).atZone(AppZone).toInstant(),
+        )
+
+        val transaction = SmsParser.parse(message) ?: error("expected parse")
+        assertEquals("Kims Hospital", transaction.merchant)
+        assertEquals("cat_health", transaction.category.id)
+    }
+
+    @Test
+    fun `merchant label wins when present`() {
+        val message = SmsMessage(
+            id = "label",
+            sender = "AX-HDFCBK-S",
+            body = "Rs.1,000.00 debited from A/c XX1234 on 01-09-26. " +
+                "Merchant: Anshita Pachori. Ref 999888777666.",
+            receivedAt = LocalDateTime.of(2026, 9, 1, 12, 0).atZone(AppZone).toInstant(),
+        )
+
+        assertEquals("Anshita Pachori", SmsParser.parse(message)?.merchant)
+    }
+
+    @Test
     fun `same message produces the same id and fingerprint`() {
         val first = parse("sms_phonepe_health")
         val second = parse("sms_phonepe_health")

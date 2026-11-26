@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,9 +35,11 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -66,7 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.rajpachori.expensemanager.data.Categories
+import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Transaction
@@ -145,6 +148,7 @@ fun TransactionInfoScreen(
                 else -> TransactionContent(
                     transaction = state.transaction!!,
                     onEditMerchant = { editing = true },
+                    onEdit = { editing = true },
                     onToggleDirection = { checked ->
                         viewModel.setDirection(if (checked) Direction.EXPENSE else Direction.INCOME)
                     },
@@ -157,6 +161,8 @@ fun TransactionInfoScreen(
     if (editing && transaction != null) {
         EditTransactionSheet(
             transaction = transaction,
+            categoryOptions = AppGraph.categories.all(),
+            onAddCategory = AppGraph.categories::add,
             onDismiss = { editing = false },
             onSave = { category, direction, merchant, notes ->
                 viewModel.update(
@@ -241,6 +247,7 @@ private fun DetailTopBar(
 private fun TransactionContent(
     transaction: Transaction,
     onEditMerchant: () -> Unit,
+    onEdit: () -> Unit,
     onToggleDirection: (Boolean) -> Unit,
 ) {
     Column(
@@ -257,6 +264,20 @@ private fun TransactionContent(
             transaction = transaction,
             onToggleDirection = onToggleDirection,
         )
+
+        OutlinedButton(
+            onClick = onEdit,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = RoundedCornerShape(Radius.md),
+        ) {
+            Text(
+                text = "Edit transaction",
+                style = MaterialTheme.typography.titleMedium,
+                color = BrandBlue,
+            )
+        }
 
         InfoCard(title = "Notes", icon = { NoteIcon() }) {
             Text(
@@ -470,6 +491,8 @@ private fun InstitutionRow(
 @Composable
 private fun EditTransactionSheet(
     transaction: Transaction,
+    categoryOptions: List<Category>,
+    onAddCategory: (String) -> Category?,
     onDismiss: () -> Unit,
     onSave: (Category, Direction, String, String) -> Unit,
 ) {
@@ -478,7 +501,9 @@ private fun EditTransactionSheet(
     var notes by remember(transaction.id) { mutableStateOf(transaction.notes) }
     var category by remember(transaction.id) { mutableStateOf(transaction.category) }
     var direction by remember(transaction.id) { mutableStateOf(transaction.direction) }
+    var options by remember(transaction.id) { mutableStateOf(categoryOptions) }
     var categoryMenuOpen by remember { mutableStateOf(false) }
+    var addCategoryOpen by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -529,7 +554,7 @@ private fun EditTransactionSheet(
                     expanded = categoryMenuOpen,
                     onDismissRequest = { categoryMenuOpen = false },
                 ) {
-                    Categories.all.forEach { option ->
+                    options.forEach { option ->
                         DropdownMenuItem(
                             text = { Text(option.name) },
                             onClick = {
@@ -538,6 +563,14 @@ private fun EditTransactionSheet(
                             },
                         )
                     }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("Add category…", color = BrandBlue) },
+                        onClick = {
+                            categoryMenuOpen = false
+                            addCategoryOpen = true
+                        },
+                    )
                 }
             }
 
@@ -586,4 +619,77 @@ private fun EditTransactionSheet(
             }
         }
     }
+
+    if (addCategoryOpen) {
+        AddCategoryDialog(
+            onDismiss = { addCategoryOpen = false },
+            onCreate = onAddCategory,
+            onCreated = { created ->
+                options = options + created
+                category = created
+                addCategoryOpen = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun AddCategoryDialog(
+    onDismiss: () -> Unit,
+    onCreate: (String) -> Category?,
+    onCreated: (Category) -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "New category",
+                style = MaterialTheme.typography.titleLarge,
+                color = Ink,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        error = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Category name") },
+                    singleLine = true,
+                )
+                error?.let { message ->
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ErrorRed,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val created = onCreate(name)
+                    if (created == null) {
+                        error = "That category already exists."
+                    } else {
+                        onCreated(created)
+                    }
+                },
+                enabled = name.isNotBlank(),
+            ) {
+                Text("Add", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = InkMuted) }
+        },
+        containerColor = Color.White,
+    )
 }

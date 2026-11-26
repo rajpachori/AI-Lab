@@ -90,6 +90,24 @@ class TransactionListViewModelTest {
     }
 
     @Test
+    fun `category filter returns only that category and its total`() = runTest {
+        val repository = FakeTransactionRepository()
+        val vm = TransactionListViewModel(
+            initialPeriod = PeriodSelection.All,
+            repository = repository,
+            categoryId = "cat_health",
+        )
+
+        val state = vm.state.value
+        assertTrue(state.rows.isNotEmpty())
+        assertTrue(state.rows.all { it.category.id == "cat_health" })
+        assertEquals(
+            state.rows.sumOf { it.contributionMinor },
+            state.summary?.totalMinor,
+        )
+    }
+
+    @Test
     fun `selecting the same period keeps the loaded state`() = runTest {
         val vm = viewModel()
         val before = vm.state.value

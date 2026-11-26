@@ -6,6 +6,7 @@ import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.data.TransactionRepository
 import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.PeriodSelection
+import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.model.Transaction
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,7 @@ data class TransactionListUiState(
 class TransactionListViewModel(
     initialPeriod: PeriodSelection,
     private val repository: TransactionRepository = AppGraph.transactions,
+    private val categoryId: String? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TransactionListUiState(period = initialPeriod))
@@ -43,6 +45,7 @@ class TransactionListViewModel(
     }
 
     fun selectPeriod(period: PeriodSelection) {
+        if (categoryId != null) return
         if (period == _state.value.period) return
         _state.update { it.copy(period = period, loading = true, error = null) }
         load(period)
@@ -68,9 +71,19 @@ class TransactionListViewModel(
                 _state.update { it.copy(loading = true, error = null) }
             }
             runCatching {
-                val summary = repository.summary(period.scope, period.year, period.month)
-                val rows = repository.transactions(period.scope, period.year, period.month)
-                summary to rows
+                if (categoryId != null) {
+                    val rows = repository.transactions(Scope.ALL)
+                        .filter { it.category.id == categoryId }
+                    ExpenseSummary(
+                        scope = Scope.ALL,
+                        totalMinor = rows.sumOf { it.contributionMinor },
+                        years = emptyList(),
+                    ) to rows
+                } else {
+                    val summary = repository.summary(period.scope, period.year, period.month)
+                    val rows = repository.transactions(period.scope, period.year, period.month)
+                    summary to rows
+                }
             }.onSuccess { (summary, rows) ->
                 if (_state.value.period != period) return@onSuccess
                 _state.update {

@@ -59,6 +59,13 @@ class DriveBackupManager(
         if (savedUri() != null) scheduleWrite(0)
     }
 
+    /** True until the one-time first-run prompt has been shown (or skipped). */
+    fun shouldPrompt(): Boolean = !preferences.getBoolean(KEY_PROMPTED, false)
+
+    fun markPrompted() {
+        preferences.edit().putBoolean(KEY_PROMPTED, true).apply()
+    }
+
     fun link(uri: Uri): Boolean {
         if (!takeWritePermission(uri)) {
             _state.value = _state.value.copy(
@@ -149,5 +156,6 @@ class DriveBackupManager(
         const val KEY_URI = "linked_uri"
         const val KEY_LAST_SAVED = "last_saved"
         const val KEY_LAST_ERROR = "last_error"
+        const val KEY_PROMPTED = "prompted"
     }
 }

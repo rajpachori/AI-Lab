@@ -31,6 +31,9 @@ object AppGraph {
     lateinit var driveBackup: DriveBackupManager
         private set
 
+    lateinit var categories: CategoryStore
+        private set
+
     val transactions: TransactionRepository
         get() = repository
 
@@ -43,6 +46,7 @@ object AppGraph {
         val seed = if (demoData.demoCleared) emptyList() else Fixtures.transactions
         val initial = storage.load() ?: seed
 
+        categories = CategoryStore(preferences)
         driveBackup = DriveBackupManager(context) { repository.snapshot() }
         repository = FakeTransactionRepository(
             initial = initial,

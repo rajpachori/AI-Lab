@@ -92,4 +92,20 @@ class TreeViewModelTest {
             ?.months?.first { it.month == 6 }
             ?.amountMinor)
     }
+
+    @Test
+    fun `category view totals reconcile with the all total`() = runTest {
+        val vm = viewModel()
+
+        vm.setView(TreeView.CATEGORIES)
+
+        val state = vm.state.value
+        assertFalse(state.categoriesLoading)
+        assertTrue(state.categories.isNotEmpty())
+        assertEquals(
+            state.summary?.totalMinor,
+            state.categories.sumOf { it.amountMinor },
+        )
+        assertTrue(state.categories == state.categories.sortedByDescending { it.amountMinor })
+    }
 }

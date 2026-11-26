@@ -87,7 +87,11 @@ fun TransactionListScreen(
     period: PeriodSelection,
     onBack: () -> Unit,
     onOpenTransaction: (String) -> Unit,
-    viewModel: TransactionListViewModel = viewModel { TransactionListViewModel(period) },
+    categoryId: String? = null,
+    categoryName: String? = null,
+    viewModel: TransactionListViewModel = viewModel {
+        TransactionListViewModel(period, categoryId = categoryId)
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -111,6 +115,7 @@ fun TransactionListScreen(
         topBar = {
             ListTopBar(
                 period = state.period,
+                categoryName = categoryName,
                 years = state.summary?.years.orEmpty(),
                 menuExpanded = menuExpanded,
                 onMenuExpandedChange = { menuExpanded = it },
@@ -155,6 +160,7 @@ fun TransactionListScreen(
 @Composable
 private fun ListTopBar(
     period: PeriodSelection,
+    categoryName: String?,
     years: List<YearTotal>,
     menuExpanded: Boolean,
     onMenuExpandedChange: (Boolean) -> Unit,
@@ -170,28 +176,37 @@ private fun ListTopBar(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Box {
-                    Row(
-                        modifier = Modifier
-                            .clickable { onMenuExpandedChange(true) }
-                            .padding(top = 2.dp, bottom = 2.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = periodLabel(period),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.9f),
-                        )
-                        ChevronDownIcon(tint = Color.White, size = 12.dp)
-                    }
-                    PeriodMenu(
-                        expanded = menuExpanded,
-                        period = period,
-                        years = years,
-                        onDismiss = { onMenuExpandedChange(false) },
-                        onSelectPeriod = onSelectPeriod,
+                if (categoryName != null) {
+                    Text(
+                        text = categoryName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.9f),
+                        modifier = Modifier.padding(top = 2.dp, bottom = 2.dp),
                     )
+                } else {
+                    Box {
+                        Row(
+                            modifier = Modifier
+                                .clickable { onMenuExpandedChange(true) }
+                                .padding(top = 2.dp, bottom = 2.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = periodLabel(period),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.9f),
+                            )
+                            ChevronDownIcon(tint = Color.White, size = 12.dp)
+                        }
+                        PeriodMenu(
+                            expanded = menuExpanded,
+                            period = period,
+                            years = years,
+                            onDismiss = { onMenuExpandedChange(false) },
+                            onSelectPeriod = onSelectPeriod,
+                        )
+                    }
                 }
             }
         },

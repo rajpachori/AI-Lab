@@ -3,14 +3,10 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Single-colour silhouette for Android 13 themed icons. -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M44,28h20a4,4 0 0 1 4,4v28h-28v-28a4,4 0 0 1 4,-4z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M34,50h36a8,8 0 0 1 8,8v16a8,8 0 0 1 -8,8h-36a8,8 0 0 1 -8,-8v-16a8,8 0 0 1 8,-8z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M70,57a13,13 0 1 0 0,26a13,13 0 1 0 0,-26z" />
+        android:pathData="M35,33h38 M35,45h38 M51,33v42 M51,59l20,22"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

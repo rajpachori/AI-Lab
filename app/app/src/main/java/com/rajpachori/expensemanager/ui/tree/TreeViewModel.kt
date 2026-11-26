@@ -5,8 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.data.TransactionRepository
 import com.rajpachori.expensemanager.model.AppZone
+import com.rajpachori.expensemanager.model.CategoryTotal
+import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.PeriodSelection
+import com.rajpachori.expensemanager.model.Scope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,12 +17,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.YearMonth
 
+enum class TreeView { PERIODS, CATEGORIES }
+
 data class TreeUiState(
     val summary: ExpenseSummary? = null,
     val expandedYears: Set<Int> = emptySet(),
     val selected: PeriodSelection = PeriodSelection.All,
     val loading: Boolean = true,
     val error: String? = null,
+    val view: TreeView = TreeView.PERIODS,
+    val categories: List<CategoryTotal> = emptyList(),
+    val categoriesLoading: Boolean = false,
 )
 
 /**
@@ -63,6 +71,9 @@ class TreeViewModel(
                         )
                     }
                     loadedOnce = true
+                    if (_state.value.view == TreeView.CATEGORIES) {
+                        loadCategoryTotals(showLoading = false)
+                    }
                 }
                 .onFailure {
                     _state.update {
@@ -82,6 +93,43 @@ class TreeViewModel(
     fun toggleAll() {
         val years = _state.value.summary?.years?.map { it.year } ?: return
         _state.update { it.copy(expandedYears = withAllToggled(years, it.expandedYears)) }
+    }
+
+    fun setView(view: TreeView) {
+        if (_state.value.view == view) return
+        _state.update { it.copy(view = view) }
+        if (view == TreeView.CATEGORIES) {
+            loadCategoryTotals()
+        }
+    }
+
+    fun loadCategoryTotals(showLoading: Boolean = true) {
+        viewModelScope.launch {
+            if (showLoading) {
+                _state.update { it.copy(categoriesLoading = true) }
+            }
+            runCatching { repository.transactions(Scope.ALL) }
+                .onSuccess { rows ->
+                    val totals = rows
+                        .filter { it.direction == Direction.EXPENSE || it.direction == Direction.REFUND }
+                        .groupBy { it.category }
+                        .map { (category, categoryRows) ->
+                            CategoryTotal(
+                                category = category,
+                                amountMinor = categoryRows.sumOf { it.contributionMinor },
+                                count = categoryRows.size,
+                            )
+                        }
+                        .filter { it.count > 0 }
+                        .sortedByDescending { it.amountMinor }
+                    _state.update {
+                        it.copy(categories = totals, categoriesLoading = false)
+                    }
+                }
+                .onFailure {
+                    _state.update { it.copy(categoriesLoading = false) }
+                }
+        }
     }
 
     /** Selection is kept so the row stays tinted when the user comes back from the list. */

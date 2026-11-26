@@ -112,7 +112,7 @@ object SmsParser {
     )
 
     private val atPattern = Regex(
-        """\bat\s+([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|credited|debited|using|via)\b|\s*[.,]|\s*$)""",
+        """\bat\s+([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|credited|debited|using|via|Ref|UPI)\b|\s*[.,]|\s*$)""",
         RegexOption.IGNORE_CASE,
     )
     private val toPattern = Regex(
@@ -121,6 +121,22 @@ object SmsParser {
     )
     private val fromPattern = Regex(
         """\bfrom\s+([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|credited|debited|using|via|Ref|UPI)\b|\s*[.,]|\s*$)""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val towardsPattern = Regex(
+        """\b(?:towards|for)\s+([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|using|via|Ref|UPI)\b|\s*[.,]|\s*$)""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val merchantLabelPattern = Regex(
+        """\b(?:merchant|payee|beneficiary|name)\s*[:\-]\s*([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|using|via|Ref)\b|\s*[.,]|\s*$)""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val infoPattern = Regex(
+        """\bInfo\s*[:\-]\s*([^.\n]+)""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val upiHandlePattern = Regex(
+        """\b([A-Za-z0-9._-]{2,}@[A-Za-z]{2,})\b""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -235,9 +251,13 @@ object SmsParser {
     }
 
     private fun extractMerchant(body: String, direction: Direction): String? {
+        merchantLabelPattern.find(body)?.let { match ->
+            cleanMerchant(match.groupValues[1])?.let { return it }
+        }
+
         val patterns = when (direction) {
-            Direction.INCOME -> listOf(fromPattern, atPattern, toPattern)
-            else -> listOf(atPattern, toPattern, fromPattern)
+            Direction.INCOME -> listOf(fromPattern, atPattern, towardsPattern, toPattern)
+            else -> listOf(atPattern, toPattern, towardsPattern, fromPattern)
         }
         patterns.forEach { pattern ->
             pattern.findAll(body).forEach { match ->
@@ -245,7 +265,24 @@ object SmsParser {
                 if (candidate != null) return candidate
             }
         }
+
+        infoPattern.find(body)?.let { match ->
+            merchantFromInfo(match.groupValues[1])?.let { return it }
+        }
+
+        upiHandlePattern.find(body)?.let { match ->
+            return match.groupValues[1]
+        }
         return null
+    }
+
+    /** HDFC/ICICI often put the payee in `Info: UPI/P2M/123456/SWIGGY`. */
+    private fun merchantFromInfo(raw: String): String? {
+        val segments = raw.split('/', '|')
+            .map { it.trim() }
+            .filter { segment -> segment.length >= 3 && segment.any { it.isLetter() } }
+        val candidate = segments.lastOrNull() ?: return null
+        return cleanMerchant(candidate)
     }
 
     private fun cleanMerchant(raw: String): String? {
@@ -257,6 +294,8 @@ object SmsParser {
         if (candidate.length < 2 || candidate.length > 60) return null
         val lower = candidate.lowercase(Locale.ROOT)
         if (lower.startsWith("a/c") || lower.startsWith("your") || lower == "account") return null
+        if (lower.startsWith("rs") || lower.startsWith("inr") || lower.startsWith("₹")) return null
+        if (lower in setOf("upi", "vpa", "neft", "imps", "ref", "reference")) return null
         if (lower.contains("xx") || lower.contains("account") || lower.contains("inr")) return null
         if (candidate.all { it.isDigit() }) return null
 

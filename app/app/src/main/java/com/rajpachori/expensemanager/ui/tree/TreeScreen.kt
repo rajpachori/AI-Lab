@@ -1,5 +1,6 @@
 package com.rajpachori.expensemanager.ui.tree
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,8 +20,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -58,12 +62,14 @@ import com.rajpachori.expensemanager.data.backup.DriveBackupState
 import com.rajpachori.expensemanager.data.backup.OpenBackupDocument
 import com.rajpachori.expensemanager.data.storage.TransactionCodec
 import com.rajpachori.expensemanager.model.ExpenseSummary
+import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.MonthTotal
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.model.YearTotal
 import com.rajpachori.expensemanager.ui.components.CalendarIcon
+import com.rajpachori.expensemanager.ui.components.CategoryBadge
 import com.rajpachori.expensemanager.ui.components.FilterIcon
 import com.rajpachori.expensemanager.ui.components.FolderIcon
 import com.rajpachori.expensemanager.ui.components.MenuIcon
@@ -97,6 +103,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun TreeScreen(
     onOpenPeriod: (PeriodSelection) -> Unit,
+    onOpenCategory: (Category) -> Unit,
     onSignedOut: () -> Unit,
     viewModel: TreeViewModel = viewModel(),
 ) {
@@ -110,6 +117,8 @@ fun TreeScreen(
     var pendingRestore by remember { mutableStateOf<List<Transaction>?>(null) }
     var pendingBackupLink by remember { mutableStateOf<Uri?>(null) }
     var backupDialogVisible by remember { mutableStateOf(false) }
+    var autoPromptHandled by remember { mutableStateOf(false) }
+    var smsScanning by remember { mutableStateOf(false) }
     var scanAnnounced by remember { mutableStateOf(false) }
     val backupState by AppGraph.driveBackup.state.collectAsStateWithLifecycle()
 
@@ -122,28 +131,54 @@ fun TreeScreen(
         }
     }
 
+    // Prompt for Google Drive backup once, after the SMS disclosure is out of the way.
+    LaunchedEffect(
+        backupState.linked,
+        smsPermission.granted,
+        smsPermission.disclosureShown,
+        disclosureVisible,
+        backupDialogVisible,
+    ) {
+        if (!autoPromptHandled &&
+            !backupState.linked &&
+            !disclosureVisible &&
+            !backupDialogVisible &&
+            (smsPermission.disclosureShown || smsPermission.granted) &&
+            AppGraph.driveBackup.shouldPrompt()
+        ) {
+            autoPromptHandled = true
+            AppGraph.driveBackup.markPrompted()
+            backupDialogVisible = true
+        }
+    }
+
     suspend fun importSms() {
-        runCatching { AppGraph.smsImport.importFromInbox(context) }
-            .onSuccess { result ->
-                if (result.imported > 0) {
-                    viewModel.refresh(showLoading = false)
-                    snackbarHostState.showSnackbar(
-                        if (result.imported == 1) {
-                            "Imported 1 transaction"
-                        } else {
-                            "Imported ${result.imported} transactions"
-                        },
-                    )
-                } else if (result.rejected > 0 && !scanAnnounced) {
-                    scanAnnounced = true
-                    snackbarHostState.showSnackbar(
-                        "Found bank messages, but none looked like a transaction.",
-                    )
+        smsScanning = true
+        try {
+            runCatching { AppGraph.smsImport.importFromInbox(context) }
+                .onSuccess { result ->
+                    if (result.imported > 0) {
+                        viewModel.refresh(showLoading = false)
+                        snackbarHostState.showSnackbar(
+                            if (result.imported == 1) {
+                                "Imported 1 transaction"
+                            } else {
+                                "Imported ${result.imported} transactions"
+                            },
+                        )
+                    } else if (result.rejected > 0 && !scanAnnounced) {
+                        scanAnnounced = true
+                        snackbarHostState.showSnackbar(
+                            "Found bank messages, but none looked like a transaction.",
+                        )
+                    }
                 }
-            }
-            .onFailure {
-                snackbarHostState.showSnackbar("Could not read SMS. Try again.")
-            }
+                .onFailure {
+                    snackbarHostState.showSnackbar("Could not read SMS. Try again.")
+                }
+        } finally {
+            smsScanning = false
+        }
     }
 
     // Coming back from the list, detail, permission dialog or settings: refresh totals
@@ -280,9 +315,50 @@ fun TreeScreen(
                     },
                     onToggleYear = viewModel::toggleYear,
                     onToggleAll = viewModel::toggleAll,
+                    onOpenCategory = onOpenCategory,
+                    onSelectView = viewModel::setView,
                     showSmsBanner = !smsPermission.granted && smsPermission.disclosureShown,
                     onEnableSms = smsPermission.enableSms,
                 )
+            }
+
+            if (smsScanning) {
+                if (state.summary?.years.isNullOrEmpty()) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.Center),
+                        color = Color.White,
+                        shape = RoundedCornerShape(Radius.lg),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(Spacing.xxl),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                        ) {
+                            CircularProgressIndicator(color = BrandBlue)
+                            Text(
+                                text = "Importing your bank SMS…",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = InkMuted,
+                            )
+                        }
+                    }
+                } else {
+                    Column(modifier = Modifier.align(Alignment.TopCenter)) {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = BrandBlue,
+                        )
+                        Text(
+                            text = "Importing bank SMS…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = InkMuted,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(CanvasBg)
+                                .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+                        )
+                    }
+                }
             }
         }
     }
@@ -587,6 +663,8 @@ private fun TreeContent(
     onOpen: (PeriodSelection) -> Unit,
     onToggleYear: (Int) -> Unit,
     onToggleAll: () -> Unit,
+    onOpenCategory: (Category) -> Unit,
+    onSelectView: (TreeView) -> Unit,
     showSmsBanner: Boolean = false,
     onEnableSms: () -> Unit = {},
 ) {
@@ -608,6 +686,26 @@ private fun TreeContent(
             }
         }
 
+        item(key = "view-toggle") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                FilterChip(
+                    selected = state.view == TreeView.PERIODS,
+                    onClick = { onSelectView(TreeView.PERIODS) },
+                    label = { Text("Years") },
+                )
+                FilterChip(
+                    selected = state.view == TreeView.CATEGORIES,
+                    onClick = { onSelectView(TreeView.CATEGORIES) },
+                    label = { Text("Categories") },
+                )
+            }
+        }
+
         item(key = "all") {
             TreeRow(
                 label = "All",
@@ -616,7 +714,7 @@ private fun TreeContent(
                 // The root keeps the strong tint as the tree's anchor; a selected
                 // year/month takes the lighter tint. Mockup 2 shows both at once.
                 selected = true,
-                expandable = summary.years.isNotEmpty(),
+                expandable = state.view == TreeView.PERIODS && summary.years.isNotEmpty(),
                 expanded = state.expandedYears.isNotEmpty(),
                 leadingIcon = { FolderIcon() },
                 onToggleExpand = onToggleAll,
@@ -624,49 +722,84 @@ private fun TreeContent(
             )
         }
 
-        if (summary.years.isEmpty()) {
-            item(key = "empty") {
-                Text(
-                    text = "No transactions yet. Imported messages will appear here.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = InkMuted,
-                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xl),
-                )
-            }
-        }
-
-        summary.years.forEachIndexed { index, year ->
-            item(key = "year-${year.year}") {
-                TreeRow(
-                    modifier = Modifier.padding(top = if (index == 0) Spacing.xs else Spacing.sm),
-                    label = year.year.toString(),
-                    amountMinor = year.amountMinor,
-                    level = 1,
-                    selected = state.selected.scope == Scope.YEAR &&
-                        state.selected.year == year.year,
-                    expandable = true,
-                    expanded = year.year in state.expandedYears,
-                    leadingIcon = { CalendarIcon() },
-                    onToggleExpand = { onToggleYear(year.year) },
-                    onClick = { onOpen(PeriodSelection.year(year.year)) },
-                )
-            }
-
-            if (year.year in state.expandedYears) {
-                items(
-                    items = year.months,
-                    key = { month -> "month-${year.year}-${month.month}" },
-                ) { month ->
-                    TreeRow(
-                        label = monthShortName(month.month),
-                        amountMinor = month.amountMinor,
-                        level = 2,
-                        selected = state.selected.scope == Scope.MONTH &&
-                            state.selected.year == year.year &&
-                            state.selected.month == month.month,
-                        leadingIcon = { CalendarIcon() },
-                        onClick = { onOpen(PeriodSelection.month(year.year, month.month)) },
+        if (state.view == TreeView.CATEGORIES) {
+            when {
+                state.categoriesLoading -> item(key = "categories-loading") {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .padding(Spacing.xxl)
+                            .size(24.dp),
+                        color = BrandBlue,
                     )
+                }
+
+                state.categories.isEmpty() -> item(key = "categories-empty") {
+                    Text(
+                        text = "No categorised expenses yet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = InkMuted,
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xl),
+                    )
+                }
+
+                else -> items(
+                    items = state.categories,
+                    key = { total -> "category-${total.category.id}" },
+                ) { total ->
+                    TreeRow(
+                        label = total.category.name,
+                        amountMinor = total.amountMinor,
+                        level = 0,
+                        leadingIcon = { CategoryBadge(total.category, size = 22.dp) },
+                        onClick = { onOpenCategory(total.category) },
+                    )
+                }
+            }
+        } else {
+            if (summary.years.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        text = "No transactions yet. Imported messages will appear here.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = InkMuted,
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xl),
+                    )
+                }
+            }
+
+            summary.years.forEachIndexed { index, year ->
+                item(key = "year-${year.year}") {
+                    TreeRow(
+                        modifier = Modifier.padding(top = if (index == 0) Spacing.xs else Spacing.sm),
+                        label = year.year.toString(),
+                        amountMinor = year.amountMinor,
+                        level = 1,
+                        selected = state.selected.scope == Scope.YEAR &&
+                            state.selected.year == year.year,
+                        expandable = true,
+                        expanded = year.year in state.expandedYears,
+                        leadingIcon = { CalendarIcon() },
+                        onToggleExpand = { onToggleYear(year.year) },
+                        onClick = { onOpen(PeriodSelection.year(year.year)) },
+                    )
+                }
+
+                if (year.year in state.expandedYears) {
+                    items(
+                        items = year.months,
+                        key = { month -> "month-${year.year}-${month.month}" },
+                    ) { month ->
+                        TreeRow(
+                            label = monthShortName(month.month),
+                            amountMinor = month.amountMinor,
+                            level = 2,
+                            selected = state.selected.scope == Scope.MONTH &&
+                                state.selected.year == year.year &&
+                                state.selected.month == month.month,
+                            leadingIcon = { CalendarIcon() },
+                            onClick = { onOpen(PeriodSelection.month(year.year, month.month)) },
+                        )
+                    }
                 }
             }
         }
@@ -816,6 +949,8 @@ private fun TreeContentPreview() {
                     onOpen = {},
                     onToggleYear = {},
                     onToggleAll = {},
+                    onOpenCategory = {},
+                    onSelectView = {},
                 )
             }
         }
