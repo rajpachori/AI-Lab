@@ -9,10 +9,11 @@ import java.time.Instant
  * Reads the device inbox through `READ_SMS`, since the Android SMS Retriever APIs are
  * for OTP verification and cannot read transaction history.
  *
- * The product decision is to import every supported bank SMS still present in the
- * inbox (D09), not just a rolling window. Only sender IDs from the eight supported
- * institutions leave this function, so OTP, personal and unrelated messages are never
- * retained (SMS-04). This is a read-only query; nothing is written to the SMS store.
+ * The product decision is to import supported bank SMS from 1 January 2024 onwards
+ * (D09), while leaving older orphaned provider rows untouched. Only sender IDs from
+ * the eight supported institutions leave this function, so OTP, personal and
+ * unrelated messages are never retained (SMS-04). This is a read-only query; nothing
+ * is written to the SMS store.
  */
 object SmsInboxReader {
 
@@ -28,8 +29,8 @@ object SmsInboxReader {
         context.contentResolver.query(
             Uri.parse("content://sms/inbox"),
             projection,
-            null,
-            null,
+            "${Telephony.Sms.DATE} >= ?",
+            arrayOf(SmsImportPolicy.StartInstant.toEpochMilli().toString()),
             "${Telephony.Sms.DATE} DESC",
         )?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(Telephony.Sms._ID)

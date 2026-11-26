@@ -156,6 +156,22 @@ class SmsImporterTest {
     }
 
     @Test
+    fun `transactions before 2024 are ignored`() = runBlocking {
+        val repository = FakeTransactionRepository(emptyList())
+        val importer = SmsImporter(repository)
+        val old = message(
+            id = "old",
+            body = "HDFC Bank: Rs.100.00 debited from A/c XX1234 on 2017-04-01:10:00:00.",
+        )
+
+        val result = importer.import(listOf(old))
+
+        assertEquals(0, result.imported)
+        assertEquals(1, result.rejected)
+        assertTrue(repository.transactions(Scope.ALL).isEmpty())
+    }
+
+    @Test
     fun `duplicate batch entries are counted once`() = runBlocking {
         val repository = FakeTransactionRepository(emptyList())
         val importer = SmsImporter(repository)

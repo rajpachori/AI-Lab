@@ -61,7 +61,9 @@ class SmsImportCoordinator(
     private suspend fun importMessagesLocked(messages: List<SmsMessage>): SmsImportResult {
         if (messages.isEmpty()) return SmsImportResult(imported = 0, duplicates = 0, rejected = 0)
 
-        val hasTransaction = messages.any { parser(it) != null }
+        val hasTransaction = messages.any { message ->
+            parser(message)?.let { SmsImportPolicy.isWithinHistory(it.occurredAt) } == true
+        }
         if (hasTransaction && !demoData.demoCleared) {
             repository.clearAll()
             demoData.markDemoCleared()

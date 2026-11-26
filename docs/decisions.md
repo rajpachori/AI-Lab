@@ -29,7 +29,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D06 | Transaction Info overflow menu | **Edit** (category, direction, notes, merchant) and **Delete** (soft delete: `deletedAt` set, row hidden). | Minimal, defensible, covers PRD INFO-05/INFO-09. |
 | D07 | Tree search / filter behaviour | Search matches merchant and notes, case-insensitive substring. Filters deferred to v2. | Search icon is visible in the mockup; filters are not specified. |
 | D08 | Which institutions for v1? | Corpus fixtures for ICICI, HDFC, SBI, Axis, Kotak, Amazon Pay, PhonePe, Google Pay. | Enough coverage to prove the parser; not a catalogue commitment. |
-| D09 | Historical SMS import window | Every supported bank SMS still present in the inbox — no rolling cutoff. | Product owner decision, 2026-11-26: the earlier 12-month default hid older transactions. Scanning stays read-only and sender-filtered. |
+| D09 | Historical SMS import window | Supported bank SMS from **1 January 2024 onwards**; older orphaned provider rows are left untouched. | Product owner decision, 2026-11-26: older rows existed in the SMS provider despite being hidden in Google Messages, and were not wanted. |
 | D10 | Where does data live? | **Device only.** Room on the phone. No backend in v1, no raw SMS leaves the device. | Removes the privacy question from v1 and makes the app demoable offline. |
 | D11 | Distribution channel | Internal/test APK. Play Store is a separate later track gated on SMS-permission approval. | PRD §1 note; architecture §8. |
 | D12 | Geography / currency / locale | India only, `en-IN`, INR, Indian digit grouping (₹8,92,145). | Mockups. |
@@ -80,3 +80,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-11-25 | D26: DLT-prefixed sender IDs are resolved by their longest token, not the text before the first hyphen. |
 | 2026-11-26 | D27: uncategorised rows use orange badge/label as a Needs Review cue. |
 | 2026-11-26 | D09 changed: import all supported bank SMS still in the inbox instead of a 12-month window. |
+| 2026-11-26 | D09 revised again: start at 1 January 2024; orphaned 2017–2023 provider rows are ignored. |
