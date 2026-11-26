@@ -48,6 +48,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D25 | SMS onboarding and demo replacement | Disclosure dialog appears immediately after login, before the system `READ_SMS` prompt. Declining is remembered and leaves a persistent banner. The first parseable real import clears the seeded mockup transactions once; later imports are additive. | Product owner decisions, 2026-11-25, plus SMS-01/SMS-04/D14. |
 | D26 | SMS sender resolution | Indian addresses arrive as `AX-HDFCBK-S` / `VM-HDFCBN-S`. Take the longest alphabetic token as the DLT header, match the alias table exactly, then fall back to containment for variants (`HDFCBN` → HDFC). | Real-device finding, 2026-11-25: splitting on the first hyphen reduced the sender to `AX` and rejected every bank message. |
 | D27 | Needs-review visual treatment | Uncategorised transactions keep their normal totals but use an orange badge, orange category label and a distinct ring glyph in All Transactions. | Product owner request, 2026-11-26: make rows that still need a category easy to spot without treating them as errors. |
+| D28 | Survive uninstall | Local Room database plus an automatic backup in the user’s **Google Drive `appDataFolder`**, restored after signing into the same Google account on reinstall. No custom server; data stays in the user’s Drive. | Product owner choice, 2026-11-26. Room alone cannot survive uninstall; the hidden app-data folder does. Requires a Google Cloud OAuth client and consent-screen test user. |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -81,3 +82,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-11-26 | D27: uncategorised rows use orange badge/label as a Needs Review cue. |
 | 2026-11-26 | D09 changed: import all supported bank SMS still in the inbox instead of a 12-month window. |
 | 2026-11-26 | D09 revised again: start at 1 January 2024; orphaned 2017–2023 provider rows are ignored. |
+| 2026-11-26 | D28: Room local storage plus Google Drive app-data backup for uninstall/device survival; OAuth client setup pending. |

@@ -7,9 +7,9 @@
     <!-- Receipt peeking above the wallet. -->
     <path
         android:fillColor="#CFE8FD"
-        android:pathData="M44,28h20a4,4 0 0 1 4,4v28h-28v-28a4,4 0 0 1 4,-4z" />
+        android:pathData="M44,26h20a4,4 0 0 1 4,4v30h-28v-30a4,4 0 0 1 4,-4z" />
     <path
-        android:pathData="M46,36h16 M46,43h16 M46,50h10"
+        android:pathData="M46,34h16 M46,41h16 M46,48h10"
         android:strokeColor="#035DE8"
         android:strokeWidth="2.4"
         android:strokeLineCap="round" />
@@ -17,10 +17,16 @@
     <!-- Wallet body. -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M36,52h36a8,8 0 0 1 8,8v16a8,8 0 0 1 -8,8h-36a8,8 0 0 1 -8,-8v-16a8,8 0 0 1 8,-8z" />
+        android:pathData="M34,50h36a8,8 0 0 1 8,8v16a8,8 0 0 1 -8,8h-36a8,8 0 0 1 -8,-8v-16a8,8 0 0 1 8,-8z" />
 
-    <!-- Clasp, punched through to the background blue. -->
+    <!-- Gold rupee coin, overlapping the wallet. -->
     <path
-        android:fillColor="#035DE8"
-        android:pathData="M68,64a4,4 0 1 0 0,8a4,4 0 1 0 0,-8z" />
+        android:fillColor="#F2A33C"
+        android:pathData="M70,57a13,13 0 1 0 0,26a13,13 0 1 0 0,-26z" />
+    <path
+        android:pathData="M64,63h12 M64,67h12 M67,63v9 M67,72l8,7"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

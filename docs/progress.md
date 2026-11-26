@@ -226,6 +226,8 @@ so a different machine builds into `app/app/build/` as usual.
   start at **1 January 2024**: the reader filters the provider query by date and the
   importer independently drops anything with an earlier transaction timestamp, so an
   odd message cannot slip through. VersionCode is 6.
+- **0.1.6:** launcher icon changed to concept C — the white wallet and receipt with a
+  gold rupee coin — still with a monochrome themed layer. VersionCode is 7.
 
 ## Acceptance tests per session
 
