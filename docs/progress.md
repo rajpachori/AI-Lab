@@ -290,6 +290,9 @@ so a different machine builds into `app/app/build/` as usual.
   custom categories created from the edit sheet; Years/Categories home toggle with a
   filtered category list; new upright rupee launcher icon; SMS-import progress
   indicator. VersionCode is 11.
+- **0.3.1:** startup repair re-parses stored rows whose merchant is still
+  "Unknown merchant" from their original SMS, preserving user edits, amounts, dates and
+  deletion state. VersionCode is 12.
 
 ## Acceptance tests per session
 

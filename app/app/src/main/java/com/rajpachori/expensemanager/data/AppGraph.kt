@@ -5,6 +5,7 @@ import com.rajpachori.expensemanager.data.backup.DriveBackupManager
 import com.rajpachori.expensemanager.data.sms.DemoDataStore
 import com.rajpachori.expensemanager.data.sms.SmsImportCoordinator
 import com.rajpachori.expensemanager.data.sms.SmsImporter
+import com.rajpachori.expensemanager.data.sms.SmsRepair
 import com.rajpachori.expensemanager.data.storage.TransactionFileStorage
 import java.io.File
 
@@ -44,7 +45,9 @@ object AppGraph {
         val storage = TransactionFileStorage(File(context.filesDir, "transactions.json"))
 
         val seed = if (demoData.demoCleared) emptyList() else Fixtures.transactions
-        val initial = storage.load() ?: seed
+        val loaded = storage.load() ?: seed
+        val initial = SmsRepair.repairUnknownMerchants(loaded)
+        if (initial != loaded) storage.save(initial)
 
         categories = CategoryStore(preferences)
         driveBackup = DriveBackupManager(context) { repository.snapshot() }
