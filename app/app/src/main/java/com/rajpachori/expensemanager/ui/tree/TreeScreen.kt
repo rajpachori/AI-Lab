@@ -18,6 +18,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -44,15 +45,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rajpachori.expensemanager.data.AppGraph
+import com.rajpachori.expensemanager.data.storage.TransactionCodec
 import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.MonthTotal
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
+import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.model.YearTotal
 import com.rajpachori.expensemanager.ui.components.CalendarIcon
 import com.rajpachori.expensemanager.ui.components.FilterIcon
@@ -68,12 +73,15 @@ import com.rajpachori.expensemanager.ui.theme.BrandBlue
 import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.ChipBlue
+import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.ExpenseManagerTheme
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Radius
 import com.rajpachori.expensemanager.ui.theme.Spacing
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Mockup 2. The tree is one scrollable list: All, then every year newest-first, with
@@ -94,6 +102,7 @@ fun TreeScreen(
     val smsPermission = rememberSmsPermissionState()
     var disclosureVisible by remember { mutableStateOf(false) }
     var signOutDialogVisible by remember { mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf<List<Transaction>?>(null) }
     var scanAnnounced by remember { mutableStateOf(false) }
 
     WhiteStatusBarIcons()
@@ -146,11 +155,56 @@ fun TreeScreen(
         }
     }
 
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = TransactionCodec.encode(AppGraph.transactions.snapshot())
+                    context.contentResolver.openOutputStream(uri)?.use { stream ->
+                        stream.write(json.toByteArray(Charsets.UTF_8))
+                    } ?: error("No output stream")
+                }.isSuccess
+            }
+            snackbarHostState.showSnackbar(
+                if (saved) "Backup exported" else "Could not export the backup",
+            )
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            val restored = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
+                        it.readText()
+                    }?.let(TransactionCodec::decode)
+                }.getOrNull()
+            }
+            if (restored == null) {
+                snackbarHostState.showSnackbar("That file is not a valid backup")
+            } else {
+                pendingRestore = restored
+            }
+        }
+    }
+
     Scaffold(
         containerColor = CanvasBg,
         topBar = {
             TreeTopBar(
                 onSignOutRequest = { signOutDialogVisible = true },
+                onExportBackup = { exportLauncher.launch("expense-manager-backup.json") },
+                onImportBackup = {
+                    importLauncher.launch(
+                        arrayOf("application/json", "text/plain", "application/octet-stream"),
+                    )
+                },
                 onSearch = showUnavailable,
                 onFilter = showUnavailable,
             )
@@ -215,9 +269,9 @@ fun TreeScreen(
             },
             text = {
                 Text(
-                    text = "Cloud backup is not set up yet. Your transactions will stay " +
-                        "on this phone; signing out only locks the app. You can sign back " +
-                        "in with the debug OTP.",
+                    text = "Signing out only locks the app; your transactions stay on this " +
+                        "phone. Android may also restore them from Google backup if you " +
+                        "reinstall, and you can export a copy from this menu.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = InkMuted,
                 )
@@ -234,6 +288,54 @@ fun TreeScreen(
             },
             dismissButton = {
                 TextButton(onClick = { signOutDialogVisible = false }) {
+                    Text("Cancel", color = InkMuted)
+                }
+            },
+            containerColor = Color.White,
+        )
+    }
+
+    val backup = pendingRestore
+    if (backup != null) {
+        val activeCount = backup.count { !it.deleted }
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = {
+                Text(
+                    text = "Import backup?",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Ink,
+                )
+            },
+            text = {
+                Text(
+                    text = "This replaces all transactions on this phone with $activeCount " +
+                        "active rows from the file. The original SMS stays untouched.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkMuted,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingRestore = null
+                        coroutineScope.launch {
+                            val restored = runCatching {
+                                AppGraph.transactions.restoreAll(backup)
+                                AppGraph.markDemoCleared()
+                            }.isSuccess
+                            viewModel.refresh(showLoading = false)
+                            snackbarHostState.showSnackbar(
+                                if (restored) "Backup imported" else "Could not import the backup",
+                            )
+                        }
+                    },
+                ) {
+                    Text("Import", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestore = null }) {
                     Text("Cancel", color = InkMuted)
                 }
             },
@@ -407,6 +509,8 @@ private fun TreeContent(
 @Composable
 private fun TreeTopBar(
     onSignOutRequest: () -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
     onSearch: () -> Unit,
     onFilter: () -> Unit,
 ) {
@@ -432,6 +536,21 @@ private fun TreeTopBar(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
                 ) {
+                    DropdownMenuItem(
+                        text = { Text("Export backup", color = Ink) },
+                        onClick = {
+                            menuOpen = false
+                            onExportBackup()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Import backup", color = Ink) },
+                        onClick = {
+                            menuOpen = false
+                            onImportBackup()
+                        },
+                    )
+                    HorizontalDivider(color = DividerGrey)
                     DropdownMenuItem(
                         text = { Text("Sign out", color = Ink) },
                         onClick = {
@@ -507,7 +626,7 @@ private fun TreeContentPreview() {
     ExpenseManagerTheme {
         Scaffold(
             containerColor = CanvasBg,
-            topBar = { TreeTopBar({}, {}, {}) },
+            topBar = { TreeTopBar({}, {}, {}, {}, {}) },
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 TreeContent(

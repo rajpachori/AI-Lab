@@ -54,5 +54,9 @@ allowing **Install unknown apps** for that file manager.
 - New messages are picked up whenever the tree screen resumes (launch, returning
   from another app or another screen); duplicates are ignored.
 - Rows, edits, notes, categories, deletions and the signed-in session persist across
-  app restarts. Uninstall survival is pending the Google Drive backup step
-  (`docs/google-drive-setup.md`); until then, uninstalling removes local data.
+  app restarts.
+- **Backups:** Android Auto Backup is enabled, so a reinstall on the same Google
+  account may restore the data automatically. For a guaranteed copy, use the tree
+  menu → **Export backup** and save the JSON to Google Drive or Files. **Import
+  backup** restores that file and replaces the current local data (it asks first).
+  Auto Backup is best-effort; the exported file is deterministic.

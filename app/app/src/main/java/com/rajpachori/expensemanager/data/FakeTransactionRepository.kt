@@ -110,6 +110,18 @@ class FakeTransactionRepository(
         onChanged?.invoke(rows.values.toList())
     }
 
+    override suspend fun snapshot(): List<Transaction> = rows.values.toList()
+
+    override suspend fun restoreAll(incoming: List<Transaction>) {
+        rows.clear()
+        dedupIndex.clear()
+        incoming.forEach { transaction ->
+            rows[transaction.id] = transaction
+            transaction.dedupKey?.let(dedupIndex::add)
+        }
+        commit()
+    }
+
     private fun buildTree(): List<YearTotal> {
         val live = rows.values.filterNot { it.deleted }
 

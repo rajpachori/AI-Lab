@@ -18,6 +18,7 @@ import java.io.File
 object AppGraph {
 
     private lateinit var repository: TransactionRepository
+    private lateinit var demoDataStore: DemoDataStore
 
     lateinit var smsImport: SmsImportCoordinator
         private set
@@ -31,6 +32,7 @@ object AppGraph {
     fun init(context: Context) {
         val preferences = context.getSharedPreferences("expense_manager", Context.MODE_PRIVATE)
         val demoData = DemoDataStore(preferences)
+        demoDataStore = demoData
         val storage = TransactionFileStorage(File(context.filesDir, "transactions.json"))
 
         val seed = if (demoData.demoCleared) emptyList() else Fixtures.transactions
@@ -46,5 +48,10 @@ object AppGraph {
             demoData = demoData,
         )
         session = PreferencesSessionStore(preferences)
+    }
+
+    /** A manual restore is real data, so the seeded mockups must not return later. */
+    fun markDemoCleared() {
+        demoDataStore.markDemoCleared()
     }
 }

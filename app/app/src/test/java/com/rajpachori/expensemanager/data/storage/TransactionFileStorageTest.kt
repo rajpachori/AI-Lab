@@ -81,6 +81,20 @@ class TransactionFileStorageTest {
     }
 
     @Test
+    fun `restore replaces the set and keeps tombstones`() = runBlocking {
+        val (storage, file) = storage()
+        val repository = FakeTransactionRepository(emptyList()) { rows -> storage.save(rows) }
+        val deleted = kim.copy(id = "gone", deleted = true)
+
+        repository.restoreAll(listOf(kim, deleted))
+
+        assertEquals(2, repository.snapshot().size)
+        val reopened = FakeTransactionRepository(TransactionFileStorage(file).load().orEmpty())
+        assertEquals(kim, reopened.transaction(kim.id))
+        assertNull(reopened.transaction(deleted.id))
+    }
+
+    @Test
     fun `repository mutations are written through and survive a new repository`() = runBlocking {
         val (storage, file) = storage()
         val repository = FakeTransactionRepository(emptyList()) { rows -> storage.save(rows) }

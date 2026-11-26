@@ -68,4 +68,13 @@ interface TransactionRepository {
      * user-facing action.
      */
     suspend fun clearAll()
+
+    /** All rows including soft-deleted tombstones, for backup/export. */
+    suspend fun snapshot(): List<Transaction>
+
+    /**
+     * Replaces the whole local set with an imported backup. Tombstones are restored
+     * too, so SMS re-import cannot recreate a transaction deleted before the backup.
+     */
+    suspend fun restoreAll(incoming: List<Transaction>)
 }
