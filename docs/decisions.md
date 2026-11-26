@@ -30,7 +30,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D07 | Tree search / filter behaviour | Search matches merchant and notes, case-insensitive substring. Filters deferred to v2. | Search icon is visible in the mockup; filters are not specified. |
 | D08 | Which institutions for v1? | Corpus fixtures for ICICI, HDFC, SBI, Axis, Kotak, Amazon Pay, PhonePe, Google Pay. | Enough coverage to prove the parser; not a catalogue commitment. |
 | D09 | Historical SMS import window | Supported bank SMS from **1 January 2024 onwards**; older orphaned provider rows are left untouched. | Product owner decision, 2026-11-26: older rows existed in the SMS provider despite being hidden in Google Messages, and were not wanted. |
-| D10 | Where does data live? | **Device only.** Room on the phone. No backend in v1, no raw SMS leaves the device. | Removes the privacy question from v1 and makes the app demoable offline. |
+| D10 | Where does data live? | **Device-first.** A versioned, atomic JSON snapshot in the app’s files directory backs the repository; an optional Google Drive `appDataFolder` backup adds uninstall/device survival (D28). No custom backend, no raw SMS to our servers. | Room is deferred; the snapshot format is shared with the Drive backup and keeps v1 simple. |
 | D11 | Distribution channel | Internal/test APK. Play Store is a separate later track gated on SMS-permission approval. | PRD §1 note; architecture §8. |
 | D12 | Geography / currency / locale | India only, `en-IN`, INR, Indian digit grouping (₹8,92,145). | Mockups. |
 | D13 | OTP provider and policy | Debug build accepts fixed code `123456`; no SMS is sent. Real provider arrives with the backend. | Unblocks the login screen with zero infrastructure. |
@@ -48,7 +48,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D25 | SMS onboarding and demo replacement | Disclosure dialog appears immediately after login, before the system `READ_SMS` prompt. Declining is remembered and leaves a persistent banner. The first parseable real import clears the seeded mockup transactions once; later imports are additive. | Product owner decisions, 2026-11-25, plus SMS-01/SMS-04/D14. |
 | D26 | SMS sender resolution | Indian addresses arrive as `AX-HDFCBK-S` / `VM-HDFCBN-S`. Take the longest alphabetic token as the DLT header, match the alias table exactly, then fall back to containment for variants (`HDFCBN` → HDFC). | Real-device finding, 2026-11-25: splitting on the first hyphen reduced the sender to `AX` and rejected every bank message. |
 | D27 | Needs-review visual treatment | Uncategorised transactions keep their normal totals but use an orange badge, orange category label and a distinct ring glyph in All Transactions. | Product owner request, 2026-11-26: make rows that still need a category easy to spot without treating them as errors. |
-| D28 | Survive uninstall | Local Room database plus an automatic backup in the user’s **Google Drive `appDataFolder`**, restored after signing into the same Google account on reinstall. No custom server; data stays in the user’s Drive. | Product owner choice, 2026-11-26. Room alone cannot survive uninstall; the hidden app-data folder does. Requires a Google Cloud OAuth client and consent-screen test user. |
+| D28 | Survive uninstall | Local atomic JSON snapshot plus an automatic backup in the user’s **Google Drive `appDataFolder`**, restored after signing into the same Google account on reinstall. No custom server; data stays in the user’s Drive. | Product owner choice, 2026-11-26. Local storage alone cannot survive uninstall; the hidden app-data folder does. Requires a Google Cloud OAuth client and consent-screen test user. |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -83,3 +83,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-11-26 | D09 changed: import all supported bank SMS still in the inbox instead of a 12-month window. |
 | 2026-11-26 | D09 revised again: start at 1 January 2024; orphaned 2017–2023 provider rows are ignored. |
 | 2026-11-26 | D28: Room local storage plus Google Drive app-data backup for uninstall/device survival; OAuth client setup pending. |
+| 2026-11-26 | D10 revised to a local atomic JSON snapshot (Room deferred) and optional Drive backup. Local persistence, session and sign-out implemented. |

@@ -1,11 +1,13 @@
 package com.rajpachori.expensemanager.ui.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.ui.detail.TransactionInfoScreen
@@ -37,11 +39,15 @@ private object Routes {
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()
+    val startDestination = remember {
+        if (AppGraph.session.isSignedIn) Routes.Tree else Routes.Login
+    }
 
-    NavHost(navController = navController, startDestination = Routes.Login) {
+    NavHost(navController = navController, startDestination = startDestination) {
         composable(Routes.Login) {
             LoginScreen(
                 onAuthenticated = {
+                    AppGraph.session.signIn()
                     navController.navigate(Routes.Tree) {
                         // Login is not a back destination once authenticated (LOG-08).
                         popUpTo(Routes.Login) { inclusive = true }
@@ -54,7 +60,15 @@ fun AppNavHost() {
             TermsScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.Tree) {
-            TreeScreen(onOpenPeriod = { period -> navController.navigate(Routes.transactions(period)) })
+            TreeScreen(
+                onOpenPeriod = { period -> navController.navigate(Routes.transactions(period)) },
+                onSignedOut = {
+                    AppGraph.session.signOut()
+                    navController.navigate(Routes.Login) {
+                        popUpTo(Routes.Tree) { inclusive = true }
+                    }
+                },
+            )
         }
         composable(
             route = Routes.Transactions,

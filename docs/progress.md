@@ -18,11 +18,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S7 | List | Period header, circular total, rows, sorting, empty state | [x] |
 | S8 | Detail | Summary card, institution row, direction toggle, notes, read-only SMS | [x] |
 | S9 | SMS pipeline | Parser + 8 institution fixtures + dedup + Needs Review | [x] |
-| S10 | Hardening | Back stack, a11y, READ_SMS permission + device import, APK on a real device | [~] |
+| S10 | Hardening | Back stack, a11y, READ_SMS permission + device import, APK on a real device | [x] |
+| S10.5 | Persistence | Atomic local snapshot, session persistence, sign-out, uninstall survival via Drive | [~] |
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **S10**
+Current session: **S10.5**
 
 ## Toolchain baseline (verified in S2)
 
@@ -218,6 +219,27 @@ so a different machine builds into `app/app/build/` as usual.
   mutex and runs exactly one scan per resume. The previous double scan could overlap
   and show “No supported bank SMS found” after a successful import (and risk an ANR
   on a full inbox).
+
+## Persistence (S10.5)
+
+- `data/storage/TransactionFileStorage` writes a versioned JSON snapshot to
+  `filesDir/transactions.json` through a temp file + fsync + rename. The repository
+  calls it after every patch, delete, import and clear, so edits, notes, categories
+  and tombstones survive a process restart.
+- The snapshot is deliberately the same format the Google Drive backup will upload
+  (D28); soft-deleted rows are included so a restore cannot resurrect a deletion.
+  Room remains deferred behind the same `TransactionRepository` interface.
+- `data/SessionStore` persists the signed-in flag in SharedPreferences. `AppNavHost`
+  starts at the tree when signed in, and the login callback sets the flag.
+- The tree’s hamburger now opens **Sign out**. With no Drive backup yet, it shows a
+  warning and keeps local data when signing out; signing back in restores the same
+  rows. Once Drive backup lands, a successful backup will allow sign-out to clear the
+  local database safely.
+- Verified on the emulator: relaunch opens the tree without login; a note edit survived
+  force-stop/relaunch; sign-out → login → sign-in preserved the edit. Unit tests cover
+  snapshot round-trip, corrupt files, and repository write-through.
+- **Still pending:** the Google Drive OAuth client and the upload/restore/merge path
+  (`docs/google-drive-setup.md`).
 - **0.1.4:** removed the 12-month lookback (D09). The reader now takes every supported
   bank SMS still in the inbox, sender-filtered before retention. The disclosure text
   no longer promises a one-year window. VersionCode is 5.
@@ -256,7 +278,7 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-25 | Tree toolbar icons are inert by D20; search/filter UI is undefined until PRD question 7 is answered | — |
 | 2026-11-25 | Deleted transactions are soft-deleted in storage but there is no restore/undo UI in v1 (D22) | — |
 | 2026-11-25 | `READ_SMS`, disclosure and device ingestion landed in S10; physical-device sign-off still pending | — |
-| 2026-11-25 | Rows are still in-memory until S12: imported SMS reappear on relaunch, but edits/deletes do not persist yet | — |
+| 2026-11-26 | Google Drive backup (uninstall survival) is pending the OAuth client; until then uninstall loses local data (D28) | — |
 | 2026-11-25 | Parse status is stored; a numeric confidence score is not (SMS-11 is a Should) | — |
 
 ## How to resume in a fresh session

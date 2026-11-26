@@ -11,14 +11,18 @@ import com.rajpachori.expensemanager.model.YearTotal
 import java.time.ZonedDateTime
 
 /**
- * In-memory implementation of [TransactionRepository] used until Room lands (S9).
+ * In-memory implementation of [TransactionRepository]. AppGraph composes it with a
+ * [com.rajpachori.expensemanager.data.storage.TransactionFileStorage] write-through
+ * callback, so the same class serves tests and the installed app.
  * All totals are computed from the rows — never hardcoded — so the inclusion rules
  * (D01/D02) are what the tests actually prove.
  *
- * Not thread-safe: it is a stand-in for a database, not a concurrent cache.
+ * Not thread-safe: imports are serialized by [com.rajpachori.expensemanager.data.sms.SmsImportCoordinator],
+ * and edits happen on the main thread.
  */
 class FakeTransactionRepository(
     initial: List<Transaction> = Fixtures.transactions,
+    private val onChanged: ((List<Transaction>) -> Unit)? = null,
 ) : TransactionRepository {
 
     private val rows: MutableMap<String, Transaction> = initial.associateBy { it.id }.toMutableMap()
@@ -65,12 +69,14 @@ class FakeTransactionRepository(
             userEdited = true,
         )
         rows[id] = updated
+        commit()
         return updated
     }
 
     override suspend fun delete(id: String): Boolean {
         val current = rows[id]?.takeUnless { it.deleted } ?: return false
         rows[id] = current.copy(deleted = true, userEdited = true)
+        commit()
         return true
     }
 
@@ -88,12 +94,20 @@ class FakeTransactionRepository(
                 inserted++
             }
         }
+        if (inserted > 0) commit()
         return inserted
     }
 
     override suspend fun clearAll() {
-        rows.clear()
-        dedupIndex.clear()
+        if (rows.isNotEmpty() || dedupIndex.isNotEmpty()) {
+            rows.clear()
+            dedupIndex.clear()
+            commit()
+        }
+    }
+
+    private fun commit() {
+        onChanged?.invoke(rows.values.toList())
     }
 
     private fun buildTree(): List<YearTotal> {

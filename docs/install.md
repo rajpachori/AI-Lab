@@ -53,6 +53,6 @@ allowing **Install unknown apps** for that file manager.
   is off** banner with an **Enable** action.
 - New messages are picked up whenever the tree screen resumes (launch, returning
   from another app or another screen); duplicates are ignored.
-- **Known v1 limitation:** rows live in memory until the S12 storage work. Imported
-  SMS transactions reappear after a restart because the inbox is re-imported, but
-  edits and deletions made in the app do not survive a restart yet.
+- Rows, edits, notes, categories, deletions and the signed-in session persist across
+  app restarts. Uninstall survival is pending the Google Drive backup step
+  (`docs/google-drive-setup.md`); until then, uninstalling removes local data.

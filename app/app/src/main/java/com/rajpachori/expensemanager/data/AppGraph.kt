@@ -4,14 +4,16 @@ import android.content.Context
 import com.rajpachori.expensemanager.data.sms.DemoDataStore
 import com.rajpachori.expensemanager.data.sms.SmsImportCoordinator
 import com.rajpachori.expensemanager.data.sms.SmsImporter
+import com.rajpachori.expensemanager.data.storage.TransactionFileStorage
+import java.io.File
 
 /**
  * The app's tiny composition root, initialised once from the Application.
  *
- * The repository starts with the mockup fixtures only until the first real SMS
- * import has happened; after that it starts empty and is filled from the device
- * inbox (product decision, S10). The preference that records this survives restarts;
- * the rows themselves do not yet — durable Room storage is S12.
+ * Rows are loaded from a versioned JSON snapshot in the app's files directory and
+ * written back after every mutation. The first install still starts with the mockup
+ * fixtures; the first real SMS import clears them and persists the imported rows.
+ * Uninstall survival will add the same snapshot to Google Drive (D28).
  */
 object AppGraph {
 
@@ -20,20 +22,29 @@ object AppGraph {
     lateinit var smsImport: SmsImportCoordinator
         private set
 
+    lateinit var session: SessionStore
+        private set
+
     val transactions: TransactionRepository
         get() = repository
 
     fun init(context: Context) {
         val preferences = context.getSharedPreferences("expense_manager", Context.MODE_PRIVATE)
         val demoData = DemoDataStore(preferences)
+        val storage = TransactionFileStorage(File(context.filesDir, "transactions.json"))
+
+        val seed = if (demoData.demoCleared) emptyList() else Fixtures.transactions
+        val initial = storage.load() ?: seed
 
         repository = FakeTransactionRepository(
-            initial = if (demoData.demoCleared) emptyList() else Fixtures.transactions,
+            initial = initial,
+            onChanged = { rows -> storage.save(rows) },
         )
         smsImport = SmsImportCoordinator(
             repository = repository,
             importer = SmsImporter(repository),
             demoData = demoData,
         )
+        session = PreferencesSessionStore(preferences)
     }
 }

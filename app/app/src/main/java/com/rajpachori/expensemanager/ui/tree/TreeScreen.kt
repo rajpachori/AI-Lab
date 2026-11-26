@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -82,6 +84,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun TreeScreen(
     onOpenPeriod: (PeriodSelection) -> Unit,
+    onSignedOut: () -> Unit,
     viewModel: TreeViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -90,6 +93,7 @@ fun TreeScreen(
     val context = LocalContext.current
     val smsPermission = rememberSmsPermissionState()
     var disclosureVisible by remember { mutableStateOf(false) }
+    var signOutDialogVisible by remember { mutableStateOf(false) }
     var scanAnnounced by remember { mutableStateOf(false) }
 
     WhiteStatusBarIcons()
@@ -113,14 +117,10 @@ fun TreeScreen(
                             "Imported ${result.imported} transactions"
                         },
                     )
-                } else if (!scanAnnounced) {
+                } else if (result.rejected > 0 && !scanAnnounced) {
                     scanAnnounced = true
                     snackbarHostState.showSnackbar(
-                        if (result.rejected > 0) {
-                            "Found bank messages, but none looked like a transaction."
-                        } else {
-                            "No supported bank SMS found from 2024 onwards."
-                        },
+                        "Found bank messages, but none looked like a transaction.",
                     )
                 }
             }
@@ -150,7 +150,7 @@ fun TreeScreen(
         containerColor = CanvasBg,
         topBar = {
             TreeTopBar(
-                onMenu = showUnavailable,
+                onSignOutRequest = { signOutDialogVisible = true },
                 onSearch = showUnavailable,
                 onFilter = showUnavailable,
             )
@@ -200,6 +200,44 @@ fun TreeScreen(
                 smsPermission.markDisclosureShown()
                 disclosureVisible = false
             },
+        )
+    }
+
+    if (signOutDialogVisible) {
+        AlertDialog(
+            onDismissRequest = { signOutDialogVisible = false },
+            title = {
+                Text(
+                    text = "Sign out?",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Ink,
+                )
+            },
+            text = {
+                Text(
+                    text = "Cloud backup is not set up yet. Your transactions will stay " +
+                        "on this phone; signing out only locks the app. You can sign back " +
+                        "in with the debug OTP.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkMuted,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        signOutDialogVisible = false
+                        onSignedOut()
+                    },
+                ) {
+                    Text("Sign out", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { signOutDialogVisible = false }) {
+                    Text("Cancel", color = InkMuted)
+                }
+            },
+            containerColor = Color.White,
         )
     }
 }
@@ -368,10 +406,12 @@ private fun TreeContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TreeTopBar(
-    onMenu: () -> Unit,
+    onSignOutRequest: () -> Unit,
     onSearch: () -> Unit,
     onFilter: () -> Unit,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
+
     TopAppBar(
         title = {
             Text(
@@ -381,11 +421,25 @@ private fun TreeTopBar(
             )
         },
         navigationIcon = {
-            IconButton(onClick = onMenu) {
-                MenuIcon(
-                    tint = Color.White,
-                    modifier = Modifier.semantics { contentDescription = "Menu" },
-                )
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    MenuIcon(
+                        tint = Color.White,
+                        modifier = Modifier.semantics { contentDescription = "Menu" },
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Sign out", color = Ink) },
+                        onClick = {
+                            menuOpen = false
+                            onSignOutRequest()
+                        },
+                    )
+                }
             }
         },
         actions = {
