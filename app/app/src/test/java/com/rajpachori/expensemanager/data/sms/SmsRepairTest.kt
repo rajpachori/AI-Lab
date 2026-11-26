@@ -27,7 +27,7 @@ class SmsRepairTest {
 
     @Test
     fun `unknown merchant is repaired from the original sms`() {
-        val repaired = SmsRepair.repairUnknownMerchants(listOf(unknownMerchant())).single()
+        val repaired = SmsRepair.repairImportedFields(listOf(unknownMerchant())).single()
 
         assertEquals("Swiggy", repaired.merchant)
         assertEquals("cat_food", repaired.category.id)
@@ -39,14 +39,14 @@ class SmsRepairTest {
     fun `user edited rows are left alone`() {
         val edited = unknownMerchant(edited = true)
 
-        val repaired = SmsRepair.repairUnknownMerchants(listOf(edited)).single()
+        val repaired = SmsRepair.repairImportedFields(listOf(edited)).single()
 
         assertSame(edited, repaired)
     }
 
     @Test
     fun `known merchants are untouched`() {
-        val repaired = SmsRepair.repairUnknownMerchants(listOf(original)).single()
+        val repaired = SmsRepair.repairImportedFields(listOf(original)).single()
 
         assertSame(original, repaired)
     }

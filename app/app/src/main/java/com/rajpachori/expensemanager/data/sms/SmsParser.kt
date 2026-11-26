@@ -112,19 +112,23 @@ object SmsParser {
     )
 
     private val atPattern = Regex(
-        """\bat\s+([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|credited|debited|using|via|Ref|UPI)\b|\s*[.,]|\s*$)""",
+        """\bat\s+[._-]*([A-Za-z0-9@][A-Za-z0-9@._&' -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
         RegexOption.IGNORE_CASE,
     )
     private val toPattern = Regex(
-        """\bto\s+([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|credited|debited|using|via|Ref|UPI)\b|\s*[.,]|\s*$)""",
+        """\bto\s+[._-]*([A-Za-z0-9@][A-Za-z0-9@._&' -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
         RegexOption.IGNORE_CASE,
     )
     private val fromPattern = Regex(
-        """\bfrom\s+([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|credited|debited|using|via|Ref|UPI)\b|\s*[.,]|\s*$)""",
+        """\bfrom\s+[._-]*([A-Za-z0-9@][A-Za-z0-9@._&' -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
         RegexOption.IGNORE_CASE,
     )
     private val towardsPattern = Regex(
-        """\b(?:towards|for)\s+([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|using|via|Ref|UPI)\b|\s*[.,]|\s*$)""",
+        """\b(?:towards|for)\s+[._-]*([A-Za-z0-9@][A-Za-z0-9@._&' -]*?)(?:\s+(?:on|dated|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val creditedPartyPattern = Regex(
+        """\b([A-Za-z0-9@][A-Za-z0-9@._&' -]{2,60}?)\s+credited\b""",
         RegexOption.IGNORE_CASE,
     )
     private val merchantLabelPattern = Regex(
@@ -230,11 +234,11 @@ object SmsParser {
         return raw.replace(",", "").toBigDecimalOrNull()?.movePointRight(2)?.toLong()
     }
 
-    private fun parseDirection(lower: String): Direction? = when {
-        containsAny(lower, "refund", "reversal", "reversed") -> Direction.REFUND
-        containsAny(lower, "transferred", "transfer to", "trf to") -> Direction.TRANSFER
-        containsAny(lower, "credited", "credit of", "deposited", "received in") -> Direction.INCOME
-        containsAny(
+    private fun parseDirection(lower: String): Direction? {
+        if (containsAny(lower, "refund", "reversal", "reversed")) return Direction.REFUND
+        if (containsAny(lower, "transferred", "transfer to", "trf to")) return Direction.TRANSFER
+
+        val debitAt = firstIndexOfAny(
             lower,
             "debited",
             "debit",
@@ -246,13 +250,30 @@ object SmsParser {
             "sent",
             "dr.",
             "transaction of",
-        ) -> Direction.EXPENSE
-        else -> null
+        )
+        val creditAt = firstIndexOfAny(lower, "credited", "credit of", "deposited", "received in")
+
+        return when {
+            debitAt < 0 && creditAt < 0 -> null
+            debitAt < 0 -> Direction.INCOME
+            creditAt < 0 -> Direction.EXPENSE
+            // ICICI often says "debited ... SAMEER NIMJE credited": the first verb wins.
+            debitAt < creditAt -> Direction.EXPENSE
+            else -> Direction.INCOME
+        }
     }
+
+    private fun firstIndexOfAny(text: String, vararg needles: String): Int =
+        needles.map { text.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: -1
 
     private fun extractMerchant(body: String, direction: Direction): String? {
         merchantLabelPattern.find(body)?.let { match ->
             cleanMerchant(match.groupValues[1])?.let { return it }
+        }
+        if (direction == Direction.EXPENSE) {
+            creditedPartyPattern.find(body)?.let { match ->
+                cleanMerchant(match.groupValues[1])?.let { return it }
+            }
         }
 
         val patterns = when (direction) {
@@ -286,16 +307,17 @@ object SmsParser {
     }
 
     private fun cleanMerchant(raw: String): String? {
-        val candidate = raw.trim().trim('.', ',', ';', ':')
+        val candidate = raw.trim().trim('.', ',', ';', ':', '_')
             .replace(Regex("\\s+"), " ")
             .replaceFirst(Regex("""^(?:VPA|UPI)\s+""", RegexOption.IGNORE_CASE), "")
             .replace(Regex("""\s+(?:using|via|through)$""", RegexOption.IGNORE_CASE), "")
             .trim()
         if (candidate.length < 2 || candidate.length > 60) return null
+        if (candidate.count { it.isLetter() } < 2) return null
         val lower = candidate.lowercase(Locale.ROOT)
         if (lower.startsWith("a/c") || lower.startsWith("your") || lower == "account") return null
         if (lower.startsWith("rs") || lower.startsWith("inr") || lower.startsWith("₹")) return null
-        if (lower in setOf("upi", "vpa", "neft", "imps", "ref", "reference")) return null
+        if (lower in setOf("upi", "vpa", "neft", "imps", "ref", "reference", "dispute")) return null
         if (lower.contains("xx") || lower.contains("account") || lower.contains("inr")) return null
         if (candidate.all { it.isDigit() }) return null
 

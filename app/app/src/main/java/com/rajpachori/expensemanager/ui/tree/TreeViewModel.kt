@@ -26,6 +26,7 @@ data class TreeUiState(
     val loading: Boolean = true,
     val error: String? = null,
     val view: TreeView = TreeView.PERIODS,
+    val categoryPeriod: PeriodSelection = PeriodSelection.All,
     val categories: List<CategoryTotal> = emptyList(),
     val categoriesLoading: Boolean = false,
 )
@@ -108,7 +109,10 @@ class TreeViewModel(
             if (showLoading) {
                 _state.update { it.copy(categoriesLoading = true) }
             }
-            runCatching { repository.transactions(Scope.ALL) }
+            val period = _state.value.categoryPeriod
+            runCatching {
+                repository.transactions(period.scope, period.year, period.month)
+            }
                 .onSuccess { rows ->
                     val totals = rows
                         .filter { it.direction == Direction.EXPENSE || it.direction == Direction.REFUND }
@@ -130,6 +134,12 @@ class TreeViewModel(
                     _state.update { it.copy(categoriesLoading = false) }
                 }
         }
+    }
+
+    fun setCategoryPeriod(period: PeriodSelection) {
+        if (_state.value.categoryPeriod == period) return
+        _state.update { it.copy(categoryPeriod = period) }
+        loadCategoryTotals()
     }
 
     /** Selection is kept so the row stays tinted when the user comes back from the list. */

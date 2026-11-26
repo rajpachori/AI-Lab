@@ -341,6 +341,40 @@ class SmsParserTest {
     }
 
     @Test
+    fun `debit before credited keeps the icici message an expense`() {
+        val message = SmsMessage(
+            id = "icici_dispute",
+            sender = "AX-ICICIO-S",
+            body = "ICICI Bank Acct XX870 debited for Rs 1001.00 on 21-Nov-26; " +
+                "SAMEER NIMJE credited. UPI:319659856217. Call 18002662 for dispute. " +
+                "SMS BLOCK 870 to 9215676766.",
+            receivedAt = LocalDateTime.of(2026, 11, 21, 19, 0).atZone(AppZone).toInstant(),
+        )
+
+        val transaction = SmsParser.parse(message) ?: error("expected parse")
+        assertEquals(100_100L, transaction.amountMinor)
+        assertEquals(Direction.EXPENSE, transaction.direction)
+        assertEquals("Sameer Nimje", transaction.merchant)
+    }
+
+    @Test
+    fun `hdfc merchant with leading punctuation and underscore is cleaned`() {
+        val message = SmsMessage(
+            id = "hdfc_dots",
+            sender = "AX-HDFCBK-S",
+            body = "Spent Rs.714 On HDFC Bank Card 2205 At ..ISIRI HOSPITALIT_ On " +
+                "2026-11-21:20:56:07.Not You? To Block+Reissue Call 18002586161/SMS " +
+                "BLOCK CC 2205 to 7308080808",
+            receivedAt = LocalDateTime.of(2026, 11, 21, 20, 56).atZone(AppZone).toInstant(),
+        )
+
+        val transaction = SmsParser.parse(message) ?: error("expected parse")
+        assertEquals("Isiri Hospitalit", transaction.merchant)
+        assertEquals("cat_health", transaction.category.id)
+        assertEquals(LocalDateTime.of(2026, 11, 21, 20, 56), localDateTime(transaction.occurredAt))
+    }
+
+    @Test
     fun `same message produces the same id and fingerprint`() {
         val first = parse("sms_phonepe_health")
         val second = parse("sms_phonepe_health")

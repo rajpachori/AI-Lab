@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **S11**
+Current session: **post-S10.5 feature rounds — v0.4.0** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -293,6 +293,15 @@ so a different machine builds into `app/app/build/` as usual.
 - **0.3.1:** startup repair re-parses stored rows whose merchant is still
   "Unknown merchant" from their original SMS, preserving user edits, amounts, dates and
   deletion state. VersionCode is 12.
+- **0.4.0:** parser fixes for real bank wording — position-aware direction so
+  "debited … X credited" stays an expense, credited-party extraction, leading
+  punctuation/underscore merchants, `for` as a merchant terminator and `dispute`
+  rejection; startup repair now refreshes merchant, category and direction for every
+  non-edited imported row. Categories view gains an All/year/month period selector and
+  the drill-down list follows it. Manual **Add transaction** screen with amount,
+  merchant, category, direction and notes (entry from the tree FAB) shares the same
+  repository, totals and backup path. Launcher icon replaced with the blue gradient
+  "E + bars + orbit" adaptive mark. VersionCode is 13.
 
 ## Acceptance tests per session
 
@@ -322,7 +331,7 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-25 | Deleted transactions are soft-deleted in storage but there is no restore/undo UI in v1 (D22) | — |
 | 2026-11-25 | `READ_SMS`, disclosure and device ingestion landed in S10; physical-device sign-off still pending | — |
 | 2026-11-26 | Auto Backup restore after uninstall is best-effort and needs the same Google account; export/import is the guaranteed path. Physical uninstall test pending (D28) | — |
-| 2026-11-26 | Category totals are all-time only; no period filter inside the Categories view (D30) | — |
+| 2026-11-26 | Manual Add entry stamps the current time only; back-dating is not offered yet (D31) | — |
 | 2026-11-26 | Custom categories live in preferences/Auto Backup; manual/Drive transaction backups carry their names inside rows but not the catalogue itself (D29) | — |
 | 2026-11-26 | Merchant extraction covers common HDFC/ICICI templates but unusual bank wording may still fall back to Unknown merchant | — |
 | 2026-11-25 | Parse status is stored; a numeric confidence score is not (SMS-11 is a Should) | — |

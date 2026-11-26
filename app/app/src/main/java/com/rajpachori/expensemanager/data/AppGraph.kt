@@ -46,7 +46,7 @@ object AppGraph {
 
         val seed = if (demoData.demoCleared) emptyList() else Fixtures.transactions
         val loaded = storage.load() ?: seed
-        val initial = SmsRepair.repairUnknownMerchants(loaded)
+        val initial = SmsRepair.repairImportedFields(loaded)
         if (initial != loaded) storage.save(initial)
 
         categories = CategoryStore(preferences)
@@ -70,5 +70,16 @@ object AppGraph {
     /** A manual restore is real data, so the seeded mockups must not return later. */
     fun markDemoCleared() {
         demoDataStore.markDemoCleared()
+    }
+
+    /**
+     * The first manually-added transaction is real data too: drop the seeded mockup
+     * rows before inserting it so totals do not mix sample and real entries.
+     */
+    suspend fun clearDemoIfNeeded() {
+        if (!demoDataStore.demoCleared) {
+            repository.clearAll()
+            demoDataStore.markDemoCleared()
+        }
     }
 }

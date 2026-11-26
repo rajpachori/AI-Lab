@@ -72,7 +72,7 @@ class TransactionListViewModel(
             }
             runCatching {
                 if (categoryId != null) {
-                    val rows = repository.transactions(Scope.ALL)
+                    val rows = repository.transactions(period.scope, period.year, period.month)
                         .filter { it.category.id == categoryId }
                     ExpenseSummary(
                         scope = Scope.ALL,

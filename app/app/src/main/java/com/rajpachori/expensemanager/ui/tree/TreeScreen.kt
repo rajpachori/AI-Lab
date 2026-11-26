@@ -1,6 +1,7 @@
 package com.rajpachori.expensemanager.ui.tree
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -70,6 +72,7 @@ import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.model.YearTotal
 import com.rajpachori.expensemanager.ui.components.CalendarIcon
 import com.rajpachori.expensemanager.ui.components.CategoryBadge
+import com.rajpachori.expensemanager.ui.components.ChevronDownIcon
 import com.rajpachori.expensemanager.ui.components.FilterIcon
 import com.rajpachori.expensemanager.ui.components.FolderIcon
 import com.rajpachori.expensemanager.ui.components.MenuIcon
@@ -77,6 +80,7 @@ import com.rajpachori.expensemanager.ui.components.SearchIcon
 import com.rajpachori.expensemanager.ui.components.TreeRow
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.monthShortName
+import com.rajpachori.expensemanager.ui.format.periodLabel
 import com.rajpachori.expensemanager.ui.sms.hasReadSmsPermission
 import com.rajpachori.expensemanager.ui.sms.rememberSmsPermissionState
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
@@ -103,7 +107,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun TreeScreen(
     onOpenPeriod: (PeriodSelection) -> Unit,
-    onOpenCategory: (Category) -> Unit,
+    onOpenCategory: (Category, PeriodSelection) -> Unit,
+    onAddTransaction: () -> Unit,
     onSignedOut: () -> Unit,
     viewModel: TreeViewModel = viewModel(),
 ) {
@@ -289,6 +294,19 @@ fun TreeScreen(
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = onAddTransaction,
+                containerColor = BrandBlue,
+                modifier = Modifier.semantics { contentDescription = "Add transaction" },
+            ) {
+                Text(
+                    text = "+",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.White,
+                )
+            }
+        },
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -317,6 +335,7 @@ fun TreeScreen(
                     onToggleAll = viewModel::toggleAll,
                     onOpenCategory = onOpenCategory,
                     onSelectView = viewModel::setView,
+                    onSelectCategoryPeriod = viewModel::setCategoryPeriod,
                     showSmsBanner = !smsPermission.granted && smsPermission.disclosureShown,
                     onEnableSms = smsPermission.enableSms,
                 )
@@ -663,8 +682,9 @@ private fun TreeContent(
     onOpen: (PeriodSelection) -> Unit,
     onToggleYear: (Int) -> Unit,
     onToggleAll: () -> Unit,
-    onOpenCategory: (Category) -> Unit,
+    onOpenCategory: (Category, PeriodSelection) -> Unit,
     onSelectView: (TreeView) -> Unit,
+    onSelectCategoryPeriod: (PeriodSelection) -> Unit,
     showSmsBanner: Boolean = false,
     onEnableSms: () -> Unit = {},
 ) {
@@ -706,10 +726,24 @@ private fun TreeContent(
             }
         }
 
+        if (state.view == TreeView.CATEGORIES) {
+            item(key = "category-period") {
+                CategoryPeriodSelector(
+                    period = state.categoryPeriod,
+                    years = summary.years,
+                    onSelect = onSelectCategoryPeriod,
+                )
+            }
+        }
+
         item(key = "all") {
             TreeRow(
                 label = "All",
-                amountMinor = summary.totalMinor,
+                amountMinor = if (state.view == TreeView.CATEGORIES) {
+                    state.categories.sumOf { it.amountMinor }
+                } else {
+                    summary.totalMinor
+                },
                 level = 0,
                 // The root keeps the strong tint as the tree's anchor; a selected
                 // year/month takes the lighter tint. Mockup 2 shows both at once.
@@ -718,7 +752,15 @@ private fun TreeContent(
                 expanded = state.expandedYears.isNotEmpty(),
                 leadingIcon = { FolderIcon() },
                 onToggleExpand = onToggleAll,
-                onClick = { onOpen(PeriodSelection.All) },
+                onClick = {
+                    onOpen(
+                        if (state.view == TreeView.CATEGORIES) {
+                            state.categoryPeriod
+                        } else {
+                            PeriodSelection.All
+                        },
+                    )
+                },
             )
         }
 
@@ -751,7 +793,7 @@ private fun TreeContent(
                         amountMinor = total.amountMinor,
                         level = 0,
                         leadingIcon = { CategoryBadge(total.category, size = 22.dp) },
-                        onClick = { onOpenCategory(total.category) },
+                        onClick = { onOpenCategory(total.category, state.categoryPeriod) },
                     )
                 }
             }
@@ -805,6 +847,77 @@ private fun TreeContent(
         }
 
         item(key = "bottom") { Spacer(Modifier.height(Spacing.sm)) }
+    }
+}
+
+@Composable
+private fun CategoryPeriodSelector(
+    period: PeriodSelection,
+    years: List<YearTotal>,
+    onSelect: (PeriodSelection) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val visibleYear = period.year ?: years.firstOrNull()?.year
+
+    Box {
+        Row(
+            modifier = Modifier
+                .clickable { open = true }
+                .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Text(
+                text = "Period:",
+                style = MaterialTheme.typography.bodySmall,
+                color = InkMuted,
+            )
+            Text(
+                text = periodLabel(period),
+                style = MaterialTheme.typography.titleMedium,
+                color = BrandBlue,
+            )
+            ChevronDownIcon(tint = BrandBlue, size = 14.dp)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text("All Time") },
+                onClick = {
+                    open = false
+                    onSelect(PeriodSelection.All)
+                },
+            )
+            years.forEach { year ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = year.year.toString(),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    },
+                    onClick = {
+                        open = false
+                        onSelect(PeriodSelection.year(year.year))
+                    },
+                )
+                if (year.year == visibleYear) {
+                    year.months.forEach { month ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = monthShortName(month.month),
+                                    modifier = Modifier.padding(start = 20.dp),
+                                )
+                            },
+                            onClick = {
+                                open = false
+                                onSelect(PeriodSelection.month(year.year, month.month))
+                            },
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -949,8 +1062,9 @@ private fun TreeContentPreview() {
                     onOpen = {},
                     onToggleYear = {},
                     onToggleAll = {},
-                    onOpenCategory = {},
+                    onOpenCategory = { _, _ -> },
                     onSelectView = {},
+                    onSelectCategoryPeriod = {},
                 )
             }
         }
