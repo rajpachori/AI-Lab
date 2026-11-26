@@ -172,9 +172,10 @@ so a different machine builds into `app/app/build/` as usual.
   new messages are picked up by re-scanning the inbox whenever the tree resumes. This
   keeps the permission surface minimal while still handling incremental arrivals
   (SMS-02, SMS-10).
-- `data/sms/SmsInboxReader` reads the last 12 months (D09) and filters by supported
-  sender before anything leaves the query, so OTP, personal and unrelated messages are
-  never retained (SMS-04).
+- `data/sms/SmsInboxReader` reads the whole inbox and filters by supported sender
+  before anything leaves the query, so OTP, personal and unrelated messages are
+  never retained (SMS-04). The product owner removed the old 12-month cutoff on
+  2026-11-26 (D09).
 - Onboarding is a disclosure dialog shown immediately after login, before the system
   permission prompt (SMS-01, D25). "Not now" is remembered and leaves a persistent
   "SMS access is off" banner on the tree, whose **Enable** action asks again or opens
@@ -218,6 +219,9 @@ so a different machine builds into `app/app/build/` as usual.
   mutex and runs exactly one scan per resume. The previous double scan could overlap
   and show “No supported bank SMS found” after a successful import (and risk an ANR
   on a full inbox).
+- **0.1.4:** removed the 12-month lookback (D09). The reader now takes every supported
+  bank SMS still in the inbox, sender-filtered before retention. The disclosure text
+  no longer promises a one-year window. VersionCode is 5.
 
 ## Acceptance tests per session
 

@@ -119,7 +119,7 @@ fun TreeScreen(
                         if (result.rejected > 0) {
                             "Found bank messages, but none looked like a transaction."
                         } else {
-                            "No supported bank SMS found in the last 12 months."
+                            "No supported bank SMS found in your inbox."
                         },
                     )
                 }
@@ -228,7 +228,7 @@ private fun SmsDisclosureDialog(
                 )
                 Text(
                     text = "• Messages stay on this phone; nothing is uploaded.\n" +
-                        "• Only the last 12 months of supported senders are read.\n" +
+                        "• All supported bank messages in your inbox are read.\n" +
                         "• OTPs, offers and personal messages are ignored.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = InkMuted,

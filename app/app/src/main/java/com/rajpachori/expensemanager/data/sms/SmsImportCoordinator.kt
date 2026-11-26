@@ -3,13 +3,11 @@ package com.rajpachori.expensemanager.data.sms
 import android.content.Context
 import android.content.SharedPreferences
 import com.rajpachori.expensemanager.data.TransactionRepository
-import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Transaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 
 /**
  * Remembers that demo data has been replaced. Shared between the repository factory
@@ -53,7 +51,7 @@ class SmsImportCoordinator(
     suspend fun importFromInbox(context: Context): SmsImportResult = withContext(Dispatchers.IO) {
         // Reading the provider and parsing are both too heavy for the main thread.
         importMutex.withLock {
-            importMessagesLocked(SmsInboxReader.readRecent(context))
+            importMessagesLocked(SmsInboxReader.readInbox(context))
         }
     }
 
@@ -70,8 +68,4 @@ class SmsImportCoordinator(
         }
         return importer.import(messages)
     }
-
-    /** For tests and diagnostics: the exact look-back start used by the reader. */
-    fun windowStart(today: LocalDate = LocalDate.now(AppZone)): LocalDate =
-        today.minusMonths(SmsInboxReader.WindowMonths.toLong())
 }

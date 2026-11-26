@@ -7,7 +7,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class SmsImportCoordinatorTest {
 
@@ -85,13 +84,5 @@ class SmsImportCoordinatorTest {
         assertEquals(12, second.duplicates)
         assertEquals("Edited by hand", repository.transaction(imported.id)?.notes)
         assertTrue(demo.demoCleared)
-    }
-
-    @Test
-    fun `window starts twelve months back`() {
-        assertEquals(
-            LocalDate.of(2025, 11, 25),
-            coordinator().windowStart(LocalDate.of(2026, 11, 25)),
-        )
     }
 }

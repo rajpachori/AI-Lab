@@ -42,7 +42,7 @@ allowing **Install unknown apps** for that file manager.
 2. OTP is fixed to **123456** in this debug build.
 3. The disclosure dialog appears immediately after login. Tap **Allow SMS access**,
    then **Allow** the system SMS permission.
-4. Supported bank/payment messages from the last 12 months are imported, replacing
+4. Every supported bank/payment message still in the inbox is imported, replacing
    the seeded sample data on the first successful import.
 
 ## What to expect
