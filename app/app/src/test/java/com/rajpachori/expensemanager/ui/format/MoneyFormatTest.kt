@@ -41,4 +41,21 @@ class MoneyFormatTest {
         assertEquals("10,00,000", groupIndian(1_000_000))
         assertEquals("10,00,00,00,000", groupIndian(10_000_000_000))
     }
+
+    @Test
+    fun `plain amount always has two decimals and no symbol`() {
+        assertEquals("1,299.00", formatAmountPlain(129_900))
+        assertEquals("0.50", formatAmountPlain(50))
+        assertEquals("-20,000.00", formatAmountPlain(-2_000_000))
+    }
+
+    @Test
+    fun `parses amounts typed with commas or the rupee sign`() {
+        assertEquals(129_900L, parseAmountInput("1299"))
+        assertEquals(129_900L, parseAmountInput("1,299"))
+        assertEquals(129_950L, parseAmountInput("₹1,299.50"))
+        assertEquals(50L, parseAmountInput("0.50"))
+        assertEquals(null, parseAmountInput(""))
+        assertEquals(null, parseAmountInput("abc"))
+    }
 }

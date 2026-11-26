@@ -142,4 +142,42 @@ class TransactionListViewModelTest {
         assertEquals(10, vm.state.value.rows.size)
         assertEquals(13_196_300L - 50_000L, vm.state.value.summary?.totalMinor)
     }
+
+    @Test
+    fun `filter narrows rows and recalculates the total`() = runTest {
+        val vm = viewModel()
+        val before = vm.state.value
+
+        vm.applyFilter(TransactionFilter(direction = Direction.EXPENSE))
+
+        val filtered = vm.state.value
+        assertTrue(filtered.rows.all { it.direction == Direction.EXPENSE })
+        assertTrue(filtered.rows.size < before.rows.size)
+        assertEquals(
+            filtered.rows.sumOf { it.contributionMinor },
+            filtered.summary?.totalMinor,
+        )
+        assertTrue(filtered.filter.isActive)
+
+        vm.clearFilter()
+
+        assertEquals(before.rows.size, vm.state.value.rows.size)
+        assertEquals(before.summary?.totalMinor, vm.state.value.summary?.totalMinor)
+        assertFalse(vm.state.value.filter.isActive)
+    }
+
+    @Test
+    fun `filter survives a period change`() = runTest {
+        val vm = viewModel()
+        vm.applyFilter(TransactionFilter(direction = Direction.INCOME))
+
+        vm.selectPeriod(PeriodSelection.year(2026))
+
+        val state = vm.state.value
+        assertTrue(state.rows.all { it.direction == Direction.INCOME })
+        assertEquals(
+            state.rows.sumOf { it.contributionMinor },
+            state.summary?.totalMinor,
+        )
+    }
 }

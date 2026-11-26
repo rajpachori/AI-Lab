@@ -22,7 +22,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -72,6 +71,7 @@ import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.model.YearTotal
 import com.rajpachori.expensemanager.ui.components.CalendarIcon
 import com.rajpachori.expensemanager.ui.components.CategoryBadge
+import com.rajpachori.expensemanager.ui.components.AddListIcon
 import com.rajpachori.expensemanager.ui.components.ChevronDownIcon
 import com.rajpachori.expensemanager.ui.components.FilterIcon
 import com.rajpachori.expensemanager.ui.components.FolderIcon
@@ -109,7 +109,9 @@ fun TreeScreen(
     onOpenPeriod: (PeriodSelection) -> Unit,
     onOpenCategory: (Category, PeriodSelection) -> Unit,
     onAddTransaction: () -> Unit,
-    onSignedOut: () -> Unit,
+    onSearch: () -> Unit,
+    onFilter: () -> Unit,
+    onShowTerms: () -> Unit,
     viewModel: TreeViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -118,7 +120,6 @@ fun TreeScreen(
     val context = LocalContext.current
     val smsPermission = rememberSmsPermissionState()
     var disclosureVisible by remember { mutableStateOf(false) }
-    var signOutDialogVisible by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<List<Transaction>?>(null) }
     var pendingBackupLink by remember { mutableStateOf<Uri?>(null) }
     var backupDialogVisible by remember { mutableStateOf(false) }
@@ -194,12 +195,6 @@ fun TreeScreen(
         // stale state read here would otherwise skip the first import.
         if (context.hasReadSmsPermission()) {
             coroutineScope.launch { importSms() }
-        }
-    }
-
-    val showUnavailable: () -> Unit = {
-        coroutineScope.launch {
-            snackbarHostState.showSnackbar("Not available in this version")
         }
     }
 
@@ -281,7 +276,6 @@ fun TreeScreen(
         containerColor = CanvasBg,
         topBar = {
             TreeTopBar(
-                onSignOutRequest = { signOutDialogVisible = true },
                 onBackupSettings = { backupDialogVisible = true },
                 onExportBackup = { exportLauncher.launch("expense-manager-backup.json") },
                 onImportBackup = {
@@ -289,24 +283,13 @@ fun TreeScreen(
                         arrayOf("application/json", "text/plain", "application/octet-stream"),
                     )
                 },
-                onSearch = showUnavailable,
-                onFilter = showUnavailable,
+                onSearch = onSearch,
+                onFilter = onFilter,
+                onAdd = onAddTransaction,
+                onShowTerms = onShowTerms,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddTransaction,
-                containerColor = BrandBlue,
-                modifier = Modifier.semantics { contentDescription = "Add transaction" },
-            ) {
-                Text(
-                    text = "+",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White,
-                )
-            }
-        },
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -393,44 +376,6 @@ fun TreeScreen(
                 smsPermission.markDisclosureShown()
                 disclosureVisible = false
             },
-        )
-    }
-
-    if (signOutDialogVisible) {
-        AlertDialog(
-            onDismissRequest = { signOutDialogVisible = false },
-            title = {
-                Text(
-                    text = "Sign out?",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Ink,
-                )
-            },
-            text = {
-                Text(
-                    text = "Signing out only locks the app; your transactions stay on this " +
-                        "phone. Android may also restore them from Google backup if you " +
-                        "reinstall, and you can export a copy from this menu.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = InkMuted,
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        signOutDialogVisible = false
-                        onSignedOut()
-                    },
-                ) {
-                    Text("Sign out", color = BrandBlue, fontWeight = FontWeight.SemiBold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { signOutDialogVisible = false }) {
-                    Text("Cancel", color = InkMuted)
-                }
-            },
-            containerColor = Color.White,
         )
     }
 
@@ -924,12 +869,13 @@ private fun CategoryPeriodSelector(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TreeTopBar(
-    onSignOutRequest: () -> Unit,
     onBackupSettings: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onSearch: () -> Unit,
     onFilter: () -> Unit,
+    onAdd: () -> Unit,
+    onShowTerms: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -976,10 +922,10 @@ private fun TreeTopBar(
                     )
                     HorizontalDivider(color = DividerGrey)
                     DropdownMenuItem(
-                        text = { Text("Sign out", color = Ink) },
+                        text = { Text("Privacy & terms", color = Ink) },
                         onClick = {
                             menuOpen = false
-                            onSignOutRequest()
+                            onShowTerms()
                         },
                     )
                 }
@@ -996,6 +942,12 @@ private fun TreeTopBar(
                 FilterIcon(
                     tint = Color.White,
                     modifier = Modifier.semantics { contentDescription = "Filter" },
+                )
+            }
+            IconButton(onClick = onAdd) {
+                AddListIcon(
+                    tint = Color.White,
+                    modifier = Modifier.semantics { contentDescription = "Add transaction" },
                 )
             }
         },
@@ -1050,7 +1002,7 @@ private fun TreeContentPreview() {
     ExpenseManagerTheme {
         Scaffold(
             containerColor = CanvasBg,
-            topBar = { TreeTopBar({}, {}, {}, {}, {}, {}) },
+            topBar = { TreeTopBar({}, {}, {}, {}, {}, {}, {}) },
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 TreeContent(

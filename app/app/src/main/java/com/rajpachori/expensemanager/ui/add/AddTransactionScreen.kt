@@ -51,13 +51,13 @@ import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatFullTimestamp
+import com.rajpachori.expensemanager.ui.format.parseAmountInput
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Spacing
-import java.math.RoundingMode
 import java.time.Instant
 
 /**
@@ -88,7 +88,7 @@ fun AddTransactionScreen(
         if (state.saved) onSaved()
     }
 
-    val amountMinor = parseRupees(amountText)
+    val amountMinor = parseAmountInput(amountText)
     val canSave = amountMinor != null && amountMinor > 0 && merchant.isNotBlank() && !state.saving
 
     Scaffold(
@@ -246,10 +246,3 @@ fun AddTransactionScreen(
         }
     }
 }
-
-private fun parseRupees(text: String): Long? =
-    text.replace(",", "")
-        .toBigDecimalOrNull()
-        ?.movePointRight(2)
-        ?.setScale(0, RoundingMode.HALF_UP)
-        ?.toLong()

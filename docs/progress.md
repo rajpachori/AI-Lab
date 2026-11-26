@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.4.0** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.5.0** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -302,6 +302,13 @@ so a different machine builds into `app/app/build/` as usual.
   merchant, category, direction and notes (entry from the tree FAB) shares the same
   repository, totals and backup path. Launcher icon replaced with the blue gradient
   "E + bars + orbit" adaptive mark. VersionCode is 13.
+- **0.5.0:** login removed — the app opens on the tree, the session flag/sign-out are gone and
+  Privacy & terms lives in the menu (D34). The bottom FAB is gone; add is the toolbar icon
+  on both the tree and All Transactions. Toolbar actions now work: global **Search**
+  (merchant/description/category/notes/amount/date), **Filter** (direction, category,
+  inclusive date range, amount range, needs-review) with a "Filtered · N" banner, and a
+  copy/export menu that copies the visible rows as TSV or saves exactly those rows as
+  **Excel** (`.xlsx`) or **PDF** through the system picker. VersionCode is 14.
 
 ## Acceptance tests per session
 
@@ -327,7 +334,6 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-23 | `docs/requirements.md` image links point at `../mockups/` because the screenshots live there, not in `docs/screenshots/` | — |
 | 2026-11-24 | Mockup 2's 2025 month rows sum to ₹4,60,825 but its own year row says ₹4,00,825. Contract totals win, so the Dec 2025 fixture is ₹12,100 (D18) | — |
 | 2026-11-24 | Terms & Privacy Policy has no supplied legal copy or URL; the in-app screen says so rather than inventing terms | — |
-| 2026-11-25 | Tree toolbar icons are inert by D20; search/filter UI is undefined until PRD question 7 is answered | — |
 | 2026-11-25 | Deleted transactions are soft-deleted in storage but there is no restore/undo UI in v1 (D22) | — |
 | 2026-11-25 | `READ_SMS`, disclosure and device ingestion landed in S10; physical-device sign-off still pending | — |
 | 2026-11-26 | Auto Backup restore after uninstall is best-effort and needs the same Google account; export/import is the guaranteed path. Physical uninstall test pending (D28) | — |

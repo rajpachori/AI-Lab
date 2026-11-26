@@ -6,7 +6,6 @@ import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.data.TransactionRepository
 import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.PeriodSelection
-import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.model.Transaction
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +18,7 @@ data class TransactionListUiState(
     val period: PeriodSelection,
     val summary: ExpenseSummary? = null,
     val rows: List<Transaction> = emptyList(),
+    val filter: TransactionFilter = TransactionFilter(),
     val loading: Boolean = true,
     val error: String? = null,
 )
@@ -28,6 +28,9 @@ data class TransactionListUiState(
  * (TXN-01). Changing the period from the dropdown reloads both the total and the rows
  * from the same repository call pair, so a header can never describe a different
  * period than the list (TXN-02).
+ *
+ * The optional [TransactionFilter] is applied over the period rows, and the total is
+ * recalculated from those same rows so the ring, the list and the export agree.
  */
 class TransactionListViewModel(
     initialPeriod: PeriodSelection,
@@ -51,6 +54,18 @@ class TransactionListViewModel(
         load(period)
     }
 
+    fun applyFilter(filter: TransactionFilter) {
+        if (filter == _state.value.filter) return
+        _state.update { it.copy(filter = filter) }
+        load(_state.value.period, showLoading = false)
+    }
+
+    fun clearFilter() {
+        if (!_state.value.filter.isActive) return
+        _state.update { it.copy(filter = TransactionFilter()) }
+        load(_state.value.period, showLoading = false)
+    }
+
     fun retry() {
         load(_state.value.period)
     }
@@ -66,24 +81,20 @@ class TransactionListViewModel(
     private fun load(period: PeriodSelection, showLoading: Boolean = true) {
         // Switching periods quickly must not let an older response overwrite a newer one.
         loadJob?.cancel()
+        val filter = _state.value.filter
         loadJob = viewModelScope.launch {
             if (showLoading) {
                 _state.update { it.copy(loading = true, error = null) }
             }
             runCatching {
-                if (categoryId != null) {
-                    val rows = repository.transactions(period.scope, period.year, period.month)
-                        .filter { it.category.id == categoryId }
-                    ExpenseSummary(
-                        scope = Scope.ALL,
-                        totalMinor = rows.sumOf { it.contributionMinor },
-                        years = emptyList(),
-                    ) to rows
-                } else {
-                    val summary = repository.summary(period.scope, period.year, period.month)
-                    val rows = repository.transactions(period.scope, period.year, period.month)
-                    summary to rows
-                }
+                val summary = repository.summary(period.scope, period.year, period.month)
+                val rows = repository.transactions(period.scope, period.year, period.month)
+                    .filter { categoryId == null || it.category.id == categoryId }
+                    .filter { filter.matches(it) }
+                val scoped = summary.copy(
+                    totalMinor = rows.sumOf { it.contributionMinor },
+                )
+                scoped to rows
             }.onSuccess { (summary, rows) ->
                 if (_state.value.period != period) return@onSuccess
                 _state.update {

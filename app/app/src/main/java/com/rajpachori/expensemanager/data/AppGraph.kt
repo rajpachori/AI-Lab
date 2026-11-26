@@ -26,9 +26,6 @@ object AppGraph {
     lateinit var smsImport: SmsImportCoordinator
         private set
 
-    lateinit var session: SessionStore
-        private set
-
     lateinit var driveBackup: DriveBackupManager
         private set
 
@@ -64,7 +61,6 @@ object AppGraph {
             importer = SmsImporter(repository),
             demoData = demoData,
         )
-        session = PreferencesSessionStore(preferences)
     }
 
     /** A manual restore is real data, so the seeded mockups must not return later. */

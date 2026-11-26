@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,8 +88,10 @@ fun TransactionListScreen(
     period: PeriodSelection,
     onBack: () -> Unit,
     onOpenTransaction: (String) -> Unit,
+    onAddTransaction: () -> Unit,
     categoryId: String? = null,
     categoryName: String? = null,
+    initialFilterOpen: Boolean = false,
     viewModel: TransactionListViewModel = viewModel {
         TransactionListViewModel(period, categoryId = categoryId)
     },
@@ -97,17 +100,22 @@ fun TransactionListScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     var menuExpanded by remember { mutableStateOf(false) }
+    var filterSheetOpen by rememberSaveable { mutableStateOf(initialFilterOpen) }
+    val filterActive = state.filter.isActive
+
+    val subtitle = categoryName ?: periodLabel(state.period)
+    val exportActions = rememberTransactionExportActions(
+        rowsProvider = { state.rows },
+        subtitleProvider = { subtitle },
+        onMessage = { message ->
+            coroutineScope.launch { snackbarHostState.showSnackbar(message) }
+        },
+    )
 
     WhiteStatusBarIcons()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refresh(showLoading = false)
-    }
-
-    val showUnavailable: () -> Unit = {
-        coroutineScope.launch {
-            snackbarHostState.showSnackbar("Not available in this version")
-        }
     }
 
     Scaffold(
@@ -124,7 +132,9 @@ fun TransactionListScreen(
                     menuExpanded = false
                     viewModel.selectPeriod(selected)
                 },
-                onUnavailable = showUnavailable,
+                onFilter = { filterSheetOpen = true },
+                onAdd = onAddTransaction,
+                actions = exportActions,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -149,10 +159,24 @@ fun TransactionListScreen(
                 else -> TransactionListContent(
                     totalMinor = state.summary?.totalMinor ?: 0L,
                     rows = state.rows,
+                    filterActive = filterActive,
+                    onClearFilter = viewModel::clearFilter,
                     onOpenTransaction = onOpenTransaction,
                 )
             }
         }
+    }
+
+    if (filterSheetOpen) {
+        FilterSheet(
+            initial = state.filter,
+            categories = com.rajpachori.expensemanager.data.AppGraph.categories.all(),
+            onDismiss = { filterSheetOpen = false },
+            onApply = { filter ->
+                filterSheetOpen = false
+                viewModel.applyFilter(filter)
+            },
+        )
     }
 }
 
@@ -166,8 +190,12 @@ private fun ListTopBar(
     onMenuExpandedChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     onSelectPeriod: (PeriodSelection) -> Unit,
-    onUnavailable: () -> Unit,
+    onFilter: () -> Unit,
+    onAdd: () -> Unit,
+    actions: TransactionExportActions,
 ) {
+    var exportMenuOpen by remember { mutableStateOf(false) }
+
     TopAppBar(
         title = {
             Column {
@@ -219,19 +247,47 @@ private fun ListTopBar(
             }
         },
         actions = {
-            IconButton(onClick = onUnavailable) {
-                StatementIcon(
-                    tint = Color.White,
-                    modifier = Modifier.semantics { contentDescription = "Statement" },
-                )
+            Box {
+                IconButton(onClick = { exportMenuOpen = true }) {
+                    StatementIcon(
+                        tint = Color.White,
+                        modifier = Modifier.semantics { contentDescription = "Copy or export" },
+                    )
+                }
+                DropdownMenu(
+                    expanded = exportMenuOpen,
+                    onDismissRequest = { exportMenuOpen = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Copy list") },
+                        onClick = {
+                            exportMenuOpen = false
+                            actions.copy()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Export as Excel") },
+                        onClick = {
+                            exportMenuOpen = false
+                            actions.exportExcel()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Export as PDF") },
+                        onClick = {
+                            exportMenuOpen = false
+                            actions.exportPdf()
+                        },
+                    )
+                }
             }
-            IconButton(onClick = onUnavailable) {
+            IconButton(onClick = onFilter) {
                 FilterIcon(
                     tint = Color.White,
                     modifier = Modifier.semantics { contentDescription = "Filter" },
                 )
             }
-            IconButton(onClick = onUnavailable) {
+            IconButton(onClick = onAdd) {
                 AddListIcon(
                     tint = Color.White,
                     modifier = Modifier.semantics { contentDescription = "Add transaction" },
@@ -334,18 +390,43 @@ private fun MenuEntry(
 private fun TransactionListContent(
     totalMinor: Long,
     rows: List<Transaction>,
+    filterActive: Boolean,
+    onClearFilter: () -> Unit,
     onOpenTransaction: (String) -> Unit,
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = 12.dp,
-            end = 12.dp,
-            top = 8.dp,
-            bottom = Spacing.xxl,
-        ),
-    ) {
-        item(key = "total") {
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (filterActive) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = if (rows.size == 1) "Filtered · 1 transaction" else
+                        "Filtered · ${rows.size} transactions",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BrandBlue,
+                )
+                TextButton(onClick = onClearFilter) {
+                    Text("Clear", color = BrandBlue)
+                }
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentPadding = PaddingValues(
+                start = 12.dp,
+                end = 12.dp,
+                top = 8.dp,
+                bottom = Spacing.xxl,
+            ),
+        ) {
+            item(key = "total") {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -358,7 +439,7 @@ private fun TransactionListContent(
 
         if (rows.isEmpty()) {
             item(key = "empty") {
-                EmptyCard()
+                EmptyCard(filterActive = filterActive)
             }
             return@LazyColumn
         }
@@ -404,12 +485,13 @@ private fun TransactionListContent(
                     }
                 }
             }
+            }
         }
     }
 }
 
 @Composable
-private fun EmptyCard() {
+private fun EmptyCard(filterActive: Boolean) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = SurfaceCard,
@@ -422,13 +504,21 @@ private fun EmptyCard() {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "No transactions in this period",
+                text = if (filterActive) {
+                    "No transactions match this filter"
+                } else {
+                    "No transactions in this period"
+                },
                 style = MaterialTheme.typography.titleMedium,
                 color = Ink,
             )
             Spacer(Modifier.height(Spacing.sm))
             Text(
-                text = "Pick another month or year from the period menu above.",
+                text = if (filterActive) {
+                    "Change the filter or clear it to see this period's rows."
+                } else {
+                    "Pick another month or year from the period menu above."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = InkMuted,
             )

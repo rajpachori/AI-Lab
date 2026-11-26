@@ -1,5 +1,7 @@
 package com.rajpachori.expensemanager.ui.format
 
+import kotlin.math.abs
+
 const val RUPEE = "\u20B9"
 
 /**
@@ -10,7 +12,7 @@ const val RUPEE = "\u20B9"
  */
 fun formatInr(amountMinor: Long): String {
     val negative = amountMinor < 0
-    val absolute = kotlin.math.abs(amountMinor)
+    val absolute = abs(amountMinor)
     val rupees = absolute / 100
     val paise = absolute % 100
 
@@ -24,6 +26,32 @@ fun formatInr(amountMinor: Long): String {
     }
     return if (negative) "-$body" else body
 }
+
+/**
+ * Plain amount for exports and PDF text: no currency symbol, always two decimals,
+ * Indian grouping. 129900 -> "1,299.00"
+ */
+fun formatAmountPlain(amountMinor: Long): String {
+    val negative = amountMinor < 0
+    val absolute = abs(amountMinor)
+    val rupees = absolute / 100
+    val paise = absolute % 100
+    val body = groupIndian(rupees) + "." + paise.toString().padStart(2, '0')
+    return if (negative) "-$body" else body
+}
+
+/**
+ * Parses user input such as "1,234.5", "₹1234" or "1234" into integer paise.
+ * Anything that is not a number returns null.
+ */
+fun parseAmountInput(text: String): Long? =
+    text.replace(",", "")
+        .replace(RUPEE, "")
+        .trim()
+        .toBigDecimalOrNull()
+        ?.movePointRight(2)
+        ?.setScale(0, java.math.RoundingMode.HALF_UP)
+        ?.toLong()
 
 /**
  * Indian digit grouping: last three digits, then pairs.
