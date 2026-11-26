@@ -237,16 +237,20 @@ so a different machine builds into `app/app/build/` as usual.
 - The tree’s hamburger also offers **Export backup** and **Import backup** through the
   system file picker. Export writes the same JSON (including tombstones); import asks
   for confirmation, replaces all rows, marks demo data as cleared and refreshes the
-  tree. The file can be saved to Google Drive from the picker, giving a deterministic
-  copy without OAuth.
-- Sign-out keeps local data because there is no automatic cloud sync; the dialog says
-  so. Auto Backup or an imported file is the recovery path.
-- Verified on the emulator: relaunch opens the tree without login; a note edit survived
-  force-stop/relaunch; export produced a 2.1 KB file in Downloads; delete + import
-  restored the row and its note; sign-out → login → sign-in preserved the edit.
+  tree. The file can be saved to Google Drive from the picker.
+- **Automatic linked backup:** `data/backup/DriveBackupManager` stores a persistable
+  SAF URI for a user-chosen document and writes the snapshot automatically 1.5 s after
+  any import, edit or delete. The menu’s **Google Drive backup** dialog can create a
+  file, use an existing backup (restore + link), write now, or stop. The URI grant
+  survives restarts but not uninstall; after a reinstall the file is re-linked once.
+- Sign-out keeps local data because Auto Backup is best-effort and the linked file is
+  user-controlled; the dialog says so.
+- Verified on the emulator using the Downloads provider through the same SAF path:
+  create + link wrote the file, a note edit and a delete rewrote it (tombstone present),
+  and “Use an existing backup” restored three rows and updated the file. Google Drive’s
+  provider uses the same contract and needs a real-device check.
 - **Still pending:** a physical-device uninstall → reinstall test of Android Auto
-  Backup (restore depends on the phone's Google backup state). Manual export/import is
-  deterministic and already verified.
+  Backup (restore depends on the phone's Google backup state).
 - **0.1.4:** removed the 12-month lookback (D09). The reader now takes every supported
   bank SMS still in the inbox, sender-filtered before retention. The disclosure text
   no longer promises a one-year window. VersionCode is 5.
@@ -260,6 +264,9 @@ so a different machine builds into `app/app/build/` as usual.
 - **0.2.0:** atomic local JSON persistence, persistent session and sign-out.
 - **0.2.1:** Android Auto Backup rules for the snapshot and preferences, plus
   Export/Import backup in the tree menu. VersionCode is 9.
+- **0.2.2:** automatic linked backup document (SAF/Drive): writes after every import,
+  edit and delete; restore-and-link from an existing file; 1.5 s debounce. VersionCode
+  is 10.
 
 ## Acceptance tests per session
 

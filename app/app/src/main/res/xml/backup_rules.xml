@@ -6,4 +6,7 @@
     <include
         domain="sharedpref"
         path="." />
+    <exclude
+        domain="sharedpref"
+        path="drive_backup.xml" />
 </full-backup-content>

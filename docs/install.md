@@ -56,7 +56,11 @@ allowing **Install unknown apps** for that file manager.
 - Rows, edits, notes, categories, deletions and the signed-in session persist across
   app restarts.
 - **Backups:** Android Auto Backup is enabled, so a reinstall on the same Google
-  account may restore the data automatically. For a guaranteed copy, use the tree
-  menu → **Export backup** and save the JSON to Google Drive or Files. **Import
-  backup** restores that file and replaces the current local data (it asks first).
-  Auto Backup is best-effort; the exported file is deterministic.
+  account may restore the data automatically.
+- **Automatic Drive backup:** tree menu → **Google Drive backup** → **Create backup
+  file**, then choose a Drive folder. Every import, edit and delete is written to that
+  file about a second later. After an uninstall/reinstall, choose **Use an existing
+  backup** once to restore and re-link.
+- **Manual copy:** the same menu has **Export backup** / **Import backup** if you want
+  a one-off file. Auto Backup is best-effort; the linked or exported file is
+  deterministic.

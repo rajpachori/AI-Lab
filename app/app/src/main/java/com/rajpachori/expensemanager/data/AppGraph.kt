@@ -1,6 +1,7 @@
 package com.rajpachori.expensemanager.data
 
 import android.content.Context
+import com.rajpachori.expensemanager.data.backup.DriveBackupManager
 import com.rajpachori.expensemanager.data.sms.DemoDataStore
 import com.rajpachori.expensemanager.data.sms.SmsImportCoordinator
 import com.rajpachori.expensemanager.data.sms.SmsImporter
@@ -11,9 +12,10 @@ import java.io.File
  * The app's tiny composition root, initialised once from the Application.
  *
  * Rows are loaded from a versioned JSON snapshot in the app's files directory and
- * written back after every mutation. The first install still starts with the mockup
- * fixtures; the first real SMS import clears them and persists the imported rows.
- * Uninstall survival will add the same snapshot to Google Drive (D28).
+ * written back after every mutation. When the user links a backup document, the same
+ * snapshot is written there automatically (D28); Android Auto Backup covers reinstall.
+ * The first install still starts with the mockup fixtures; the first real SMS import
+ * clears them and persists the imported rows.
  */
 object AppGraph {
 
@@ -24,6 +26,9 @@ object AppGraph {
         private set
 
     lateinit var session: SessionStore
+        private set
+
+    lateinit var driveBackup: DriveBackupManager
         private set
 
     val transactions: TransactionRepository
@@ -38,10 +43,15 @@ object AppGraph {
         val seed = if (demoData.demoCleared) emptyList() else Fixtures.transactions
         val initial = storage.load() ?: seed
 
+        driveBackup = DriveBackupManager(context) { repository.snapshot() }
         repository = FakeTransactionRepository(
             initial = initial,
-            onChanged = { rows -> storage.save(rows) },
+            onChanged = { rows ->
+                storage.save(rows)
+                driveBackup.scheduleWrite()
+            },
         )
+        driveBackup.start()
         smsImport = SmsImportCoordinator(
             repository = repository,
             importer = SmsImporter(repository),

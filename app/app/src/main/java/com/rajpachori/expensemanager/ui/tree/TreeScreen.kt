@@ -47,11 +47,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rajpachori.expensemanager.data.AppGraph
+import com.rajpachori.expensemanager.data.backup.CreateBackupDocument
+import com.rajpachori.expensemanager.data.backup.DriveBackupState
+import com.rajpachori.expensemanager.data.backup.OpenBackupDocument
 import com.rajpachori.expensemanager.data.storage.TransactionCodec
 import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.MonthTotal
@@ -74,6 +78,7 @@ import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.ChipBlue
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
+import com.rajpachori.expensemanager.ui.theme.ErrorRed
 import com.rajpachori.expensemanager.ui.theme.ExpenseManagerTheme
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
@@ -103,7 +108,10 @@ fun TreeScreen(
     var disclosureVisible by remember { mutableStateOf(false) }
     var signOutDialogVisible by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<List<Transaction>?>(null) }
+    var pendingBackupLink by remember { mutableStateOf<Uri?>(null) }
+    var backupDialogVisible by remember { mutableStateOf(false) }
     var scanAnnounced by remember { mutableStateOf(false) }
+    val backupState by AppGraph.driveBackup.state.collectAsStateWithLifecycle()
 
     WhiteStatusBarIcons()
 
@@ -189,6 +197,41 @@ fun TreeScreen(
             if (restored == null) {
                 snackbarHostState.showSnackbar("That file is not a valid backup")
             } else {
+                pendingBackupLink = null
+                pendingRestore = restored
+            }
+        }
+    }
+
+    val createBackupLauncher = rememberLauncherForActivityResult(
+        CreateBackupDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            val linked = AppGraph.driveBackup.linkAndWrite(uri)
+            snackbarHostState.showSnackbar(
+                if (linked) "Auto-backup enabled" else "Could not enable auto-backup",
+            )
+        }
+    }
+
+    val openBackupLauncher = rememberLauncherForActivityResult(
+        OpenBackupDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            val restored = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
+                        it.readText()
+                    }?.let(TransactionCodec::decode)
+                }.getOrNull()
+            }
+            if (restored == null) {
+                snackbarHostState.showSnackbar("That file is not a valid backup")
+            } else {
+                backupDialogVisible = false
+                pendingBackupLink = uri
                 pendingRestore = restored
             }
         }
@@ -199,6 +242,7 @@ fun TreeScreen(
         topBar = {
             TreeTopBar(
                 onSignOutRequest = { signOutDialogVisible = true },
+                onBackupSettings = { backupDialogVisible = true },
                 onExportBackup = { exportLauncher.launch("expense-manager-backup.json") },
                 onImportBackup = {
                     importLauncher.launch(
@@ -298,19 +342,28 @@ fun TreeScreen(
     val backup = pendingRestore
     if (backup != null) {
         val activeCount = backup.count { !it.deleted }
+        val isDriveLink = pendingBackupLink != null
         AlertDialog(
-            onDismissRequest = { pendingRestore = null },
+            onDismissRequest = {
+                pendingRestore = null
+                pendingBackupLink = null
+            },
             title = {
                 Text(
-                    text = "Import backup?",
+                    text = if (isDriveLink) "Restore and link backup?" else "Import backup?",
                     style = MaterialTheme.typography.titleLarge,
                     color = Ink,
                 )
             },
             text = {
                 Text(
-                    text = "This replaces all transactions on this phone with $activeCount " +
-                        "active rows from the file. The original SMS stays untouched.",
+                    text = if (isDriveLink) {
+                        "This replaces the data on this phone with $activeCount active rows " +
+                            "and keeps writing future changes to the same Drive file."
+                    } else {
+                        "This replaces all transactions on this phone with $activeCount " +
+                            "active rows from the file. The original SMS stays untouched."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = InkMuted,
                 )
@@ -318,30 +371,147 @@ fun TreeScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
+                        val driveUri = pendingBackupLink
                         pendingRestore = null
+                        pendingBackupLink = null
                         coroutineScope.launch {
+                            val linked = driveUri == null || AppGraph.driveBackup.link(driveUri)
                             val restored = runCatching {
                                 AppGraph.transactions.restoreAll(backup)
                                 AppGraph.markDemoCleared()
                             }.isSuccess
                             viewModel.refresh(showLoading = false)
                             snackbarHostState.showSnackbar(
-                                if (restored) "Backup imported" else "Could not import the backup",
+                                when {
+                                    !restored -> "Could not import the backup"
+                                    !linked -> "Imported, but auto-backup could not be linked"
+                                    else -> "Backup imported"
+                                },
                             )
                         }
                     },
                 ) {
-                    Text("Import", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = if (isDriveLink) "Restore" else "Import",
+                        color = BrandBlue,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingRestore = null }) {
+                TextButton(
+                    onClick = {
+                        pendingRestore = null
+                        pendingBackupLink = null
+                    },
+                ) {
                     Text("Cancel", color = InkMuted)
                 }
             },
             containerColor = Color.White,
         )
     }
+
+    if (backupDialogVisible) {
+        DriveBackupDialog(
+            state = backupState,
+            onDismiss = { backupDialogVisible = false },
+            onCreate = {
+                backupDialogVisible = false
+                createBackupLauncher.launch("expense-manager-backup.json")
+            },
+            onUseExisting = {
+                backupDialogVisible = false
+                openBackupLauncher.launch(
+                    arrayOf("application/json", "text/plain", "application/octet-stream"),
+                )
+            },
+            onBackupNow = {
+                coroutineScope.launch {
+                    val ok = AppGraph.driveBackup.writeNow()
+                    snackbarHostState.showSnackbar(
+                        if (ok) "Backup updated" else "Could not update the backup",
+                    )
+                }
+            },
+            onUnlink = {
+                AppGraph.driveBackup.unlink()
+                backupDialogVisible = false
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar("Auto-backup stopped")
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun DriveBackupDialog(
+    state: DriveBackupState,
+    onDismiss: () -> Unit,
+    onCreate: () -> Unit,
+    onUseExisting: () -> Unit,
+    onBackupNow: () -> Unit,
+    onUnlink: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Google Drive backup",
+                style = MaterialTheme.typography.titleLarge,
+                color = Ink,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                if (state.linked) {
+                    Text(
+                        text = "Auto-backup is on. Imports, edits and deletions are " +
+                            "written to your chosen file a moment after they happen.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = InkMuted,
+                    )
+                    state.lastError?.let { error ->
+                        Text(
+                            text = error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ErrorRed,
+                        )
+                    }
+                    TextButton(onClick = onUnlink) {
+                        Text("Stop auto-backup", color = ErrorRed)
+                    }
+                } else {
+                    Text(
+                        text = "Choose a file in Google Drive once. Every change is then " +
+                            "saved automatically, and you can restore it from the picker " +
+                            "after a reinstall.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = InkMuted,
+                    )
+                    TextButton(onClick = onUseExisting) {
+                        Text("Use an existing backup", color = BrandBlue)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = if (state.linked) onBackupNow else onCreate,
+            ) {
+                Text(
+                    text = if (state.linked) "Backup now" else "Create backup file",
+                    color = BrandBlue,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Close", color = InkMuted) }
+        },
+        containerColor = Color.White,
+    )
 }
 
 @Composable
@@ -509,6 +679,7 @@ private fun TreeContent(
 @Composable
 private fun TreeTopBar(
     onSignOutRequest: () -> Unit,
+    onBackupSettings: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onSearch: () -> Unit,
@@ -536,6 +707,13 @@ private fun TreeTopBar(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
                 ) {
+                    DropdownMenuItem(
+                        text = { Text("Google Drive backup", color = Ink) },
+                        onClick = {
+                            menuOpen = false
+                            onBackupSettings()
+                        },
+                    )
                     DropdownMenuItem(
                         text = { Text("Export backup", color = Ink) },
                         onClick = {
@@ -626,7 +804,7 @@ private fun TreeContentPreview() {
     ExpenseManagerTheme {
         Scaffold(
             containerColor = CanvasBg,
-            topBar = { TreeTopBar({}, {}, {}, {}, {}) },
+            topBar = { TreeTopBar({}, {}, {}, {}, {}, {}) },
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 TreeContent(

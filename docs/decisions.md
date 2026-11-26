@@ -48,7 +48,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D25 | SMS onboarding and demo replacement | Disclosure dialog appears immediately after login, before the system `READ_SMS` prompt. Declining is remembered and leaves a persistent banner. The first parseable real import clears the seeded mockup transactions once; later imports are additive. | Product owner decisions, 2026-11-25, plus SMS-01/SMS-04/D14. |
 | D26 | SMS sender resolution | Indian addresses arrive as `AX-HDFCBK-S` / `VM-HDFCBN-S`. Take the longest alphabetic token as the DLT header, match the alias table exactly, then fall back to containment for variants (`HDFCBN` → HDFC). | Real-device finding, 2026-11-25: splitting on the first hyphen reduced the sender to `AX` and rejected every bank message. |
 | D27 | Needs-review visual treatment | Uncategorised transactions keep their normal totals but use an orange badge, orange category label and a distinct ring glyph in All Transactions. | Product owner request, 2026-11-26: make rows that still need a category easy to spot without treating them as errors. |
-| D28 | Survive uninstall | **Android Auto Backup** (same Google account, best effort) plus **Export/Import backup** through the system file picker for a guaranteed user-controlled copy; the export can be saved to Google Drive. No custom server or OAuth client. | Product owner choice, 2026-11-26, after choosing not to set up Google Cloud. Export/import is deterministic; Auto Backup restore depends on the device's Google backup state. |
+| D28 | Survive uninstall | **Android Auto Backup** plus an optional **linked backup document**: the user picks a file (for example in Google Drive) once through the Storage Access Framework, and the app writes the JSON automatically after every import, edit and delete. No OAuth client or server. | Product owner choices, 2026-11-26. The linked file gives automatic saves without Google Cloud setup; its URI grant is lost on uninstall, so the file is re-linked once. Auto Backup remains the seamless-best-effort path. |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -83,4 +83,5 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-11-26 | D09 changed: import all supported bank SMS still in the inbox instead of a 12-month window. |
 | 2026-11-26 | D09 revised again: start at 1 January 2024; orphaned 2017–2023 provider rows are ignored. |
 | 2026-11-26 | D28: Android Auto Backup plus manual Export/Import instead of a Google Cloud OAuth/Drive integration. |
+| 2026-11-26 | D28 expanded: optional linked Drive file (SAF) is written automatically after every change; no OAuth setup. |
 | 2026-11-26 | D10 revised to a local atomic JSON snapshot (Room deferred) and the D28 backup path. Local persistence, session and sign-out implemented. |
