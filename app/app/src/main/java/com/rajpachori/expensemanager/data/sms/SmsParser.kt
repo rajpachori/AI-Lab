@@ -107,7 +107,7 @@ object SmsParser {
     )
 
     private val accountSuffixPattern = Regex(
-        """(?:XX|\*{2,})(\d{3,4})\b""",
+        """(?:X{2,}|\*{2,})(\d{3,4})\b|\b(?:Card|CC|A/c|Account)\s*(?:X{2,}|\*{2,})?(\d{3,4})\b""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -124,28 +124,32 @@ object SmsParser {
         RegexOption.IGNORE_CASE,
     )
 
+    private val isoDateTime = Regex(
+        """(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?:[T :](\d{1,2}):(\d{2})(?::\d{2})?)?(?!\d)""",
+        RegexOption.IGNORE_CASE,
+    )
     private val dateWithMonthName = Regex(
-        """(\d{1,2})-([A-Za-z]{3})-(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        """(?<!\d)(\d{1,2})-([A-Za-z]{3})-(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
         RegexOption.IGNORE_CASE,
     )
     private val spaceDate = Regex(
-        """(\d{1,2})\s+([A-Za-z]{3}),?\s+(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        """(?<!\d)(\d{1,2})\s+([A-Za-z]{3}),?\s+(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
         RegexOption.IGNORE_CASE,
     )
     private val compactDate = Regex(
-        """(\d{1,2})([A-Za-z]{3})(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        """(?<!\d)(\d{1,2})([A-Za-z]{3})(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
         RegexOption.IGNORE_CASE,
     )
     private val slashDate = Regex(
-        """(\d{1,2})/(\d{1,2})/(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        """(?<!\d)(\d{1,2})/(\d{1,2})/(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
         RegexOption.IGNORE_CASE,
     )
     private val numericDate = Regex(
-        """(\d{1,2})-(\d{1,2})-(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        """(?<!\d)(\d{1,2})-(\d{1,2})-(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?(?!\d)""",
         RegexOption.IGNORE_CASE,
     )
     private val dateWithoutYear = Regex(
-        """(\d{1,2})-([A-Za-z]{3})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        """(?<!\d)(\d{1,2})-([A-Za-z]{3})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -173,7 +177,7 @@ object SmsParser {
         val category = categoryFor(merchant, direction)
         val timestamp = parseTimestamp(body, message.receivedAt)
         val reference = extractReference(body)
-        val suffix = accountSuffixPattern.find(body)?.groupValues?.get(1)
+        val suffix = extractAccountSuffix(body)
         val fingerprint = fingerprintOf(message)
         val dedupKey = reference?.let { "ref:${it.normalizedReference()}" } ?: "fp:$fingerprint"
 
@@ -190,7 +194,7 @@ object SmsParser {
             direction = direction,
             instrument = parseInstrument(lower),
             category = category,
-            institution = suffix?.let { institution.copy(accountSuffix = it) } ?: institution,
+            institution = institution.copy(accountSuffix = suffix),
             occurredAt = timestamp.occurredAt,
             notes = "",
             parseStatus = if (needsReview) ParseStatus.NEEDS_REVIEW else ParseStatus.PARSED,
@@ -300,6 +304,12 @@ object SmsParser {
     private fun extractReference(body: String): String? =
         referencePattern.find(body)?.groupValues?.get(1)?.takeIf { it.length >= 6 }
 
+    private fun extractAccountSuffix(body: String): String? =
+        accountSuffixPattern.find(body)
+            ?.groupValues
+            ?.drop(1)
+            ?.firstOrNull { it.isNotBlank() }
+
     private data class ParsedTimestamp(
         val occurredAt: Instant,
         val timeMissing: Boolean,
@@ -307,6 +317,17 @@ object SmsParser {
     )
 
     private fun parseTimestamp(body: String, receivedAt: Instant): ParsedTimestamp {
+        isoDateTime.find(body)?.let { match ->
+            return buildTimestamp(
+                day = match.groupValues[3],
+                monthNumber = match.groupValues[2],
+                year = match.groupValues[1],
+                hour = match.groupValues[4],
+                minute = match.groupValues[5],
+                meridiem = "",
+                receivedAt = receivedAt,
+            )
+        }
         dateWithMonthName.find(body)?.let { match ->
             return buildTimestamp(
                 day = match.groupValues[1],

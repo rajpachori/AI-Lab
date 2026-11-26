@@ -60,6 +60,7 @@ import com.rajpachori.expensemanager.ui.components.SearchIcon
 import com.rajpachori.expensemanager.ui.components.TreeRow
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.monthShortName
+import com.rajpachori.expensemanager.ui.sms.hasReadSmsPermission
 import com.rajpachori.expensemanager.ui.sms.rememberSmsPermissionState
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
 import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
@@ -132,15 +133,11 @@ fun TreeScreen(
     // (TREE-08) and pick up newly arrived messages without a spinner.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refresh(showLoading = false)
-        if (smsPermission.granted) {
+        // Ask the system directly: the permission dialog resumes this activity, and a
+        // stale state read here would otherwise skip the first import.
+        if (context.hasReadSmsPermission()) {
             coroutineScope.launch { importSms() }
         }
-    }
-
-    // Granting permission does not always produce a resume in the same frame, so this
-    // covers the first import after the dialog as well.
-    LaunchedEffect(smsPermission.granted) {
-        if (smsPermission.granted) importSms()
     }
 
     val showUnavailable: () -> Unit = {

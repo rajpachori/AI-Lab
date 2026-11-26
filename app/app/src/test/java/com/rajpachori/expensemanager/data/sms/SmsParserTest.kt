@@ -266,6 +266,40 @@ class SmsParserTest {
     }
 
     @Test
+    fun `hdfc iso timestamp with colon separator is parsed`() {
+        val message = SmsMessage(
+            id = "sms_hdfc_iso",
+            sender = "AX-HDFCBK-S",
+            body = "Spent Rs.800 On HDFC Bank Card 2205 At M S KIMS HOSPITAL BENG On " +
+                "2026-09-01:17:57:57.NotYou? To Block+Reissue Call 18002586161/SMS BLOCK CC 2205 " +
+                "to 7308080808",
+            receivedAt = LocalDateTime.of(2026, 11, 25, 10, 41).atZone(AppZone).toInstant(),
+        )
+
+        val transaction = SmsParser.parse(message) ?: error("expected parse")
+        assertEquals(80_000L, transaction.amountMinor)
+        assertEquals("cat_health", transaction.category.id)
+        assertEquals("2205", transaction.institution?.accountSuffix)
+        assertEquals(LocalDateTime.of(2026, 9, 1, 17, 57), localDateTime(transaction.occurredAt))
+    }
+
+    @Test
+    fun `iso date ending on the 31st does not become 2031`() {
+        val message = SmsMessage(
+            id = "sms_iso_end_of_month",
+            sender = "AX-HDFCBK-S",
+            body = "HDFC Bank: Rs.100.00 debited from A/c XX1234 on 2026-12-31:10:15:00.",
+            receivedAt = LocalDateTime.of(2027, 1, 2, 9, 0).atZone(AppZone).toInstant(),
+        )
+
+        val transaction = SmsParser.parse(message) ?: error("expected parse")
+        assertEquals(
+            LocalDateTime.of(2026, 12, 31, 10, 15),
+            localDateTime(transaction.occurredAt),
+        )
+    }
+
+    @Test
     fun `same message produces the same id and fingerprint`() {
         val first = parse("sms_phonepe_health")
         val second = parse("sms_phonepe_health")

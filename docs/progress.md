@@ -207,6 +207,17 @@ so a different machine builds into `app/app/build/` as usual.
   monochrome layer for Android 13 themed icons and the manifest now declaring
   `android:icon` / `android:roundIcon`. Verified in the emulator app drawer; versionCode
   is 3.
+- **0.1.3:** HDFC messages date their transactions as `2026-09-01:17:57:57`. The
+  generic `dd-mm-yy` parser matched `26-09-01` inside that string, turning the day into
+  the year (hence 2001–2031 in the tree). ISO timestamps now parse first and the
+  legacy patterns are guarded with digit boundaries. Card suffixes such as
+  `Card 2205`, `CC 2205` and `A/c 1234` are now read, and an unmasked message no
+  longer inherits the fixture's sample suffix. Uncategorised rows get an orange badge
+  and orange subtitle in the list but keep the same totals. VersionCode is 4.
+- The same build moves the inbox query and parsing onto `Dispatchers.IO` behind a
+  mutex and runs exactly one scan per resume. The previous double scan could overlap
+  and show “No supported bank SMS found” after a successful import (and risk an ANR
+  on a full inbox).
 
 ## Acceptance tests per session
 

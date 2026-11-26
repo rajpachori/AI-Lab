@@ -47,6 +47,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D24 | Insufficient category evidence | Still import the transaction, categorise it as **Uncategorized** and mark it `NEEDS_REVIEW`; it appears in lists and totals like any other row. | Product owner decision, 2026-11-25, aligned with SMS-07/AC-11: fallback, never a guessed category. |
 | D25 | SMS onboarding and demo replacement | Disclosure dialog appears immediately after login, before the system `READ_SMS` prompt. Declining is remembered and leaves a persistent banner. The first parseable real import clears the seeded mockup transactions once; later imports are additive. | Product owner decisions, 2026-11-25, plus SMS-01/SMS-04/D14. |
 | D26 | SMS sender resolution | Indian addresses arrive as `AX-HDFCBK-S` / `VM-HDFCBN-S`. Take the longest alphabetic token as the DLT header, match the alias table exactly, then fall back to containment for variants (`HDFCBN` → HDFC). | Real-device finding, 2026-11-25: splitting on the first hyphen reduced the sender to `AX` and rejected every bank message. |
+| D27 | Needs-review visual treatment | Uncategorised transactions keep their normal totals but use an orange badge, orange category label and a distinct ring glyph in All Transactions. | Product owner request, 2026-11-26: make rows that still need a category easy to spot without treating them as errors. |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -77,3 +78,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-11-25 | D23/D24: reference-first dedup with fingerprint fallback; uncategorised messages import as Uncategorized + Needs Review. |
 | 2026-11-25 | D25: disclosure immediately after login; first real import replaces demo data; denial leaves a persistent banner. |
 | 2026-11-25 | D26: DLT-prefixed sender IDs are resolved by their longest token, not the text before the first hyphen. |
+| 2026-11-26 | D27: uncategorised rows use orange badge/label as a Needs Review cue. |

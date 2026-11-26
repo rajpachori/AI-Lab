@@ -92,7 +92,7 @@ fun rememberSmsPermissionState(): SmsPermissionState {
     )
 }
 
-private fun Context.hasReadSmsPermission(): Boolean =
+fun Context.hasReadSmsPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.READ_SMS) ==
         PackageManager.PERMISSION_GRANTED
 

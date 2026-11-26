@@ -45,6 +45,7 @@ fun TransactionRow(
     dateLabel: String,
     direction: Direction,
     modifier: Modifier = Modifier,
+    subtitleColor: Color = Color.Unspecified,
     leading: @Composable () -> Unit = { MerchantAvatar(merchant) },
     onClick: () -> Unit = {},
 ) {
@@ -72,7 +73,7 @@ fun TransactionRow(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = subtitleColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

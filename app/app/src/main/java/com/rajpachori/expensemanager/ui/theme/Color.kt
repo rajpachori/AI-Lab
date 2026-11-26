@@ -25,6 +25,10 @@ val AccentGold = Color(0xFFF2A33C)
 val ErrorRed = Color(0xFFB3261E)
 val IncomeGreen = Color(0xFF1B7F4B)
 
+// Needs-review / uncategorised rows need to stand out without looking like an error.
+val WarningOrange = Color(0xFFB45309)
+val WarningOrangeBg = Color(0xFFFFF1DE)
+
 // All Transactions (mockup 3): the ring around the total and the row separators.
 val RingTrack = Color(0xFFBFDDFB)
 val DividerGrey = Color(0xFFE7EDF4)

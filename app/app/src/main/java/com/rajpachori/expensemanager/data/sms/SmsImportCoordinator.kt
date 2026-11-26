@@ -5,6 +5,10 @@ import android.content.SharedPreferences
 import com.rajpachori.expensemanager.data.TransactionRepository
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Transaction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /**
@@ -44,12 +48,19 @@ class SmsImportCoordinator(
     private val parser: (SmsMessage) -> Transaction? = SmsParser::parse,
 ) {
 
-    suspend fun importFromInbox(context: Context): SmsImportResult {
-        val messages = SmsInboxReader.readRecent(context)
-        return importMessages(messages)
+    private val importMutex = Mutex()
+
+    suspend fun importFromInbox(context: Context): SmsImportResult = withContext(Dispatchers.IO) {
+        // Reading the provider and parsing are both too heavy for the main thread.
+        importMutex.withLock {
+            importMessagesLocked(SmsInboxReader.readRecent(context))
+        }
     }
 
-    suspend fun importMessages(messages: List<SmsMessage>): SmsImportResult {
+    suspend fun importMessages(messages: List<SmsMessage>): SmsImportResult =
+        importMutex.withLock { importMessagesLocked(messages) }
+
+    private suspend fun importMessagesLocked(messages: List<SmsMessage>): SmsImportResult {
         if (messages.isEmpty()) return SmsImportResult(imported = 0, duplicates = 0, rejected = 0)
 
         val hasTransaction = messages.any { parser(it) != null }

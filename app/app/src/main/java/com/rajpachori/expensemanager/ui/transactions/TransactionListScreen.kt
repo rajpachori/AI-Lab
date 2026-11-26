@@ -47,6 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rajpachori.expensemanager.data.Categories
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.model.Transaction
@@ -71,6 +72,7 @@ import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Radius
 import com.rajpachori.expensemanager.ui.theme.Spacing
 import com.rajpachori.expensemanager.ui.theme.SurfaceCard
+import com.rajpachori.expensemanager.ui.theme.WarningOrange
 import kotlinx.coroutines.launch
 
 /**
@@ -367,6 +369,11 @@ private fun TransactionListContent(
                         merchant = transaction.merchant,
                         subtitle = transaction.description?.takeIf { it.isNotBlank() }
                             ?: transaction.category.name,
+                        subtitleColor = if (transaction.category.id == Categories.Uncategorized.id) {
+                            WarningOrange
+                        } else {
+                            Color.Unspecified
+                        },
                         amountMinor = transaction.amountMinor,
                         dateLabel = formatRowDate(transaction.occurredAt),
                         direction = transaction.direction,

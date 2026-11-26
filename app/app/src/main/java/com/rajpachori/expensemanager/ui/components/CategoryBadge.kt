@@ -22,10 +22,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.rajpachori.expensemanager.data.Categories
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
 import com.rajpachori.expensemanager.ui.theme.ChipBlue
 import com.rajpachori.expensemanager.ui.theme.Sizes
+import com.rajpachori.expensemanager.ui.theme.WarningOrange
+import com.rajpachori.expensemanager.ui.theme.WarningOrangeBg
 
 /**
  * The category marker promised by TXN-06: a consistent glyph per category, drawn
@@ -43,7 +46,7 @@ fun CategoryBadge(
     val base = modifier
         .size(size)
         .clip(CircleShape)
-        .background(background)
+        .background(if (category.id == Categories.Uncategorized.id) WarningOrangeBg else background)
     Box(
         modifier = if (contentDescription == null) {
             base
@@ -52,10 +55,26 @@ fun CategoryBadge(
         },
         contentAlignment = Alignment.Center,
     ) {
-        CategoryGlyph(
-            categoryId = category.id,
-            modifier = Modifier.size(size * 0.5f),
-        )
+        if (category.id == Categories.Uncategorized.id) {
+            // Orange ring instead of the normal glyph, so Needs Review rows read at a glance.
+            Canvas(Modifier.size(size * 0.5f)) {
+                val scale = this.size.minDimension
+                drawCircle(
+                    color = WarningOrange,
+                    radius = scale * 0.30f,
+                    style = Stroke(width = 2.dp.toPx()),
+                )
+                drawCircle(
+                    color = WarningOrange,
+                    radius = scale * 0.075f,
+                )
+            }
+        } else {
+            CategoryGlyph(
+                categoryId = category.id,
+                modifier = Modifier.size(size * 0.5f),
+            )
+        }
     }
 }
 
