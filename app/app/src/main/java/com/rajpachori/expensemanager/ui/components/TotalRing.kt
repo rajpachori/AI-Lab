@@ -19,8 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
-import com.rajpachori.expensemanager.ui.theme.BrandBlueMid
+import com.rajpachori.expensemanager.ui.theme.HeaderEnd
+import com.rajpachori.expensemanager.ui.theme.HeaderStart
 import com.rajpachori.expensemanager.ui.theme.Ink
 
 /**
@@ -41,7 +41,7 @@ fun TotalRing(
         Canvas(Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.sweepGradient(
-                    listOf(BrandBlueMid, BrandBlueDeep, BrandBlueMid),
+                    listOf(HeaderStart, HeaderEnd, HeaderStart),
                 ),
                 style = Stroke(width = 12.dp.toPx()),
             )
@@ -52,7 +52,7 @@ fun TotalRing(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(BrandBlueDeep),
+                    .background(HeaderEnd),
                 contentAlignment = Alignment.Center,
             ) {
                 ArrowUpRightIcon(size = 22.dp, tint = Color.White)

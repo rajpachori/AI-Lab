@@ -15,8 +15,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
-import com.rajpachori.expensemanager.ui.theme.BrandBlueMid
+import com.rajpachori.expensemanager.ui.theme.HeaderControl
 import com.rajpachori.expensemanager.ui.theme.Radius
 
 /**
@@ -40,7 +39,7 @@ fun HeaderChip(
             }
             .clickable(onClick = onClick),
         shape = shape,
-        color = if (selected) BrandBlueMid else BrandBlueDeep,
+        color = HeaderControl,
         border = if (selected) {
             BorderStroke(1.5.dp, Color.White.copy(alpha = 0.9f))
         } else {

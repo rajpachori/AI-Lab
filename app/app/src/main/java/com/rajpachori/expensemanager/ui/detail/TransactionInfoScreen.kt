@@ -86,6 +86,7 @@ import com.rajpachori.expensemanager.ui.components.MoneyText
 import com.rajpachori.expensemanager.ui.components.MoreVertIcon
 import com.rajpachori.expensemanager.ui.components.NoteIcon
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
+import com.rajpachori.expensemanager.ui.theme.HeaderControl
 import com.rajpachori.expensemanager.ui.format.formatFullTimestamp
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
 import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
@@ -275,7 +276,7 @@ private fun TransactionContent(
                 .fillMaxWidth()
                 .height(48.dp),
             shape = RoundedCornerShape(Radius.md),
-            colors = ButtonDefaults.buttonColors(containerColor = BrandBlueMid),
+            colors = ButtonDefaults.buttonColors(containerColor = HeaderControl),
         ) {
             Text(
                 text = "Edit transaction",

@@ -92,7 +92,8 @@ import com.rajpachori.expensemanager.ui.sms.hasReadSmsPermission
 import com.rajpachori.expensemanager.ui.sms.rememberSmsPermissionState
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
 import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
-import com.rajpachori.expensemanager.ui.theme.BrandBlueMid
+import com.rajpachori.expensemanager.ui.theme.HeaderEnd
+import com.rajpachori.expensemanager.ui.theme.HeaderStart
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.ChipBlue
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
@@ -1048,7 +1049,7 @@ private fun TreeTopBar(
                 ),
             )
             .background(
-                Brush.verticalGradient(listOf(BrandBlueMid, BrandBlueDeep)),
+                Brush.verticalGradient(listOf(HeaderStart, HeaderEnd)),
             ),
     ) {
         TopAppBar(

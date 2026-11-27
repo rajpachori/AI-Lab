@@ -27,8 +27,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.ui.unit.dp
 import com.rajpachori.expensemanager.ui.format.formatWholeRupees
-import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
+import com.rajpachori.expensemanager.ui.theme.HeaderControl
 import com.rajpachori.expensemanager.ui.theme.Radius
 import com.rajpachori.expensemanager.ui.theme.Sizes
 import com.rajpachori.expensemanager.ui.theme.Spacing
@@ -53,7 +53,7 @@ fun TreeRow(
     onToggleExpand: () -> Unit = {},
     onClick: () -> Unit = {},
 ) {
-    val background = if (selected) BrandBlueDeep else SurfaceCard
+    val background = if (selected) HeaderControl else SurfaceCard
     val contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
     val shape = RoundedCornerShape(Radius.md)
     Row(

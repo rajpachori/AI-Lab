@@ -69,8 +69,8 @@ import com.rajpachori.expensemanager.ui.format.formatRowDate
 import com.rajpachori.expensemanager.ui.format.monthShortName
 import com.rajpachori.expensemanager.ui.format.periodLabel
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
-import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
-import com.rajpachori.expensemanager.ui.theme.BrandBlueMid
+import com.rajpachori.expensemanager.ui.theme.HeaderEnd
+import com.rajpachori.expensemanager.ui.theme.HeaderStart
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.Ink
@@ -210,7 +210,7 @@ private fun ListTopBar(
                     bottomEnd = Radius.xl,
                 ),
             )
-            .background(Brush.verticalGradient(listOf(BrandBlueMid, BrandBlueDeep))),
+            .background(Brush.verticalGradient(listOf(HeaderStart, HeaderEnd))),
     ) {
         TopAppBar(
         title = {

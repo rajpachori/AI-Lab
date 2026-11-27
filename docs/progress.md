@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.9.0** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.9.1** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -341,6 +341,9 @@ so a different machine builds into `app/app/build/` as usual.
   rounded gradient header; Edit transaction is a filled header-blue button; Add's form
   is a white card; the All Transactions ring uses the header gradient; filter/edit
   sheets are white; the Period label matches the period value. VersionCode is 20.
+- **0.9.1:** header/control family lightened to the approved `#60A5FA → #3B82F6`
+  gradient with `#3B82F6` controls, applied to every screen that used the old navy
+  palette. VersionCode is 21.
 
 ## Acceptance tests per session
 

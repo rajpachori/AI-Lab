@@ -9,8 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
-import com.rajpachori.expensemanager.ui.theme.BrandBlueMid
+import com.rajpachori.expensemanager.ui.theme.HeaderEnd
+import com.rajpachori.expensemanager.ui.theme.HeaderStart
 import com.rajpachori.expensemanager.ui.theme.Radius
 
 /**
@@ -32,7 +32,7 @@ fun HeaderBackground(
                 ),
             )
             .background(
-                Brush.verticalGradient(listOf(BrandBlueMid, BrandBlueDeep)),
+                Brush.verticalGradient(listOf(HeaderStart, HeaderEnd)),
             ),
         content = content,
     )

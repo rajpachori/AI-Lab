@@ -12,6 +12,12 @@ val BrandBlueDark = Color(0xFF1E40AF)
 val BrandBlueDeep = Color(0xFF172554)
 val BrandBlueMid = Color(0xFF1D4ED8)
 
+// Approved lighter header/control family (2026-11-27): sits clearly between the
+// #DBEAFE canvas and the old navy header.
+val HeaderStart = Color(0xFF60A5FA)
+val HeaderEnd = Color(0xFF3B82F6)
+val HeaderControl = Color(0xFF3B82F6)
+
 val RowSelected = Color(0xFFDBEAFE)
 val RowSelectedAlt = Color(0xFFEAF2FF)
 val ChipBlue = Color(0xFFE8F0FE)
