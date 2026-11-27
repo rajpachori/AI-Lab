@@ -375,6 +375,59 @@ class SmsParserTest {
     }
 
     @Test
+    fun `icici card message uses the merchant after the second on`() {
+        val message = SmsMessage(
+            id = "icici_amazon_pay",
+            sender = "AX-ICICIB-S",
+            body = "INR 285.00 spent using ICICI Bank Card XX8002 on 18-Nov-26 on " +
+                "AMAZON PAY IN G. Avl Limit: INR 2,13,270.00. If not you, call 1800 " +
+                "2662/SMS BLOCK 8002 to 9215676766.",
+            receivedAt = LocalDateTime.of(2026, 11, 18, 8, 0).atZone(AppZone).toInstant(),
+        )
+
+        val transaction = SmsParser.parse(message) ?: error("expected parse")
+        assertEquals("Amazon Pay In G", transaction.merchant)
+        assertEquals(28_500L, transaction.amountMinor)
+        assertEquals(Direction.EXPENSE, transaction.direction)
+        assertEquals("cat_shopping", transaction.category.id)
+    }
+
+    @Test
+    fun `hdfc pay star merchant is cleaned and categorised`() {
+        val message = SmsMessage(
+            id = "hdfc_myntra",
+            sender = "AX-HDFCBK-S",
+            body = "Spent Rs.1100 On HDFC Bank Card 2205 At PAY*MYNTRA On " +
+                "2026-11-17:11:33:35.Not You? To Block+Reissue Call 18002586161/SMS " +
+                "BLOCK CC 2205 to 7308080808",
+            receivedAt = LocalDateTime.of(2026, 11, 17, 11, 34).atZone(AppZone).toInstant(),
+        )
+
+        val transaction = SmsParser.parse(message) ?: error("expected parse")
+        assertEquals("Myntra", transaction.merchant)
+        assertEquals(110_000L, transaction.amountMinor)
+        assertEquals("cat_shopping", transaction.category.id)
+        assertEquals(LocalDateTime.of(2026, 11, 17, 11, 33), localDateTime(transaction.occurredAt))
+    }
+
+    @Test
+    fun `credited message names the linked account instead of unknown`() {
+        val message = SmsMessage(
+            id = "icici_linked_credit",
+            sender = "AX-ICICIB-S",
+            body = "ICICI Bank Account XX870 is credited with Rs 50,000.00 on 17-Nov-26 " +
+                "by Account linked to mobile number XXXXXX73222. IMPS Ref. no. " +
+                "632111567197.",
+            receivedAt = LocalDateTime.of(2026, 11, 17, 12, 5).atZone(AppZone).toInstant(),
+        )
+
+        val transaction = SmsParser.parse(message) ?: error("expected parse")
+        assertEquals("Account 73222", transaction.merchant)
+        assertEquals(5_000_000L, transaction.amountMinor)
+        assertEquals(Direction.INCOME, transaction.direction)
+    }
+
+    @Test
     fun `same message produces the same id and fingerprint`() {
         val first = parse("sms_phonepe_health")
         val second = parse("sms_phonepe_health")

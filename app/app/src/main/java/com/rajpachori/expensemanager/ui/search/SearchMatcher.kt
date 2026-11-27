@@ -23,6 +23,7 @@ fun Transaction.matchesSearch(rawQuery: String): Boolean {
         merchant,
         description,
         notes,
+        tag,
         category.name,
         institution?.name,
         direction.accessibleLabel,

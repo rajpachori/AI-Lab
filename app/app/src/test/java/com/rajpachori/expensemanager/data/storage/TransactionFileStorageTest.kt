@@ -27,6 +27,7 @@ class TransactionFileStorageTest {
 
     private val kim: Transaction = Fixtures.transactions.first { it.id == "j26_kims" }.copy(
         notes = "Lunch with family",
+        tag = "Family",
         category = Categories.Food,
         userEdited = true,
         sourceSms = SourceSms(
@@ -52,6 +53,7 @@ class TransactionFileStorageTest {
         assertTrue(loaded?.last()?.deleted == true)
         assertEquals("123456789012", loaded?.first()?.sourceSms?.reference)
         assertEquals(Direction.EXPENSE, loaded?.first()?.direction)
+        assertEquals("Family", loaded?.first()?.tag)
     }
 
     @Test
@@ -100,7 +102,7 @@ class TransactionFileStorageTest {
         val repository = FakeTransactionRepository(emptyList()) { rows -> storage.save(rows) }
 
         repository.addAll(listOf(kim))
-        repository.patch(kim.id, notes = "Edited note", category = Categories.Rent)
+        repository.patch(kim.id, notes = "Edited note", category = Categories.Rent, tag = "Work")
 
         val reopened = FakeTransactionRepository(TransactionFileStorage(file).load().orEmpty()) { rows ->
             storage.save(rows)
@@ -108,6 +110,7 @@ class TransactionFileStorageTest {
         val persisted = reopened.transaction(kim.id)!!
         assertEquals("Edited note", persisted.notes)
         assertEquals("cat_rent", persisted.category.id)
+        assertEquals("Work", persisted.tag)
         assertTrue(persisted.userEdited)
 
         reopened.delete(kim.id)

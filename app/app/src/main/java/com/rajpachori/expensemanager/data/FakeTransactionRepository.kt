@@ -58,6 +58,7 @@ class FakeTransactionRepository(
         category: Category?,
         direction: Direction?,
         notes: String?,
+        tag: String?,
         merchant: String?,
     ): Transaction? {
         val current = rows[id]?.takeUnless { it.deleted } ?: return null
@@ -65,6 +66,7 @@ class FakeTransactionRepository(
             category = category ?: current.category,
             direction = direction ?: current.direction,
             notes = notes?.trim() ?: current.notes,
+            tag = tag?.trim() ?: current.tag,
             merchant = merchant?.trim()?.ifEmpty { current.merchant } ?: current.merchant,
             userEdited = true,
         )

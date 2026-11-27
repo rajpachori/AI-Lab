@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.5.0** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.6.0** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -309,6 +309,13 @@ so a different machine builds into `app/app/build/` as usual.
   inclusive date range, amount range, needs-review) with a "Filtered · N" banner, and a
   copy/export menu that copies the visible rows as TSV or saves exactly those rows as
   **Excel** (`.xlsx`) or **PDF** through the system picker. VersionCode is 14.
+- **0.6.0:** merchant fallbacks for the three real Unknown rows — `on <date> on
+  <merchant>` (Amazon Pay), aggregator `PAY*MYNTRA` → Myntra, and credits named by
+  their linked account (`Account 73222`); startup repair still refreshes non-edited
+  rows. The SMS inbox is scanned **once per app opening**, not on every return to the
+  tree. Transactions gain an optional **Tag** (Edit sheet, Info card, search, backup).
+  New transaction gains a **Source** picker (Cash / Bank account / known imported
+  accounts) and editable **date and time**, plus Tag. VersionCode is 15.
 
 ## Acceptance tests per session
 
@@ -337,7 +344,7 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-25 | Deleted transactions are soft-deleted in storage but there is no restore/undo UI in v1 (D22) | — |
 | 2026-11-25 | `READ_SMS`, disclosure and device ingestion landed in S10; physical-device sign-off still pending | — |
 | 2026-11-26 | Auto Backup restore after uninstall is best-effort and needs the same Google account; export/import is the guaranteed path. Physical uninstall test pending (D28) | — |
-| 2026-11-26 | Manual Add entry stamps the current time only; back-dating is not offered yet (D31) | — |
+| 2026-11-26 | Manual Add entry can choose date/time and a source; tags are searchable but not yet columns in Excel/PDF exports (D39) | — |
 | 2026-11-26 | Custom categories live in preferences/Auto Backup; manual/Drive transaction backups carry their names inside rows but not the catalogue itself (D29) | — |
 | 2026-11-26 | Merchant extraction covers common HDFC/ICICI templates but unusual bank wording may still fall back to Unknown merchant | — |
 | 2026-11-25 | Parse status is stored; a numeric confidence score is not (SMS-11 is a Should) | — |

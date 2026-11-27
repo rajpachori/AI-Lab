@@ -29,10 +29,12 @@ object SmsRepair {
                 merchant = parsed.merchant,
                 category = parsed.category,
                 direction = parsed.direction,
+                parseStatus = parsed.parseStatus,
             )
             if (updated.merchant == transaction.merchant &&
                 updated.category == transaction.category &&
-                updated.direction == transaction.direction
+                updated.direction == transaction.direction &&
+                updated.parseStatus == transaction.parseStatus
             ) {
                 transaction
             } else {

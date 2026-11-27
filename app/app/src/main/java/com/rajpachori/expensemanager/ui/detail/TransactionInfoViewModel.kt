@@ -67,6 +67,7 @@ class TransactionInfoViewModel(
         direction: Direction? = null,
         merchant: String? = null,
         notes: String? = null,
+        tag: String? = null,
     ) {
         viewModelScope.launch {
             runCatching {
@@ -76,6 +77,7 @@ class TransactionInfoViewModel(
                     direction = direction,
                     merchant = merchant,
                     notes = notes,
+                    tag = tag,
                 )
             }.onSuccess { updated ->
                 if (updated != null) {

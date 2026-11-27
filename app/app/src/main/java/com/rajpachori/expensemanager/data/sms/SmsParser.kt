@@ -112,23 +112,43 @@ object SmsParser {
     )
 
     private val atPattern = Regex(
-        """\bat\s+[._-]*([A-Za-z0-9@][A-Za-z0-9@._&' -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
+        """\bat\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
         RegexOption.IGNORE_CASE,
     )
     private val toPattern = Regex(
-        """\bto\s+[._-]*([A-Za-z0-9@][A-Za-z0-9@._&' -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
+        """\bto\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
         RegexOption.IGNORE_CASE,
     )
     private val fromPattern = Regex(
-        """\bfrom\s+[._-]*([A-Za-z0-9@][A-Za-z0-9@._&' -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
+        """\bfrom\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
         RegexOption.IGNORE_CASE,
     )
     private val towardsPattern = Regex(
-        """\b(?:towards|for)\s+[._-]*([A-Za-z0-9@][A-Za-z0-9@._&' -]*?)(?:\s+(?:on|dated|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
+        """\b(?:towards|for)\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
+        RegexOption.IGNORE_CASE,
+    )
+    /**
+     * Cards often write "spent ... on 18-Nov-26 on AMAZON PAY IN G": the second
+     * "on" is the merchant, the first is the date. Anchoring on a date before it
+     * keeps date text from being mistaken for a merchant.
+     */
+    private val dateThenMerchantPattern = Regex(
+        """\bon\s+\d{1,2}[-/][A-Za-z0-9]{2,9}[-/]\d{2,4}(?::\d{2}(?::\d{2})?)?\s+(?:on|at)\s+""" +
+            """[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)""" +
+            """(?:\s+(?:on|dated|using|via|for|Ref|UPI|Avl|Available)\b|\s*[.,;]|\s*$)""",
+        RegexOption.IGNORE_CASE,
+    )
+    /**
+     * Some credits only name the sender's linked account:
+     * "by Account linked to mobile number XXXXXX73222".
+     */
+    private val linkedAccountPattern = Regex(
+        """\b(?:by|from|to)\s+(?:an?\s+)?account\s+linked\s+to\s+mobile\s+""" +
+            """(?:number\s+)?[Xx*]+(\d{3,6})""",
         RegexOption.IGNORE_CASE,
     )
     private val creditedPartyPattern = Regex(
-        """\b([A-Za-z0-9@][A-Za-z0-9@._&' -]{2,60}?)\s+credited\b""",
+        """\b([A-Za-z0-9@*][A-Za-z0-9@._&'* -]{2,60}?)\s+credited\b""",
         RegexOption.IGNORE_CASE,
     )
     private val merchantLabelPattern = Regex(
@@ -276,6 +296,14 @@ object SmsParser {
             }
         }
 
+        dateThenMerchantPattern.find(body)?.let { match ->
+            cleanMerchant(match.groupValues[1])?.let { return it }
+        }
+
+        linkedAccountPattern.find(body)?.let { match ->
+            return "Account " + match.groupValues[1]
+        }
+
         val patterns = when (direction) {
             Direction.INCOME -> listOf(fromPattern, atPattern, towardsPattern, toPattern)
             else -> listOf(atPattern, toPattern, towardsPattern, fromPattern)
@@ -310,6 +338,7 @@ object SmsParser {
         val candidate = raw.trim().trim('.', ',', ';', ':', '_')
             .replace(Regex("\\s+"), " ")
             .replaceFirst(Regex("""^(?:VPA|UPI)\s+""", RegexOption.IGNORE_CASE), "")
+            .replaceFirst(Regex("""^(?:PAY|AMZN|UPI|POS|ECOM)\*""", RegexOption.IGNORE_CASE), "")
             .replace(Regex("""\s+(?:using|via|through)$""", RegexOption.IGNORE_CASE), "")
             .trim()
         if (candidate.length < 2 || candidate.length > 60) return null

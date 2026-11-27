@@ -193,7 +193,7 @@ fun TreeScreen(
         viewModel.refresh(showLoading = false)
         // Ask the system directly: the permission dialog resumes this activity, and a
         // stale state read here would otherwise skip the first import.
-        if (context.hasReadSmsPermission()) {
+        if (context.hasReadSmsPermission() && viewModel.beginStartupImport()) {
             coroutineScope.launch { importSms() }
         }
     }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,9 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
@@ -26,11 +30,16 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rajpachori.expensemanager.data.AppGraph
+import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
@@ -59,11 +69,20 @@ import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Spacing
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+private val InLocale = Locale("en", "IN")
+private val timeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", InLocale)
 
 /**
- * Manual entry. Amount and merchant are required; the transaction is stamped with
- * the current time, has no source SMS, and lands in the same list/totals/backup as
- * imported rows.
+ * Manual entry. Amount and merchant are required; the transaction is stamped with the
+ * chosen date/time, may come from cash or a known account, and lands in the same
+ * list/totals/backup as imported rows.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -77,10 +96,15 @@ fun AddTransactionScreen(
     var amountText by remember { mutableStateOf("") }
     var merchant by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
+    var tag by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(categories.first()) }
     var direction by remember { mutableStateOf(Direction.EXPENSE) }
+    var source by remember { mutableStateOf(CashSource) }
+    var occurredAt by remember { mutableStateOf(Instant.now()) }
     var categoryMenuOpen by remember { mutableStateOf(false) }
-    val occurredAt = remember { Instant.now() }
+    var sourceMenuOpen by remember { mutableStateOf(false) }
+    var datePickerOpen by remember { mutableStateOf(false) }
+    var timePickerOpen by remember { mutableStateOf(false) }
 
     WhiteStatusBarIcons()
 
@@ -175,6 +199,38 @@ fun AddTransactionScreen(
                 }
             }
 
+            ExposedDropdownMenuBox(
+                expanded = sourceMenuOpen,
+                onExpandedChange = { sourceMenuOpen = it },
+            ) {
+                OutlinedTextField(
+                    value = source.label,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Source") },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = sourceMenuOpen)
+                    },
+                    modifier = Modifier
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                        .fillMaxWidth(),
+                )
+                ExposedDropdownMenu(
+                    expanded = sourceMenuOpen,
+                    onDismissRequest = { sourceMenuOpen = false },
+                ) {
+                    state.sources.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option.label) },
+                            onClick = {
+                                source = option
+                                sourceMenuOpen = false
+                            },
+                        )
+                    }
+                }
+            }
+
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(
                     text = "Direction",
@@ -192,6 +248,39 @@ fun AddTransactionScreen(
                 }
             }
 
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(
+                    text = "Date & time",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Ink,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    OutlinedButton(
+                        onClick = { datePickerOpen = true },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(dateLabel(occurredAt), color = BrandBlue)
+                    }
+                    OutlinedButton(
+                        onClick = { timePickerOpen = true },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = timeFormat.format(occurredAt.atZone(AppZone)),
+                            color = BrandBlue,
+                        )
+                    }
+                }
+                Text(
+                    text = formatFullTimestamp(occurredAt),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = InkMuted,
+                )
+            }
+
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it },
@@ -201,10 +290,12 @@ fun AddTransactionScreen(
                 maxLines = 6,
             )
 
-            Text(
-                text = "Date: ${formatFullTimestamp(occurredAt)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = InkMuted,
+            OutlinedTextField(
+                value = tag,
+                onValueChange = { tag = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Tag") },
+                singleLine = true,
             )
 
             state.error?.let { message ->
@@ -225,6 +316,9 @@ fun AddTransactionScreen(
                         category = category,
                         direction = direction,
                         notes = notes,
+                        tag = tag,
+                        occurredAt = occurredAt,
+                        source = source,
                     )
                 },
                 enabled = canSave,
@@ -245,4 +339,110 @@ fun AddTransactionScreen(
             }
         }
     }
+
+    if (datePickerOpen) {
+        TransactionDatePicker(
+            initial = occurredAt.atZone(AppZone).toLocalDate(),
+            onDismiss = { datePickerOpen = false },
+            onPick = { date ->
+                occurredAt = combine(date, occurredAt.atZone(AppZone).toLocalTime())
+                datePickerOpen = false
+            },
+        )
+    }
+
+    if (timePickerOpen) {
+        TransactionTimePicker(
+            initial = occurredAt.atZone(AppZone).toLocalTime(),
+            onDismiss = { timePickerOpen = false },
+            onPick = { time ->
+                occurredAt = combine(occurredAt.atZone(AppZone).toLocalDate(), time)
+                timePickerOpen = false
+            },
+        )
+    }
+}
+
+private fun combine(date: LocalDate, time: LocalTime): Instant =
+    date.atTime(time).atZone(AppZone).toInstant()
+
+private fun dateLabel(instant: Instant): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+        .withLocale(InLocale)
+        .format(instant.atZone(AppZone))
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TransactionDatePicker(
+    initial: LocalDate,
+    onDismiss: () -> Unit,
+    onPick: (LocalDate) -> Unit,
+) {
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initial
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli(),
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        onPick(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
+                    } ?: onDismiss()
+                },
+            ) {
+                Text("OK", color = BrandBlue)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = InkMuted) }
+        },
+    ) {
+        DatePicker(state = state)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TransactionTimePicker(
+    initial: LocalTime,
+    onDismiss: () -> Unit,
+    onPick: (LocalTime) -> Unit,
+) {
+    val state = rememberTimePickerState(
+        initialHour = initial.hour,
+        initialMinute = initial.minute,
+        is24Hour = false,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Time",
+                style = MaterialTheme.typography.titleLarge,
+                color = Ink,
+            )
+        },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                TimePicker(state = state)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onPick(LocalTime.of(state.hour, state.minute))
+                },
+            ) {
+                Text("OK", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = InkMuted) }
+        },
+        containerColor = Color.White,
+    )
 }

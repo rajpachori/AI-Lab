@@ -8,5 +8,6 @@ enum class Instrument(val label: String) {
     NETBANKING("Net banking"),
     WALLET("Wallet"),
     BANK("Bank"),
+    CASH("Cash"),
     UNKNOWN("Unknown"),
 }

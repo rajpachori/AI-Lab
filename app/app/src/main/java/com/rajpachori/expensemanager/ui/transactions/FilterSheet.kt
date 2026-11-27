@@ -314,7 +314,7 @@ private fun DatePickerSheet(
 ) {
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initial
-            ?.atStartOfDay(AppZone)
+            ?.atStartOfDay(ZoneOffset.UTC)
             ?.toInstant()
             ?.toEpochMilli(),
     )

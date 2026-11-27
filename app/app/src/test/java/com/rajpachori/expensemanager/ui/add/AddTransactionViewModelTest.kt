@@ -3,6 +3,7 @@ package com.rajpachori.expensemanager.ui.add
 import com.rajpachori.expensemanager.data.Categories
 import com.rajpachori.expensemanager.data.FakeTransactionRepository
 import com.rajpachori.expensemanager.model.Direction
+import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.Scope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,5 +76,32 @@ class AddTransactionViewModelTest {
 
         assertFalse(vm.state.value.saved)
         assertTrue(repository.transactions(Scope.ALL).isEmpty())
+    }
+
+    @Test
+    fun `manual save keeps tag source and chosen timestamp`() = runTest {
+        val repository = FakeTransactionRepository(emptyList())
+        val vm = AddTransactionViewModel(
+            repository = repository,
+            prepareForRealData = {},
+            now = { Instant.EPOCH },
+        )
+        val chosen = Instant.parse("2026-11-18T18:45:00Z")
+
+        vm.save(
+            amountMinor = 45_000,
+            merchant = "Auto",
+            category = Categories.Transport,
+            direction = Direction.EXPENSE,
+            notes = "",
+            tag = "Work",
+            occurredAt = chosen,
+            source = BankSource,
+        )
+
+        val row = repository.transactions(Scope.ALL).single()
+        assertEquals("Work", row.tag)
+        assertEquals(Instrument.BANK, row.instrument)
+        assertEquals(chosen, row.occurredAt)
     }
 }

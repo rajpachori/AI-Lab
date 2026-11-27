@@ -20,6 +20,7 @@ data class Transaction(
     val institution: Institution?,
     val occurredAt: Instant,
     val notes: String = "",
+    val tag: String = "",
     val parseStatus: ParseStatus = ParseStatus.PARSED,
     val sourceSms: SourceSms? = null,
     val userEdited: Boolean = false,

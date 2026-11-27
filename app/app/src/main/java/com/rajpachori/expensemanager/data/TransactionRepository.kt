@@ -46,6 +46,7 @@ interface TransactionRepository {
         category: Category? = null,
         direction: Direction? = null,
         notes: String? = null,
+        tag: String? = null,
         merchant: String? = null,
     ): Transaction?
 

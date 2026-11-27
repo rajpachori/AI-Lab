@@ -108,4 +108,12 @@ class TreeViewModelTest {
         )
         assertTrue(state.categories == state.categories.sortedByDescending { it.amountMinor })
     }
+
+    @Test
+    fun `startup SMS import is offered only once per screen lifetime`() {
+        val vm = viewModel()
+
+        assertTrue(vm.beginStartupImport())
+        assertFalse(vm.beginStartupImport())
+    }
 }

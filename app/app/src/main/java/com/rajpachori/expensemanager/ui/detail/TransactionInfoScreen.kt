@@ -164,12 +164,13 @@ fun TransactionInfoScreen(
             categoryOptions = AppGraph.categories.all(),
             onAddCategory = AppGraph.categories::add,
             onDismiss = { editing = false },
-            onSave = { category, direction, merchant, notes ->
+            onSave = { category, direction, merchant, notes, tag ->
                 viewModel.update(
                     category = category,
                     direction = direction,
                     merchant = merchant,
                     notes = notes,
+                    tag = tag,
                 )
                 editing = false
             },
@@ -284,6 +285,14 @@ private fun TransactionContent(
                 text = transaction.notes.ifBlank { "No notes added." },
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (transaction.notes.isBlank()) InkMuted else Ink,
+            )
+        }
+
+        InfoCard(title = "Tag", icon = { NoteIcon() }) {
+            Text(
+                text = transaction.tag.ifBlank { "No tag added." },
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (transaction.tag.isBlank()) InkMuted else Ink,
             )
         }
 
@@ -443,7 +452,11 @@ private fun InstitutionRow(
     val institution = transaction.institution
     val institutionLabel = institution?.let {
         it.name + (it.accountSuffix?.let { suffix -> " $suffix" } ?: "")
-    } ?: "Not available"
+    } ?: when (transaction.instrument) {
+        com.rajpachori.expensemanager.model.Instrument.CASH -> "Cash"
+        com.rajpachori.expensemanager.model.Instrument.UNKNOWN -> "Not available"
+        else -> transaction.instrument.label
+    }
 
     InfoCard(containerColor = ChipBlue) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -460,7 +473,13 @@ private fun InstitutionRow(
             Text(
                 text = institutionLabel,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (institution == null) InkMuted else Ink,
+                color = if (institution == null &&
+                    transaction.instrument == com.rajpachori.expensemanager.model.Instrument.UNKNOWN
+                ) {
+                    InkMuted
+                } else {
+                    Ink
+                },
                 modifier = Modifier.weight(1f),
             )
             Text(
@@ -494,11 +513,12 @@ private fun EditTransactionSheet(
     categoryOptions: List<Category>,
     onAddCategory: (String) -> Category?,
     onDismiss: () -> Unit,
-    onSave: (Category, Direction, String, String) -> Unit,
+    onSave: (Category, Direction, String, String, String) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var merchant by remember(transaction.id) { mutableStateOf(transaction.merchant) }
     var notes by remember(transaction.id) { mutableStateOf(transaction.notes) }
+    var tag by remember(transaction.id) { mutableStateOf(transaction.tag) }
     var category by remember(transaction.id) { mutableStateOf(transaction.category) }
     var direction by remember(transaction.id) { mutableStateOf(transaction.direction) }
     var options by remember(transaction.id) { mutableStateOf(categoryOptions) }
@@ -600,6 +620,14 @@ private fun EditTransactionSheet(
                 maxLines = 6,
             )
 
+            OutlinedTextField(
+                value = tag,
+                onValueChange = { tag = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Tag") },
+                singleLine = true,
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -609,7 +637,7 @@ private fun EditTransactionSheet(
                 Spacer(Modifier.width(Spacing.sm))
                 Button(
                     onClick = {
-                        onSave(category, direction, merchant.trim(), notes.trim())
+                        onSave(category, direction, merchant.trim(), notes.trim(), tag.trim())
                     },
                     enabled = merchant.isNotBlank(),
                     colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),

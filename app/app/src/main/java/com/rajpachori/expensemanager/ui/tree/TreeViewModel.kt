@@ -49,6 +49,19 @@ class TreeViewModel(
 
     private var loadedOnce = false
 
+    /**
+     * Inbox import is a startup action, not a screen-refresh action: the first resume
+     * that sees READ_SMS granted consumes this flag; later resumes only refresh totals.
+     * Without it the "Importing bank SMS" overlay returns whenever the tree is revisited.
+     */
+    private var startupImportStarted = false
+
+    fun beginStartupImport(): Boolean {
+        if (startupImportStarted) return false
+        startupImportStarted = true
+        return true
+    }
+
     init {
         refresh()
     }
