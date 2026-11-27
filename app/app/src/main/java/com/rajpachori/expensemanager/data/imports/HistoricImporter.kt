@@ -36,6 +36,8 @@ data class HistoricOverlap(
     val fileTo: LocalDate,
     val existingFrom: LocalDate,
     val existingTo: LocalDate,
+    val overlapFrom: LocalDate,
+    val overlapTo: LocalDate,
 )
 
 /**
@@ -132,10 +134,45 @@ class HistoricImporter(
 
         prepareForRealData()
         if (mode == HistoricImportMode.REPLACE) {
-            repository.clearAll()
+            val existing = repository.snapshot()
+            val window = overlapWindow(existing.filterNot { it.deleted }, incoming)
+            val kept = if (window == null) {
+                existing
+            } else {
+                existing.filterNot { inWindow(it, window) }
+            }
+            repository.restoreAll(kept + incoming)
+            return HistoricImportResult(incoming.size, skipped, errors)
         }
         val inserted = repository.addAll(incoming)
         return HistoricImportResult(inserted, skipped + (incoming.size - inserted), errors)
+    }
+
+    /**
+     * The calendar-month window shared by existing rows and the file. Replace mode
+     * removes only rows inside this window; everything outside it stays untouched.
+     */
+    private data class MonthWindow(val start: LocalDate, val end: LocalDate)
+
+    private fun overlapWindow(
+        existing: List<Transaction>,
+        incoming: List<Transaction>,
+    ): MonthWindow? {
+        if (existing.isEmpty() || incoming.isEmpty()) return null
+        val existingFrom = existing.minOf { it.occurredAt.atZone(AppZone).toLocalDate() }
+        val existingTo = existing.maxOf { it.occurredAt.atZone(AppZone).toLocalDate() }
+        val fileFrom = incoming.minOf { it.occurredAt.atZone(AppZone).toLocalDate() }
+        val fileTo = incoming.maxOf { it.occurredAt.atZone(AppZone).toLocalDate() }
+
+        val start = maxOf(existingFrom, fileFrom).withDayOfMonth(1)
+        val endMonth = minOf(existingTo, fileTo)
+        val end = endMonth.withDayOfMonth(endMonth.lengthOfMonth())
+        return if (start.isAfter(end)) null else MonthWindow(start, end)
+    }
+
+    private fun inWindow(transaction: Transaction, window: MonthWindow): Boolean {
+        val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
+        return !date.isBefore(window.start) && !date.isAfter(window.end)
     }
 
     /**
@@ -171,11 +208,15 @@ class HistoricImporter(
 
         val overlaps = !from.isAfter(existingTo) && !existingFrom.isAfter(to)
         return if (overlaps) {
+            val overlapStart = maxOf(from, existingFrom).withDayOfMonth(1)
+            val overlapEndMonth = minOf(to, existingTo)
             HistoricOverlap(
                 fileFrom = from,
                 fileTo = to,
                 existingFrom = existingFrom,
                 existingTo = existingTo,
+                overlapFrom = overlapStart,
+                overlapTo = overlapEndMonth.withDayOfMonth(overlapEndMonth.lengthOfMonth()),
             )
         } else {
             null

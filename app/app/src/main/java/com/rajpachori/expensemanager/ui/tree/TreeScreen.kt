@@ -508,7 +508,9 @@ fun TreeScreen(
                             color = InkMuted,
                         )
                         Text(
-                            text = "Choose what to do with the current data:",
+                            text = "Only ${importRangeLabel(overlap.overlapFrom, overlap.overlapTo)} " +
+                                "will be replaced. Other months stay unchanged. " +
+                                "Choose what to do:",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Ink,
                         )
@@ -531,7 +533,7 @@ fun TreeScreen(
                     ) {
                         TextButton(onClick = { startImport(HistoricImportMode.REPLACE) }) {
                             Text(
-                                text = "Erase and load file",
+                                text = "Replace overlapping months",
                                 color = ErrorRed,
                                 fontWeight = FontWeight.SemiBold,
                             )

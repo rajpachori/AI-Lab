@@ -261,6 +261,36 @@ class HistoricImporterTest {
     }
 
     @Test
+    fun `replace mode keeps months outside the overlap`() = runBlocking {
+        val old = Transaction(
+            id = "old",
+            merchant = "Old January",
+            description = null,
+            amountMinor = 10_000,
+            direction = Direction.EXPENSE,
+            instrument = Instrument.CASH,
+            category = Categories.Food,
+            institution = null,
+            occurredAt = LocalDateTime.of(2024, 1, 10, 10, 0).atZone(AppZone).toInstant(),
+        )
+        val future = old.copy(
+            id = "future",
+            merchant = "Future April",
+            occurredAt = LocalDateTime.of(2025, 4, 10, 10, 0).atZone(AppZone).toInstant(),
+        )
+        val repository = FakeTransactionRepository(listOf(old, future))
+
+        val result = importer(repository).importTable(
+            table("15-01-2024,,Jan 2024,New January,100,Cash,Yes,Food,,"),
+            HistoricImportMode.REPLACE,
+        )
+
+        assertEquals(1, result.imported)
+        val merchants = repository.transactions(Scope.ALL).map { it.merchant }
+        assertEquals(listOf("Future April", "New January"), merchants)
+    }
+
+    @Test
     fun `overlap reports intersecting ranges and ignores separate ranges`() = runBlocking {
         val existing = Transaction(
             id = "existing",
@@ -282,11 +312,16 @@ class HistoricImporterTest {
         val importer = importer(repository)
 
         val overlap = importer.findOverlap(
-            table("15-03-2025,,Mar 2025,New,100,Cash,Yes,Food,,"),
+            table(
+                "15-01-2024,,Jan 2024,New Start,100,Cash,Yes,Food,,",
+                "15-03-2025,,Mar 2025,New End,100,Cash,Yes,Food,,",
+            ),
         )
         assertEquals(java.time.LocalDate.of(2024, 1, 10), overlap?.existingFrom)
         assertEquals(java.time.LocalDate.of(2025, 3, 31), overlap?.existingTo)
         assertEquals(java.time.LocalDate.of(2025, 3, 15), overlap?.fileTo)
+        assertEquals(java.time.LocalDate.of(2024, 1, 1), overlap?.overlapFrom)
+        assertEquals(java.time.LocalDate.of(2025, 3, 31), overlap?.overlapTo)
 
         val separate = importer.findOverlap(
             table("15-03-2020,,Mar 2020,Old File,100,Cash,Yes,Food,,"),
