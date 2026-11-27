@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.9.1** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.10.0** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -344,6 +344,13 @@ so a different machine builds into `app/app/build/` as usual.
 - **0.9.1:** header/control family lightened to the approved `#60A5FA → #3B82F6`
   gradient with `#3B82F6` controls, applied to every screen that used the old navy
   palette. VersionCode is 21.
+- **0.10.0:** non-blocking startup — `AppGraph` opens off the main thread, the splash/window
+  uses the app canvas instead of white, and a centred loader replaces the top strip;
+  the SMS scan now always shows the centred waiting card. Fresh installs start empty
+  (no mockup rows). Historic imports check date-range overlap and offer **Erase and
+  load file / Combine data / Keep current data**; combining also skips same-day,
+  same-amount, same-merchant rows. Edit-sheet direction chips now use the same
+  header-blue style as New/Filter. VersionCode is 22.
 
 ## Acceptance tests per session
 
@@ -376,6 +383,8 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-27 | Historic import accepts CSV/TSV/XLSX, not legacy binary `.xls`; there is no preview or column-remapping screen yet (D46) | — |
 | 2026-11-27 | Trends bars cover the most recent twelve years; older years remain reachable in the tree (D45) | — |
 | 2026-11-27 | Import skips rows with zero/invalid amounts (42 in the supplied 2015–2025 workbook) and does not show a row-by-row error list yet (D46) | — |
+| 2026-11-27 | Replace-import erases transactions only; the category catalogue and preferences are kept (D50) | — |
+| 2026-11-27 | The launch loader says “Preparing your transactions”; the SMS scan then uses the centred “Importing bank SMS” card (D48) | — |
 | 2026-11-26 | Custom categories live in preferences/Auto Backup; manual/Drive transaction backups carry their names inside rows but not the catalogue itself (D29) | — |
 | 2026-11-26 | Merchant extraction covers common HDFC/ICICI templates but unusual bank wording may still fall back to Unknown merchant | — |
 | 2026-11-25 | Parse status is stored; a numeric confidence score is not (SMS-11 is a Should) | — |

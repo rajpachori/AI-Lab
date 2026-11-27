@@ -64,6 +64,8 @@ import com.rajpachori.expensemanager.data.backup.CreateBackupDocument
 import com.rajpachori.expensemanager.data.backup.DriveBackupState
 import com.rajpachori.expensemanager.data.backup.OpenBackupDocument
 import com.rajpachori.expensemanager.data.imports.HistoricImporter
+import com.rajpachori.expensemanager.data.imports.HistoricImportMode
+import com.rajpachori.expensemanager.data.imports.HistoricOverlap
 import com.rajpachori.expensemanager.data.imports.TableReader
 import com.rajpachori.expensemanager.data.storage.TransactionCodec
 import com.rajpachori.expensemanager.model.ExpenseSummary
@@ -106,6 +108,9 @@ import com.rajpachori.expensemanager.ui.theme.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Mockup 2. The tree is one scrollable list: All, then every year newest-first, with
@@ -135,7 +140,8 @@ fun TreeScreen(
     var autoPromptHandled by remember { mutableStateOf(false) }
     var smsScanning by remember { mutableStateOf(false) }
     var scanAnnounced by remember { mutableStateOf(false) }
-    var pendingTransactionImport by remember { mutableStateOf<Uri?>(null) }
+    var pendingImportTable by remember { mutableStateOf<List<List<String>>?>(null) }
+    var pendingImportOverlap by remember { mutableStateOf<HistoricOverlap?>(null) }
     var transactionImporting by remember { mutableStateOf(false) }
     val backupState by AppGraph.driveBackup.state.collectAsStateWithLifecycle()
 
@@ -261,34 +267,60 @@ fun TreeScreen(
         }
     }
 
-    val importTransactionsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) pendingTransactionImport = uri
-    }
-
-    suspend fun importTransactions(uri: Uri) {
+    suspend fun prepareImport(uri: Uri) {
         transactionImporting = true
         try {
             val result = withContext(Dispatchers.IO) {
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: error("No input stream")
                 val table = TableReader.read(bytes)
+                val importer = HistoricImporter(
+                    repository = AppGraph.transactions,
+                    existingCategories = { AppGraph.categories.all() },
+                    addCategory = { AppGraph.categories.add(it) },
+                    prepareForRealData = { AppGraph.clearDemoIfNeeded() },
+                )
+                table to importer.findOverlap(table)
+            }
+            pendingImportTable = result.first
+            pendingImportOverlap = result.second
+        } catch (error: Exception) {
+            snackbarHostState.showSnackbar(
+                "Could not read that file. Use a CSV or Excel export with the standard columns.",
+            )
+        } finally {
+            transactionImporting = false
+        }
+    }
+
+    val importTransactionsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch { prepareImport(uri) }
+        }
+    }
+
+    suspend fun importTransactions(table: List<List<String>>, mode: HistoricImportMode) {
+        transactionImporting = true
+        try {
+            val result = withContext(Dispatchers.IO) {
                 HistoricImporter(
                     repository = AppGraph.transactions,
                     existingCategories = { AppGraph.categories.all() },
                     addCategory = { AppGraph.categories.add(it) },
                     prepareForRealData = { AppGraph.clearDemoIfNeeded() },
-                ).importTable(table)
+                ).importTable(table, mode)
             }
             viewModel.refresh(showLoading = false)
             if (viewModel.state.value.view == TreeView.CATEGORIES) {
                 viewModel.loadCategoryTotals(showLoading = false)
             }
+            val verb = if (mode == HistoricImportMode.REPLACE) "Replaced with" else "Imported"
             val message = buildString {
                 append(
-                    if (result.imported == 1) "Imported 1 transaction"
-                    else "Imported ${result.imported} transactions",
+                    if (result.imported == 1) "$verb 1 transaction"
+                    else "$verb ${result.imported} transactions",
                 )
                 if (result.skipped > 0) append(", skipped ${result.skipped} duplicates")
                 if (result.errors > 0) {
@@ -393,39 +425,22 @@ fun TreeScreen(
             }
 
             if (smsScanning) {
-                if (state.summary?.years.isNullOrEmpty()) {
-                    Surface(
-                        modifier = Modifier.align(Alignment.Center),
-                        color = Color.White,
-                        shape = RoundedCornerShape(Radius.lg),
+                Surface(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = Color.White,
+                    shape = RoundedCornerShape(Radius.lg),
+                    shadowElevation = 6.dp,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
-                        Column(
-                            modifier = Modifier.padding(Spacing.xxl),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                        ) {
-                            CircularProgressIndicator(color = BrandBlue)
-                            Text(
-                                text = "Importing your bank SMS…",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = InkMuted,
-                            )
-                        }
-                    }
-                } else {
-                    Column(modifier = Modifier.align(Alignment.TopCenter)) {
-                        LinearProgressIndicator(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = BrandBlue,
-                        )
+                        CircularProgressIndicator(color = BrandBlue)
                         Text(
                             text = "Importing bank SMS…",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = InkMuted,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(CanvasBg)
-                                .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
                         )
                     }
                 }
@@ -454,40 +469,98 @@ fun TreeScreen(
         }
     }
 
-    val pendingImport = pendingTransactionImport
-    if (pendingImport != null) {
+    val pendingTable = pendingImportTable
+    if (pendingTable != null) {
+        val overlap = pendingImportOverlap
+
+        fun clearPending() {
+            pendingImportTable = null
+            pendingImportOverlap = null
+        }
+
+        fun startImport(mode: HistoricImportMode) {
+            clearPending()
+            coroutineScope.launch { importTransactions(pendingTable, mode) }
+        }
+
         AlertDialog(
-            onDismissRequest = { pendingTransactionImport = null },
+            onDismissRequest = { clearPending() },
             title = {
                 Text(
-                    text = "Import transactions?",
+                    text = if (overlap != null) {
+                        "Overlapping transactions"
+                    } else {
+                        "Import transactions?"
+                    },
                     style = MaterialTheme.typography.titleLarge,
                     color = Ink,
                 )
             },
             text = {
-                Text(
-                    text = "Rows from the selected file will be added to this phone. " +
-                        "Existing transactions are kept and exact duplicates are skipped. " +
-                        "This is separate from restoring a backup.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = InkMuted,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    if (overlap != null) {
+                        Text(
+                            text = "This file covers " +
+                                "${importRangeLabel(overlap.fileFrom, overlap.fileTo)}, " +
+                                "which overlaps transactions already on this phone " +
+                                "(${importRangeLabel(overlap.existingFrom, overlap.existingTo)}).",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = InkMuted,
+                        )
+                        Text(
+                            text = "Choose what to do with the current data:",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Ink,
+                        )
+                    } else {
+                        Text(
+                            text = "Rows from the selected file will be added to this phone. " +
+                                "Existing transactions are kept and duplicates are skipped. " +
+                                "This is separate from restoring a backup.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = InkMuted,
+                        )
+                    }
+                }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        pendingTransactionImport = null
-                        coroutineScope.launch { importTransactions(pendingImport) }
-                    },
-                ) {
-                    Text("Import", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                if (overlap != null) {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        TextButton(onClick = { startImport(HistoricImportMode.REPLACE) }) {
+                            Text(
+                                text = "Erase and load file",
+                                color = ErrorRed,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        TextButton(onClick = { startImport(HistoricImportMode.MERGE) }) {
+                            Text(
+                                text = "Combine data",
+                                color = BrandBlue,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        TextButton(onClick = { clearPending() }) {
+                            Text("Keep current data", color = InkMuted)
+                        }
+                    }
+                } else {
+                    TextButton(onClick = { startImport(HistoricImportMode.MERGE) }) {
+                        Text("Import", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { pendingTransactionImport = null }) {
-                    Text("Cancel", color = InkMuted)
+            dismissButton = if (overlap == null) {
+                {
+                    TextButton(onClick = { clearPending() }) {
+                        Text("Cancel", color = InkMuted)
+                    }
                 }
+            } else {
+                null
             },
             containerColor = Color.White,
         )
@@ -737,7 +810,7 @@ private fun SmsOffBanner(onEnable: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "SMS access is off. Showing sample data.",
+                text = "SMS access is off. Enable it or import a file from the menu.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = BrandBlueDeep,
                 modifier = Modifier.weight(1f),
@@ -896,7 +969,7 @@ private fun TreeContent(
             if (summary.years.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        text = "No transactions yet. Imported messages will appear here.",
+                        text = "No transactions yet. Enable SMS or import a file from the menu.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = InkMuted,
                         modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xl),
@@ -1140,6 +1213,12 @@ private fun TreeTopBar(
         )
     }
 }
+
+private val importMonthFormat: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("MMM yyyy", Locale("en", "IN"))
+
+private fun importRangeLabel(from: LocalDate, to: LocalDate): String =
+    "${importMonthFormat.format(from)} – ${importMonthFormat.format(to)}"
 
 @Composable
 private fun LoadError(

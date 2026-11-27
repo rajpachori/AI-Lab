@@ -209,4 +209,88 @@ class HistoricImporterTest {
         assertEquals(java.time.LocalDate.of(2015, 10, 13), dates["US Order Two"])
         assertEquals(java.time.LocalDate.of(2016, 6, 19), dates["Typo Year"])
     }
+
+    @Test
+    fun `merge skips a same-day same-amount existing row even when the time differs`() = runBlocking {
+        val existing = Transaction(
+            id = "existing",
+            merchant = "Cafe",
+            description = null,
+            amountMinor = 25_000,
+            direction = Direction.EXPENSE,
+            instrument = Instrument.CASH,
+            category = Categories.Food,
+            institution = null,
+            occurredAt = LocalDateTime.of(2024, 1, 15, 10, 30).atZone(AppZone).toInstant(),
+        )
+        val repository = FakeTransactionRepository(listOf(existing))
+
+        val result = importer(repository).importTable(
+            table("15-01-2024,,Jan 2024,Cafe,250,Cash,Yes,Food,,"),
+        )
+
+        assertEquals(0, result.imported)
+        assertEquals(1, result.skipped)
+        assertEquals(1, repository.transactions(Scope.ALL).size)
+    }
+
+    @Test
+    fun `replace mode erases existing rows and loads the file`() = runBlocking {
+        val existing = Transaction(
+            id = "existing",
+            merchant = "Old",
+            description = null,
+            amountMinor = 10_000,
+            direction = Direction.EXPENSE,
+            instrument = Instrument.CASH,
+            category = Categories.Food,
+            institution = null,
+            occurredAt = LocalDateTime.of(2024, 1, 10, 10, 0).atZone(AppZone).toInstant(),
+        )
+        val repository = FakeTransactionRepository(listOf(existing))
+
+        val result = importer(repository).importTable(
+            table("15-01-2024,,Jan 2024,New,100,Cash,Yes,Food,,"),
+            HistoricImportMode.REPLACE,
+        )
+
+        assertEquals(1, result.imported)
+        val rows = repository.transactions(Scope.ALL)
+        assertEquals(1, rows.size)
+        assertEquals("New", rows.single().merchant)
+    }
+
+    @Test
+    fun `overlap reports intersecting ranges and ignores separate ranges`() = runBlocking {
+        val existing = Transaction(
+            id = "existing",
+            merchant = "Old",
+            description = null,
+            amountMinor = 10_000,
+            direction = Direction.EXPENSE,
+            instrument = Instrument.CASH,
+            category = Categories.Food,
+            institution = null,
+            occurredAt = LocalDateTime.of(2024, 1, 10, 10, 0).atZone(AppZone).toInstant(),
+        )
+        val existingLatest = existing.copy(
+            id = "existing_latest",
+            merchant = "Newer",
+            occurredAt = LocalDateTime.of(2025, 3, 31, 10, 0).atZone(AppZone).toInstant(),
+        )
+        val repository = FakeTransactionRepository(listOf(existing, existingLatest))
+        val importer = importer(repository)
+
+        val overlap = importer.findOverlap(
+            table("15-03-2025,,Mar 2025,New,100,Cash,Yes,Food,,"),
+        )
+        assertEquals(java.time.LocalDate.of(2024, 1, 10), overlap?.existingFrom)
+        assertEquals(java.time.LocalDate.of(2025, 3, 31), overlap?.existingTo)
+        assertEquals(java.time.LocalDate.of(2025, 3, 15), overlap?.fileTo)
+
+        val separate = importer.findOverlap(
+            table("15-03-2020,,Mar 2020,Old File,100,Cash,Yes,Food,,"),
+        )
+        assertEquals(null, separate)
+    }
 }

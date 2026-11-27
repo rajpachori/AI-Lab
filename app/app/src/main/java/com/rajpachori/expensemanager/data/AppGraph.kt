@@ -10,18 +10,23 @@ import com.rajpachori.expensemanager.data.storage.TransactionFileStorage
 import java.io.File
 
 /**
- * The app's tiny composition root, initialised once from the Application.
+ * The app's tiny composition root, initialised once when the first screen is ready.
  *
  * Rows are loaded from a versioned JSON snapshot in the app's files directory and
  * written back after every mutation. When the user links a backup document, the same
  * snapshot is written there automatically (D28); Android Auto Backup covers reinstall.
- * The first install still starts with the mockup fixtures; the first real SMS import
- * clears them and persists the imported rows.
+ *
+ * A fresh install starts empty: the old mockup fixtures are no longer seeded, so sample
+ * rows never flash before the user's own data (or an import) arrives.
  */
 object AppGraph {
 
     private lateinit var repository: TransactionRepository
     private lateinit var demoDataStore: DemoDataStore
+
+    @Volatile
+    var isReady: Boolean = false
+        private set
 
     lateinit var smsImport: SmsImportCoordinator
         private set
@@ -35,14 +40,18 @@ object AppGraph {
     val transactions: TransactionRepository
         get() = repository
 
+    @Synchronized
     fun init(context: Context) {
+        if (isReady) return
         val preferences = context.getSharedPreferences("expense_manager", Context.MODE_PRIVATE)
         val demoData = DemoDataStore(preferences)
         demoDataStore = demoData
-        val storage = TransactionFileStorage(File(context.filesDir, "transactions.json"))
+        // No sample rows exist any more; marking this keeps the SMS importer from
+        // clearing real rows when the first message arrives.
+        demoData.markDemoCleared()
 
-        val seed = if (demoData.demoCleared) emptyList() else Fixtures.transactions
-        val loaded = storage.load() ?: seed
+        val storage = TransactionFileStorage(File(context.filesDir, "transactions.json"))
+        val loaded = storage.load() ?: emptyList()
         val initial = SmsRepair.repairImportedFields(loaded)
         if (initial != loaded) storage.save(initial)
 
@@ -61,6 +70,7 @@ object AppGraph {
             importer = SmsImporter(repository),
             demoData = demoData,
         )
+        isReady = true
     }
 
     /** A manual restore is real data, so the seeded mockups must not return later. */

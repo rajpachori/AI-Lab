@@ -28,6 +28,16 @@ data class HistoricImportResult(
     val errors: Int,
 )
 
+enum class HistoricImportMode { MERGE, REPLACE }
+
+/** The date ranges that make an import overlap; used by the three-way warning. */
+data class HistoricOverlap(
+    val fileFrom: LocalDate,
+    val fileTo: LocalDate,
+    val existingFrom: LocalDate,
+    val existingTo: LocalDate,
+)
+
 /**
  * Imports a historic table with the same ten concepts as the exports, accepting the
  * column names real spreadsheets use (PLACE/DESC for merchant, ACCOUNT for source).
@@ -44,7 +54,10 @@ class HistoricImporter(
     private val prepareForRealData: suspend () -> Unit = {},
 ) {
 
-    suspend fun importTable(table: List<List<String>>): HistoricImportResult {
+    suspend fun importTable(
+        table: List<List<String>>,
+        mode: HistoricImportMode = HistoricImportMode.MERGE,
+    ): HistoricImportResult {
         if (table.size < 2) return HistoricImportResult(0, 0, table.size)
 
         val headerIndex = TransactionHeader.headerRowIndex(table)
@@ -52,7 +65,13 @@ class HistoricImporter(
         val columns = TransactionHeader.indicesFor(table[headerIndex])
             ?: return HistoricImportResult(0, 0, table.size)
 
-        val existingKeys = repository.snapshot().mapTo(mutableSetOf(), ::dedupKey)
+        val existingRows = if (mode == HistoricImportMode.MERGE) {
+            repository.snapshot().filterNot { it.deleted }
+        } else {
+            emptyList()
+        }
+        val existingExact = existingRows.mapTo(mutableSetOf(), ::dedupKey)
+        val existingLoose = existingRows.mapTo(mutableSetOf(), ::looseKey)
         var skipped = 0
         var errors = 0
         val incoming = mutableListOf<Transaction>()
@@ -84,7 +103,9 @@ class HistoricImporter(
                 institution = source.institution,
                 occurredAt = occurredAt,
             )
-            if (existingKeys.contains(dedupKey(provisional))) {
+            if (existingExact.contains(dedupKey(provisional)) ||
+                existingLoose.contains(looseKey(provisional))
+            ) {
                 skipped++
                 return@forEach
             }
@@ -110,8 +131,55 @@ class HistoricImporter(
         }
 
         prepareForRealData()
+        if (mode == HistoricImportMode.REPLACE) {
+            repository.clearAll()
+        }
         val inserted = repository.addAll(incoming)
         return HistoricImportResult(inserted, skipped + (incoming.size - inserted), errors)
+    }
+
+    /**
+     * True when the file's date range intersects the live data already on the phone.
+     * The caller uses this to offer Replace / Combine / Cancel before touching anything.
+     */
+    suspend fun findOverlap(table: List<List<String>>): HistoricOverlap? {
+        if (table.size < 2) return null
+        val headerIndex = TransactionHeader.headerRowIndex(table)
+        if (headerIndex < 0) return null
+        val columns = TransactionHeader.indicesFor(table[headerIndex]) ?: return null
+
+        var fileFrom: LocalDate? = null
+        var fileTo: LocalDate? = null
+        table.drop(headerIndex + 1).forEach { row ->
+            val date = parseDate(
+                value(row, columns.date),
+                parseMonthHint(value(row, columns.month)),
+            )?.date ?: return@forEach
+            val currentFrom = fileFrom
+            val currentTo = fileTo
+            if (currentFrom == null || date.isBefore(currentFrom)) fileFrom = date
+            if (currentTo == null || date.isAfter(currentTo)) fileTo = date
+        }
+        val from = fileFrom ?: return null
+        val to = fileTo ?: return null
+
+        val live = repository.snapshot().filterNot { it.deleted }
+        if (live.isEmpty()) return null
+        val dates = live.map { it.occurredAt.atZone(AppZone).toLocalDate() }
+        val existingFrom = dates.minOrNull() ?: return null
+        val existingTo = dates.maxOrNull() ?: return null
+
+        val overlaps = !from.isAfter(existingTo) && !existingFrom.isAfter(to)
+        return if (overlaps) {
+            HistoricOverlap(
+                fileFrom = from,
+                fileTo = to,
+                existingFrom = existingFrom,
+                existingTo = existingTo,
+            )
+        } else {
+            null
+        }
     }
 
     private fun resolveCategory(raw: String): Category {
@@ -311,6 +379,17 @@ class HistoricImporter(
         val merchant = transaction.merchant.lowercase(Locale.ROOT).trim()
         val source = SourceAccount.of(transaction).label.lowercase(Locale.ROOT)
         return "$minute|${transaction.amountMinor}|$merchant|$source"
+    }
+
+    /**
+     * Looser identity used only when merging into existing data: the same day, amount
+     * and merchant almost certainly means the overlapping import already contains the
+     * row, even if its time or account label differs.
+     */
+    private fun looseKey(transaction: Transaction): String {
+        val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
+        val merchant = transaction.merchant.lowercase(Locale.ROOT).trim()
+        return "$date|${transaction.amountMinor}|$merchant"
     }
 
     private fun value(row: List<String>, index: Int): String =

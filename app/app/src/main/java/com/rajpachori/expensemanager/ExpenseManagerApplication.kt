@@ -1,11 +1,9 @@
 package com.rajpachori.expensemanager
 
 import android.app.Application
-import com.rajpachori.expensemanager.data.AppGraph
 
-class ExpenseManagerApplication : Application() {
-    override fun onCreate() {
-        super.onCreate()
-        AppGraph.init(this)
-    }
-}
+/**
+ * The composition root is initialised from the first screen so a large snapshot never
+ * blocks the first frame with a white window. See MainActivity.
+ */
+class ExpenseManagerApplication : Application()

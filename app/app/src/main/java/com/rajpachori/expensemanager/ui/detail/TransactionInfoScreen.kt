@@ -34,7 +34,6 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,6 +78,7 @@ import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.CategoryBadge
 import com.rajpachori.expensemanager.ui.components.HeaderBackground
+import com.rajpachori.expensemanager.ui.components.HeaderChip
 import com.rajpachori.expensemanager.ui.components.InfoCard
 import com.rajpachori.expensemanager.ui.components.InstitutionCardIcon
 import com.rajpachori.expensemanager.ui.components.MailIcon
@@ -646,10 +646,10 @@ private fun EditTransactionSheet(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Direction.entries.forEach { option ->
-                        FilterChip(
+                        HeaderChip(
+                            label = option.accessibleLabel,
                             selected = direction == option,
                             onClick = { direction = option },
-                            label = { Text(option.accessibleLabel) },
                         )
                     }
                 }

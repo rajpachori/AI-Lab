@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Compose owns the real theming; this only supplies a sane window theme. -->
-    <style name="Theme.ExpenseManager" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Compose owns the real theming; this only supplies a sane window/splash theme. -->
+    <style name="Theme.ExpenseManager" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/app_canvas</item>
+    </style>
 </resources>
