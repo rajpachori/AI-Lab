@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.8.2** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.9.0** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -335,6 +335,12 @@ so a different machine builds into `app/app/build/` as usual.
   covers up to 12 years. VersionCode is 18.
 - **0.8.2:** home canvas darkened to the approved `#C6D1E2` (chosen from a three-swatch
   preview) for stronger separation from white cards. VersionCode is 19.
+- **0.9.0:** visual consistency pass — canvas `#DBEAFE`; Trends/Categories and direction
+  chips use the deep header blue with white text; only the selected period row (and
+  Categories All) is header-blue with white icon/text; Add and Transaction Info use the
+  rounded gradient header; Edit transaction is a filled header-blue button; Add's form
+  is a white card; the All Transactions ring uses the header gradient; filter/edit
+  sheets are white; the Period label matches the period value. VersionCode is 20.
 
 ## Acceptance tests per session
 

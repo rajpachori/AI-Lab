@@ -1,5 +1,6 @@
 package com.rajpachori.expensemanager.ui.add
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -27,12 +29,12 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -60,15 +62,21 @@ import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
+import com.rajpachori.expensemanager.ui.components.HeaderBackground
+import com.rajpachori.expensemanager.ui.components.HeaderChip
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatFullTimestamp
 import com.rajpachori.expensemanager.ui.format.parseAmountInput
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
+import com.rajpachori.expensemanager.ui.theme.BrandBlueMid
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
+import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
+import com.rajpachori.expensemanager.ui.theme.Radius
 import com.rajpachori.expensemanager.ui.theme.Spacing
+import com.rajpachori.expensemanager.ui.theme.SurfaceCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -119,25 +127,27 @@ fun AddTransactionScreen(
     Scaffold(
         containerColor = CanvasBg,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "New transaction",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        BackArrowIcon(tint = Color.White)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = BrandBlue,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                ),
-            )
+            HeaderBackground {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = "New transaction",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            BackArrowIcon(tint = Color.White)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = Color.White,
+                        navigationIconContentColor = Color.White,
+                    ),
+                )
+            }
         },
     ) { innerPadding ->
         Column(
@@ -146,10 +156,19 @@ fun AddTransactionScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .imePadding()
-                .padding(horizontal = Spacing.xxl)
-                .padding(top = Spacing.xl, bottom = Spacing.xxxl),
+                .padding(horizontal = Spacing.lg)
+                .padding(top = Spacing.lg, bottom = Spacing.xxxl),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
+            Surface(
+                color = SurfaceCard,
+                shape = RoundedCornerShape(Radius.xl),
+                border = BorderStroke(1.dp, DividerGrey),
+            ) {
+                Column(
+                    modifier = Modifier.padding(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                ) {
             OutlinedTextField(
                 value = amountText,
                 onValueChange = { amountText = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
@@ -240,10 +259,10 @@ fun AddTransactionScreen(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Direction.entries.forEach { option ->
-                        FilterChip(
+                        HeaderChip(
+                            label = option.accessibleLabel,
                             selected = direction == option,
                             onClick = { direction = option },
-                            label = { Text(option.accessibleLabel) },
                         )
                     }
                 }
@@ -326,7 +345,7 @@ fun AddTransactionScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                colors = ButtonDefaults.buttonColors(containerColor = BrandBlueMid),
             ) {
                 if (state.saving) {
                     CircularProgressIndicator(
@@ -336,6 +355,8 @@ fun AddTransactionScreen(
                     )
                 } else {
                     Text("Save transaction", fontWeight = FontWeight.SemiBold)
+                }
+            }
                 }
             }
         }

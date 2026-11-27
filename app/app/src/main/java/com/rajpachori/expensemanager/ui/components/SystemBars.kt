@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 
 /**
@@ -23,10 +24,12 @@ fun WhiteStatusBarIcons() {
 
     DisposableEffect(view) {
         val activity = context.findActivity()
-        if (activity == null) {
+        val dialogWindow = (view.parent as? DialogWindowProvider)?.window
+        val window = dialogWindow ?: activity?.window
+        if (window == null) {
             onDispose { }
         } else {
-            val controller = WindowCompat.getInsetsController(activity.window, view)
+            val controller = WindowCompat.getInsetsController(window, view)
             val wasLight = controller.isAppearanceLightStatusBars
             controller.isAppearanceLightStatusBars = false
             onDispose { controller.isAppearanceLightStatusBars = wasLight }

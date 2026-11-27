@@ -47,6 +47,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,6 +78,7 @@ import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.CategoryBadge
+import com.rajpachori.expensemanager.ui.components.HeaderBackground
 import com.rajpachori.expensemanager.ui.components.InfoCard
 import com.rajpachori.expensemanager.ui.components.InstitutionCardIcon
 import com.rajpachori.expensemanager.ui.components.MailIcon
@@ -94,6 +97,7 @@ import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Radius
 import com.rajpachori.expensemanager.ui.theme.Spacing
+import com.rajpachori.expensemanager.ui.theme.SurfaceCard
 import com.rajpachori.expensemanager.ui.theme.SurfaceMuted
 
 /**
@@ -190,60 +194,56 @@ private fun DetailTopBar(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
 
-    Column {
-        // Mockup 4 keeps a dark blue status strip above the white app bar.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsTopHeight(WindowInsets.statusBars)
-                .background(BrandBlueDeep),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .background(Color.White)
-                .padding(horizontal = Spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                BackArrowIcon(
-                    tint = Ink,
-                    modifier = Modifier.semantics { contentDescription = "Back" },
+    HeaderBackground {
+        TopAppBar(
+            title = {
+                Text(
+                    text = "Transaction Info",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
                 )
-            }
-            Text(
-                text = "Transaction Info",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = Ink,
-                modifier = Modifier.weight(1f),
-            )
-            Box {
-                IconButton(onClick = { menuOpen = true }) {
-                    MoreVertIcon(
-                        tint = Ink,
-                        modifier = Modifier.semantics { contentDescription = "More options" },
+            },
+            navigationIcon = {
+                IconButton(onClick = onBack) {
+                    BackArrowIcon(
+                        tint = Color.White,
+                        modifier = Modifier.semantics { contentDescription = "Back" },
                     )
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Edit", color = Ink) },
-                        onClick = {
-                            menuOpen = false
-                            onEdit()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Delete", color = ErrorRed) },
-                        onClick = {
-                            menuOpen = false
-                            onDelete()
-                        },
-                    )
+            },
+            actions = {
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        MoreVertIcon(
+                            tint = Color.White,
+                            modifier = Modifier.semantics { contentDescription = "More options" },
+                        )
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Edit", color = Ink) },
+                            onClick = {
+                                menuOpen = false
+                                onEdit()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Delete", color = ErrorRed) },
+                            onClick = {
+                                menuOpen = false
+                                onDelete()
+                            },
+                        )
+                    }
                 }
-            }
-        }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                titleContentColor = Color.White,
+                navigationIconContentColor = Color.White,
+                actionIconContentColor = Color.White,
+            ),
+        )
     }
 }
 
@@ -269,17 +269,18 @@ private fun TransactionContent(
             onToggleDirection = onToggleDirection,
         )
 
-        OutlinedButton(
+        Button(
             onClick = onEdit,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
             shape = RoundedCornerShape(Radius.md),
+            colors = ButtonDefaults.buttonColors(containerColor = BrandBlueMid),
         ) {
             Text(
                 text = "Edit transaction",
                 style = MaterialTheme.typography.titleMedium,
-                color = BrandBlue,
+                color = Color.White,
             )
         }
 
@@ -530,8 +531,9 @@ private fun EditTransactionSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = CanvasBg,
+        containerColor = SurfaceCard,
     ) {
+        WhiteStatusBarIcons()
         Column(
             modifier = Modifier
                 .fillMaxWidth()

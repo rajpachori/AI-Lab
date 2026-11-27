@@ -79,6 +79,7 @@ import com.rajpachori.expensemanager.ui.components.AddListIcon
 import com.rajpachori.expensemanager.ui.components.ChevronDownIcon
 import com.rajpachori.expensemanager.ui.components.FilterIcon
 import com.rajpachori.expensemanager.ui.components.FolderIcon
+import com.rajpachori.expensemanager.ui.components.HeaderChip
 import com.rajpachori.expensemanager.ui.components.MenuIcon
 import com.rajpachori.expensemanager.ui.components.SearchIcon
 import com.rajpachori.expensemanager.ui.components.TreeRow
@@ -784,15 +785,15 @@ private fun TreeContent(
                     .padding(bottom = Spacing.xs),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                FilterChip(
+                HeaderChip(
+                    label = "Trends",
                     selected = state.view == TreeView.PERIODS,
                     onClick = { onSelectView(TreeView.PERIODS) },
-                    label = { Text("Trends") },
                 )
-                FilterChip(
+                HeaderChip(
+                    label = "Categories",
                     selected = state.view == TreeView.CATEGORIES,
                     onClick = { onSelectView(TreeView.CATEGORIES) },
-                    label = { Text("Categories") },
                 )
             }
         }
@@ -823,6 +824,11 @@ private fun TreeContent(
         }
 
         item(key = "all") {
+            val allSelected = if (state.view == TreeView.CATEGORIES) {
+                true
+            } else {
+                state.selected.scope == Scope.ALL
+            }
             TreeRow(
                 label = "All",
                 amountMinor = if (state.view == TreeView.CATEGORIES) {
@@ -831,12 +837,14 @@ private fun TreeContent(
                     summary.totalMinor
                 },
                 level = 0,
-                // The root keeps the strong tint as the tree's anchor; a selected
-                // year/month takes the lighter tint. Mockup 2 shows both at once.
-                selected = true,
+                // In the period tree only the currently chosen period is dark; the
+                // category view has no period selection, so its All row stays active.
+                selected = allSelected,
                 expandable = state.view == TreeView.PERIODS && summary.years.isNotEmpty(),
                 expanded = state.expandedYears.isNotEmpty(),
-                leadingIcon = { FolderIcon() },
+                leadingIcon = {
+                    FolderIcon(tint = if (allSelected) Color.White else BrandBlue)
+                },
                 onToggleExpand = onToggleAll,
                 onClick = {
                     onOpen(
@@ -897,15 +905,20 @@ private fun TreeContent(
 
             summary.years.forEachIndexed { index, year ->
                 item(key = "year-${year.year}") {
+                    val selectedYear = state.selected.scope == Scope.YEAR &&
+                        state.selected.year == year.year
                     TreeRow(
                         label = year.year.toString(),
                         amountMinor = year.amountMinor,
                         level = 1,
-                        selected = state.selected.scope == Scope.YEAR &&
-                            state.selected.year == year.year,
+                        selected = selectedYear,
                         expandable = true,
                         expanded = year.year in state.expandedYears,
-                        leadingIcon = { CalendarIcon() },
+                        leadingIcon = {
+                            CalendarIcon(
+                                tint = if (selectedYear) Color.White else BrandBlue,
+                            )
+                        },
                         onToggleExpand = { onToggleYear(year.year) },
                         onClick = { onOpen(PeriodSelection.year(year.year)) },
                     )
@@ -916,14 +929,19 @@ private fun TreeContent(
                         items = year.months,
                         key = { month -> "month-${year.year}-${month.month}" },
                     ) { month ->
+                        val selectedMonth = state.selected.scope == Scope.MONTH &&
+                            state.selected.year == year.year &&
+                            state.selected.month == month.month
                         TreeRow(
                             label = monthShortName(month.month),
                             amountMinor = month.amountMinor,
                             level = 2,
-                            selected = state.selected.scope == Scope.MONTH &&
-                                state.selected.year == year.year &&
-                                state.selected.month == month.month,
-                            leadingIcon = { CalendarIcon() },
+                            selected = selectedMonth,
+                            leadingIcon = {
+                                CalendarIcon(
+                                    tint = if (selectedMonth) Color.White else BrandBlue,
+                                )
+                            },
                             onClick = { onOpen(PeriodSelection.month(year.year, month.month)) },
                         )
                     }
@@ -954,7 +972,7 @@ private fun CategoryPeriodSelector(
         ) {
             Text(
                 text = "Period:",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.titleMedium,
                 color = InkMuted,
             )
             Text(

@@ -23,7 +23,6 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -45,12 +44,15 @@ import androidx.compose.ui.unit.dp
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
+import com.rajpachori.expensemanager.ui.components.HeaderChip
+import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatAmountPlain
 import com.rajpachori.expensemanager.ui.format.parseAmountInput
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Spacing
+import com.rajpachori.expensemanager.ui.theme.SurfaceCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -87,8 +89,9 @@ fun FilterSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = SurfaceCard,
     ) {
+        WhiteStatusBarIcons()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -108,16 +111,16 @@ fun FilterSheet(
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text("Direction", style = MaterialTheme.typography.titleMedium, color = Ink)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    FilterChip(
+                    HeaderChip(
+                        label = "Any",
                         selected = direction == null,
                         onClick = { direction = null },
-                        label = { Text("Any") },
                     )
                     Direction.entries.forEach { option ->
-                        FilterChip(
+                        HeaderChip(
+                            label = option.accessibleLabel,
                             selected = direction == option,
                             onClick = { direction = option },
-                            label = { Text(option.accessibleLabel) },
                         )
                     }
                 }

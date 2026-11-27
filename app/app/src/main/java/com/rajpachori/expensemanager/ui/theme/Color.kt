@@ -16,7 +16,7 @@ val RowSelected = Color(0xFFDBEAFE)
 val RowSelectedAlt = Color(0xFFEAF2FF)
 val ChipBlue = Color(0xFFE8F0FE)
 
-val CanvasBg = Color(0xFFC6D1E2)
+val CanvasBg = Color(0xFFDBEAFE)
 val SurfaceCard = Color(0xFFFFFFFF)
 val SurfaceMuted = Color(0xFFE1E7F0)
 

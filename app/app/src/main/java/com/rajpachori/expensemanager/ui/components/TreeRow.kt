@@ -27,10 +27,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.ui.unit.dp
 import com.rajpachori.expensemanager.ui.format.formatWholeRupees
+import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.Radius
-import com.rajpachori.expensemanager.ui.theme.RowSelected
-import com.rajpachori.expensemanager.ui.theme.RowSelectedAlt
 import com.rajpachori.expensemanager.ui.theme.Sizes
 import com.rajpachori.expensemanager.ui.theme.Spacing
 import com.rajpachori.expensemanager.ui.theme.SurfaceCard
@@ -54,12 +53,8 @@ fun TreeRow(
     onToggleExpand: () -> Unit = {},
     onClick: () -> Unit = {},
 ) {
-    val background = when {
-        !selected -> SurfaceCard
-        // The selected month is tinted slightly lighter than the "All" root row.
-        level == 0 -> RowSelected
-        else -> RowSelectedAlt
-    }
+    val background = if (selected) BrandBlueDeep else SurfaceCard
+    val contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
     val shape = RoundedCornerShape(Radius.md)
     Row(
         modifier = modifier
@@ -77,6 +72,7 @@ fun TreeRow(
         ChevronSlot(
             expandable = expandable,
             expanded = expanded,
+            selected = selected,
             onToggle = onToggleExpand,
         )
         if (leadingIcon != null) {
@@ -92,14 +88,14 @@ fun TreeRow(
             } else {
                 MaterialTheme.typography.bodyLarge
             },
-            color = MaterialTheme.colorScheme.onSurface,
+            color = contentColor,
             maxLines = 1,
         )
         Spacer(Modifier.width(Spacing.sm))
         Text(
             text = formatWholeRupees(amountMinor),
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = contentColor,
             maxLines = 1,
         )
     }
@@ -109,6 +105,7 @@ fun TreeRow(
 private fun ChevronSlot(
     expandable: Boolean,
     expanded: Boolean,
+    selected: Boolean,
     onToggle: () -> Unit,
 ) {
     val slotModifier = if (expandable) {
@@ -123,7 +120,7 @@ private fun ChevronSlot(
         if (expandable) {
             Chevron(
                 expanded = expanded,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
