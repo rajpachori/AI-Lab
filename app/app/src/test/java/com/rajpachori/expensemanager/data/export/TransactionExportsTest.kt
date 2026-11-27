@@ -16,7 +16,7 @@ class TransactionExportsTest {
         val lines = TransactionExports.tsv(rows).trimEnd().lines()
 
         assertEquals(4, lines.size)
-        assertTrue(lines.first().startsWith("Date\tMerchant"))
+        assertTrue(lines.first().startsWith("DATE\tTIME\tMONTH\tMERCHANT\tAMOUNT\tSOURCE\tEXPENSE\tCATEGORY\tTAGS\tNOTE"))
         rows.forEachIndexed { index, row ->
             assertTrue(lines[index + 1].contains(row.merchant))
         }
@@ -47,15 +47,45 @@ class TransactionExportsTest {
     }
 
     @Test
-    fun `date uses the app zone`() {
+    fun `date time and month use indian export formats`() {
         val row = Fixtures.transactions.first()
-        val expected = row.occurredAt.atZone(AppZone).toLocalDate().toString()
-        assertEquals(expected, TransactionExports.date(row))
+        val local = row.occurredAt.atZone(AppZone)
+        assertEquals(
+            java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy")
+                .format(local),
+            TransactionExports.date(row),
+        )
+        assertEquals(
+            java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale("en", "IN"))
+                .format(local)
+                .uppercase(java.util.Locale.ROOT),
+            TransactionExports.time(row),
+        )
+        assertEquals(
+            java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", java.util.Locale("en", "IN"))
+                .format(local),
+            TransactionExports.month(row),
+        )
     }
 
     @Test
-    fun `direction label is the accessible label`() {
-        val row = Fixtures.transactions.first { it.direction == Direction.REFUND }
-        assertEquals("Refund", TransactionExports.directionLabel(row))
+    fun `expense column is yes only for expenses`() {
+        Fixtures.transactions.first { it.direction == Direction.EXPENSE }.let {
+            assertEquals("Yes", TransactionExports.expense(it))
+        }
+        Fixtures.transactions.first { it.direction != Direction.EXPENSE }.let {
+            assertEquals("No", TransactionExports.expense(it))
+        }
+    }
+
+    @Test
+    fun `source prefers the institution label and falls back to cash`() {
+        val bank = Fixtures.transactions.first { it.institution != null }
+        assertTrue(TransactionExports.source(bank).contains(bank.institution!!.name))
+        val cash = Fixtures.transactions.first().copy(
+            institution = null,
+            instrument = com.rajpachori.expensemanager.model.Instrument.CASH,
+        )
+        assertEquals("Cash", TransactionExports.source(cash))
     }
 }

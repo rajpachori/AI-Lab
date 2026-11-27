@@ -50,6 +50,14 @@ class MoneyFormatTest {
     }
 
     @Test
+    fun `whole rupee totals drop paise and the symbol`() {
+        assertEquals("1,386", formatWholeRupees(138_570))
+        assertEquals("501", formatWholeRupees(50_050))
+        assertEquals("0", formatWholeRupees(49))
+        assertEquals("-1,386", formatWholeRupees(-138_570))
+    }
+
+    @Test
     fun `parses amounts typed with commas or the rupee sign`() {
         assertEquals(129_900L, parseAmountInput("1299"))
         assertEquals(129_900L, parseAmountInput("1,299"))

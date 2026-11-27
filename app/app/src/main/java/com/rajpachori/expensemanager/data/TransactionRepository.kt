@@ -3,6 +3,7 @@ package com.rajpachori.expensemanager.data
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.ExpenseSummary
+import com.rajpachori.expensemanager.model.PaymentSource
 import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.model.Transaction
 
@@ -48,6 +49,7 @@ interface TransactionRepository {
         notes: String? = null,
         tag: String? = null,
         merchant: String? = null,
+        source: PaymentSource? = null,
     ): Transaction?
 
     /**

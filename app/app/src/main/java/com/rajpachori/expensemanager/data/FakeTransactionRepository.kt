@@ -5,6 +5,7 @@ import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.MonthTotal
+import com.rajpachori.expensemanager.model.PaymentSource
 import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.model.YearTotal
@@ -60,6 +61,7 @@ class FakeTransactionRepository(
         notes: String?,
         tag: String?,
         merchant: String?,
+        source: PaymentSource?,
     ): Transaction? {
         val current = rows[id]?.takeUnless { it.deleted } ?: return null
         val updated = current.copy(
@@ -68,6 +70,8 @@ class FakeTransactionRepository(
             notes = notes?.trim() ?: current.notes,
             tag = tag?.trim() ?: current.tag,
             merchant = merchant?.trim()?.ifEmpty { current.merchant } ?: current.merchant,
+            instrument = source?.instrument ?: current.instrument,
+            institution = if (source != null) source.institution else current.institution,
             userEdited = true,
         )
         rows[id] = updated

@@ -1,6 +1,8 @@
 package com.rajpachori.expensemanager.data.export
 
+import com.rajpachori.expensemanager.data.SourceAccount
 import com.rajpachori.expensemanager.model.AppZone
+import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.ui.format.formatAmountPlain
 import java.time.LocalDate
@@ -9,7 +11,7 @@ import java.util.Locale
 
 /**
  * Shared formatting for the clipboard copy, Excel and PDF exports, so all three show
- * the same rows, dates and amounts as the filtered list.
+ * the same rows, dates, sources and amounts as the filtered list.
  */
 object TransactionExports {
 
@@ -17,14 +19,52 @@ object TransactionExports {
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     const val PDF_MIME = "application/pdf"
 
-    private val isoDate: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
+    private val inLocale = Locale("en", "IN")
+    private val dateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy", inLocale)
+    private val timeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", inLocale)
+    private val monthFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM yyyy", inLocale)
     private val fileDateFormat: DateTimeFormatter = DateTimeFormatter.BASIC_ISO_DATE
 
-    val headers: List<String> =
-        listOf("Date", "Merchant", "Description", "Category", "Direction", "Amount (INR)", "Notes")
+    val headers: List<String> = listOf(
+        "DATE",
+        "TIME",
+        "MONTH",
+        "MERCHANT",
+        "AMOUNT",
+        "SOURCE",
+        "EXPENSE",
+        "CATEGORY",
+        "TAGS",
+        "NOTE",
+    )
 
     fun date(transaction: Transaction): String =
-        isoDate.format(transaction.occurredAt.atZone(AppZone).toLocalDate())
+        dateFormat.format(transaction.occurredAt.atZone(AppZone))
+
+    fun time(transaction: Transaction): String =
+        timeFormat.format(transaction.occurredAt.atZone(AppZone)).uppercase(Locale.ROOT)
+
+    fun month(transaction: Transaction): String =
+        monthFormat.format(transaction.occurredAt.atZone(AppZone))
+
+    fun source(transaction: Transaction): String = SourceAccount.of(transaction).label
+
+    fun expense(transaction: Transaction): String =
+        if (transaction.direction == Direction.EXPENSE) "Yes" else "No"
+
+    /** The ten export values in header order. */
+    fun values(transaction: Transaction): List<String> = listOf(
+        date(transaction),
+        time(transaction),
+        month(transaction),
+        transaction.merchant,
+        formatAmountPlain(transaction.amountMinor),
+        source(transaction),
+        expense(transaction),
+        transaction.category.name,
+        transaction.tag,
+        transaction.notes,
+    )
 
     /**
      * Tab-separated text for the clipboard. Tabs/newlines inside a value are flattened
@@ -33,16 +73,7 @@ object TransactionExports {
     fun tsv(rows: List<Transaction>): String = buildString {
         appendLine(headers.joinToString("\t"))
         rows.forEach { row ->
-            val values = listOf(
-                date(row),
-                row.merchant,
-                row.description.orEmpty(),
-                row.category.name,
-                row.direction.accessibleLabel,
-                formatAmountPlain(row.amountMinor),
-                row.notes,
-            )
-            appendLine(values.joinToString("\t") { clean(it) })
+            appendLine(values(row).joinToString("\t") { clean(it) })
         }
     }
 
@@ -65,7 +96,5 @@ object TransactionExports {
             .replace('\n', ' ')
             .trim()
 
-    fun directionLabel(transaction: Transaction): String = transaction.direction.accessibleLabel
-
-    fun locale(): Locale = Locale("en", "IN")
+    fun locale(): Locale = inLocale
 }

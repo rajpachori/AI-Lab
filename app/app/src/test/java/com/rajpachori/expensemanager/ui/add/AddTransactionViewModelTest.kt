@@ -2,6 +2,7 @@ package com.rajpachori.expensemanager.ui.add
 
 import com.rajpachori.expensemanager.data.Categories
 import com.rajpachori.expensemanager.data.FakeTransactionRepository
+import com.rajpachori.expensemanager.data.SourceAccount
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.Scope
@@ -96,7 +97,7 @@ class AddTransactionViewModelTest {
             notes = "",
             tag = "Work",
             occurredAt = chosen,
-            source = BankSource,
+            source = SourceAccount.Bank,
         )
 
         val row = repository.transactions(Scope.ALL).single()

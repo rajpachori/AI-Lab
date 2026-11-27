@@ -87,7 +87,7 @@ fun TermsScreen(onBack: () -> Unit) {
             Text(
                 text = "Expense Manager reads bank messages on this device to create " +
                     "transactions. Messages and transactions stay on this phone; nothing " +
-                    "is uploaded, and no data is shared with a third party (D10).",
+                    "is uploaded, and no data is shared with a third party.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = InkMuted,
             )

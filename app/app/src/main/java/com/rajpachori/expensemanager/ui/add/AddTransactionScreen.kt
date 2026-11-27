@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rajpachori.expensemanager.data.AppGraph
+import com.rajpachori.expensemanager.data.SourceAccount
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
@@ -99,7 +100,7 @@ fun AddTransactionScreen(
     var tag by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(categories.first()) }
     var direction by remember { mutableStateOf(Direction.EXPENSE) }
-    var source by remember { mutableStateOf(CashSource) }
+    var source by remember { mutableStateOf(SourceAccount.Cash) }
     var occurredAt by remember { mutableStateOf(Instant.now()) }
     var categoryMenuOpen by remember { mutableStateOf(false) }
     var sourceMenuOpen by remember { mutableStateOf(false) }

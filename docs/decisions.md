@@ -61,6 +61,9 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D38 | SMS scan frequency | The inbox scan runs once per app opening (first resume after READ_SMS is granted). Returning to the tree only refreshes totals; the "Importing bank SMS" overlay does not reappear. | Requested 2026-11-27: the overlay showed on every home-screen load. |
 | D39 | Tag | Transactions carry an optional free-text Tag. It is editable in the Edit sheet, shown as a card on Transaction Info, saved in the snapshot/backup and included in search. Manual entry also offers it. | Requested 2026-11-27 for personal labels such as Work or Family. |
 | D40 | Manual source and date/time | New transaction gains a Source picker (Cash, Bank account, or any account already seen in imported rows) and editable date and time pickers (defaulting to now). Cash rows use `Instrument.CASH` with no institution; account rows keep the institution and suffix. | Requested 2026-11-27. Manual rows previously always used Unknown instrument and the current time. |
+| D41 | Source in edit | Transaction Info's Edit sheet offers the same Source picker, so an imported or manual row can be moved between cash and a known account. The repository patch treats a supplied source as a complete replacement, including clearing the institution for Cash. | Requested 2026-11-27. |
+| D42 | Export columns | Copy list, Excel and PDF all use the same ten columns in this order: DATE, TIME, MONTH (Mmm YYYY), MERCHANT, AMOUNT, SOURCE, EXPENSE (Yes/No), CATEGORY, TAGS, NOTE. Amount has no currency symbol; DATE is dd-MM-yyyy. | Requested 2026-11-27 so reports can be compared directly. |
+| D43 | Home totals | The Years and Categories tabs show whole rupees with Indian grouping and no rupee symbol; paise are rounded to the nearest rupee. Detailed screens keep the full amount with the symbol. | Requested 2026-11-27: aggregate rows were showing decimals. |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -102,3 +105,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-11-26 | D31–D33: manual Add Transaction, position-aware direction plus full startup repair, and the blue "E" adaptive icon. |
 | 2026-11-26 | D34–D36: login removed, working toolbar search/filter/add, and filter-then-copy/Excel/PDF export. |
 | 2026-11-27 | D37–D40: broader Unknown-merchant fallbacks, once-per-launch SMS scan, Tag field, and manual source/date-time. |
+| 2026-11-27 | D41–D43: source in Edit, unified ten-column exports, and rounded symbol-free home totals. |

@@ -31,8 +31,10 @@ object PdfExporter {
     private const val FOOTER_Y = 26f
     private const val ROWS_PER_PAGE = 22
 
-    private val columns = floatArrayOf(36f, 100f, 250f, 370f, 450f, 505f, 585f, 806f)
-    private val headers = listOf("Date", "Merchant", "Description", "Category", "Direction", "Amount", "Notes")
+    private val columns = floatArrayOf(
+        36f, 98f, 150f, 212f, 330f, 392f, 476f, 522f, 598f, 664f, 806f,
+    )
+    private val headers = TransactionExports.headers
 
     private val dateFormat = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("en", "IN"))
     private val generatedFormat = DateTimeFormatter.ofPattern("dd MMM yyyy, h:mm a", Locale("en", "IN"))
@@ -80,7 +82,14 @@ object PdfExporter {
         // Table header
         fill(0.04f, 0.40f, 1.0f, MARGIN, TABLE_TOP, PAGE_WIDTH - MARGIN * 2, TABLE_HEADER_HEIGHT)
         headers.forEachIndexed { index, header ->
-            text(8.5f, bold = true, x = columns[index] + 3f, y = TABLE_TOP + 14f, value = header, white = true)
+            text(
+                7.5f,
+                bold = true,
+                x = columns[index] + 3f,
+                y = TABLE_TOP + 14f,
+                value = header,
+                white = true,
+            )
         }
 
         var y = TABLE_TOP - ROW_HEIGHT
@@ -89,45 +98,28 @@ object PdfExporter {
                 fill(0.965f, 0.973f, 1.0f, MARGIN, y, PAGE_WIDTH - MARGIN * 2, ROW_HEIGHT)
             }
             val baseline = y + 5f
-            text(8f, x = columns[0] + 3f, y = baseline, value = TransactionExports.date(row))
-            text(8f, x = columns[1] + 3f, y = baseline, value = fit(row.merchant, columns[1], columns[2] - 6f, 8f))
-            text(
-                8f,
-                x = columns[2] + 3f,
-                y = baseline,
-                value = fit(row.description.orEmpty(), columns[2], columns[3] - 6f, 8f),
-            )
-            text(8f, x = columns[3] + 3f, y = baseline, value = fit(row.category.name, columns[3], columns[4] - 6f, 8f))
-            text(
-                8f,
-                x = columns[4] + 3f,
-                y = baseline,
-                value = fit(TransactionExports.directionLabel(row), columns[4], columns[5] - 6f, 8f),
-            )
-            rightText(
-                8f,
-                x = columns[6] - 4f,
-                y = baseline,
-                value = "Rs " + formatAmountPlain(row.amountMinor),
-            )
-            text(
-                8f,
-                x = columns[6] + 3f,
-                y = baseline,
-                value = fit(row.notes, columns[6], columns[7] - 6f, 8f),
-            )
+            val values = TransactionExports.values(row)
+            values.forEachIndexed { column, value ->
+                val width = columns[column + 1] - columns[column] - 6f
+                val fitted = fit(value, columns[column], width, 7.5f)
+                if (column == 4) {
+                    rightText(7.5f, x = columns[column + 1] - 4f, y = baseline, value = fitted)
+                } else {
+                    text(7.5f, x = columns[column] + 3f, y = baseline, value = fitted)
+                }
+            }
             y -= ROW_HEIGHT
         }
 
         if (showTotal) {
             fill(0.86f, 0.92f, 0.99f, MARGIN, y, PAGE_WIDTH - MARGIN * 2, ROW_HEIGHT + 2f)
-            text(8.5f, bold = true, x = columns[2] + 3f, y = y + 5f, value = "Net total (expenses minus refunds)")
+            text(8f, bold = true, x = columns[3] + 3f, y = y + 5f, value = "Net total")
             rightText(
-                8.5f,
+                8f,
                 bold = true,
-                x = columns[6] - 4f,
+                x = columns[5] - 4f,
                 y = y + 5f,
-                value = "Rs " + formatAmountPlain(rows.sumOf { it.contributionMinor }),
+                value = formatAmountPlain(rows.sumOf { it.contributionMinor }),
             )
         }
 

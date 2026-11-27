@@ -1,6 +1,7 @@
 package com.rajpachori.expensemanager.ui.format
 
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 const val RUPEE = "\u20B9"
 
@@ -38,6 +39,16 @@ fun formatAmountPlain(amountMinor: Long): String {
     val paise = absolute % 100
     val body = groupIndian(rupees) + "." + paise.toString().padStart(2, '0')
     return if (negative) "-$body" else body
+}
+
+/**
+ * Whole-rupee total for the home tree: no symbol, paise rounded to the nearest rupee.
+ * 138570 -> "1,385"; 50050 -> "501"
+ */
+fun formatWholeRupees(amountMinor: Long): String {
+    val rounded = (amountMinor / 100.0).roundToLong()
+    val body = groupIndian(abs(rounded))
+    return if (rounded < 0) "-$body" else body
 }
 
 /**

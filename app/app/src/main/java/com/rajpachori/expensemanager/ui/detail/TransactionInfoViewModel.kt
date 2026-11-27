@@ -3,6 +3,7 @@ package com.rajpachori.expensemanager.ui.detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rajpachori.expensemanager.data.AppGraph
+import com.rajpachori.expensemanager.data.SourceAccount
 import com.rajpachori.expensemanager.data.TransactionRepository
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
@@ -19,6 +20,7 @@ data class TransactionInfoUiState(
     val missing: Boolean = false,
     val deleted: Boolean = false,
     val error: String? = null,
+    val sources: List<SourceAccount> = listOf(SourceAccount.Cash, SourceAccount.Bank),
 )
 
 /**
@@ -36,6 +38,14 @@ class TransactionInfoViewModel(
 
     init {
         load()
+        loadSources()
+    }
+
+    private fun loadSources() {
+        viewModelScope.launch {
+            val sources = SourceAccount.all(repository)
+            _state.update { it.copy(sources = sources) }
+        }
     }
 
     fun load() {
@@ -68,6 +78,7 @@ class TransactionInfoViewModel(
         merchant: String? = null,
         notes: String? = null,
         tag: String? = null,
+        source: SourceAccount? = null,
     ) {
         viewModelScope.launch {
             runCatching {
@@ -78,6 +89,7 @@ class TransactionInfoViewModel(
                     merchant = merchant,
                     notes = notes,
                     tag = tag,
+                    source = source?.toPaymentSource(),
                 )
             }.onSuccess { updated ->
                 if (updated != null) {

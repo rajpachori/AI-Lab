@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rajpachori.expensemanager.data.AppGraph
+import com.rajpachori.expensemanager.data.SourceAccount
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Transaction
@@ -162,15 +163,17 @@ fun TransactionInfoScreen(
         EditTransactionSheet(
             transaction = transaction,
             categoryOptions = AppGraph.categories.all(),
+            sources = state.sources,
             onAddCategory = AppGraph.categories::add,
             onDismiss = { editing = false },
-            onSave = { category, direction, merchant, notes, tag ->
+            onSave = { category, direction, merchant, notes, tag, source ->
                 viewModel.update(
                     category = category,
                     direction = direction,
                     merchant = merchant,
                     notes = notes,
                     tag = tag,
+                    source = source,
                 )
                 editing = false
             },
@@ -449,14 +452,8 @@ private fun InstitutionRow(
     transaction: Transaction,
     onToggleDirection: (Boolean) -> Unit,
 ) {
-    val institution = transaction.institution
-    val institutionLabel = institution?.let {
-        it.name + (it.accountSuffix?.let { suffix -> " $suffix" } ?: "")
-    } ?: when (transaction.instrument) {
-        com.rajpachori.expensemanager.model.Instrument.CASH -> "Cash"
-        com.rajpachori.expensemanager.model.Instrument.UNKNOWN -> "Not available"
-        else -> transaction.instrument.label
-    }
+    val source = SourceAccount.of(transaction)
+    val institutionLabel = source.label
 
     InfoCard(containerColor = ChipBlue) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -473,8 +470,8 @@ private fun InstitutionRow(
             Text(
                 text = institutionLabel,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (institution == null &&
-                    transaction.instrument == com.rajpachori.expensemanager.model.Instrument.UNKNOWN
+                color = if (source.instrument ==
+                    com.rajpachori.expensemanager.model.Instrument.UNKNOWN
                 ) {
                     InkMuted
                 } else {
@@ -511,14 +508,19 @@ private fun InstitutionRow(
 private fun EditTransactionSheet(
     transaction: Transaction,
     categoryOptions: List<Category>,
+    sources: List<SourceAccount>,
     onAddCategory: (String) -> Category?,
     onDismiss: () -> Unit,
-    onSave: (Category, Direction, String, String, String) -> Unit,
+    onSave: (Category, Direction, String, String, String, SourceAccount) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var merchant by remember(transaction.id) { mutableStateOf(transaction.merchant) }
     var notes by remember(transaction.id) { mutableStateOf(transaction.notes) }
     var tag by remember(transaction.id) { mutableStateOf(transaction.tag) }
+    var source by remember(transaction.id) {
+        mutableStateOf(SourceAccount.of(transaction))
+    }
+    var sourceMenuOpen by remember { mutableStateOf(false) }
     var category by remember(transaction.id) { mutableStateOf(transaction.category) }
     var direction by remember(transaction.id) { mutableStateOf(transaction.direction) }
     var options by remember(transaction.id) { mutableStateOf(categoryOptions) }
@@ -596,6 +598,45 @@ private fun EditTransactionSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(
+                    text = "Source",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Ink,
+                )
+                ExposedDropdownMenuBox(
+                    expanded = sourceMenuOpen,
+                    onExpandedChange = { sourceMenuOpen = it },
+                ) {
+                    OutlinedTextField(
+                        value = source.label,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Source") },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = sourceMenuOpen)
+                        },
+                        modifier = Modifier
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth(),
+                    )
+                    ExposedDropdownMenu(
+                        expanded = sourceMenuOpen,
+                        onDismissRequest = { sourceMenuOpen = false },
+                    ) {
+                        sources.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.label) },
+                                onClick = {
+                                    source = option
+                                    sourceMenuOpen = false
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(
                     text = "Direction",
                     style = MaterialTheme.typography.titleMedium,
                     color = Ink,
@@ -637,7 +678,14 @@ private fun EditTransactionSheet(
                 Spacer(Modifier.width(Spacing.sm))
                 Button(
                     onClick = {
-                        onSave(category, direction, merchant.trim(), notes.trim(), tag.trim())
+                        onSave(
+                            category,
+                            direction,
+                            merchant.trim(),
+                            notes.trim(),
+                            tag.trim(),
+                            source,
+                        )
                     },
                     enabled = merchant.isNotBlank(),
                     colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
