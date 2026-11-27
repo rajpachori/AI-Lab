@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.8.1** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.8.2** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -333,6 +333,8 @@ so a different machine builds into `app/app/build/` as usual.
   2015–2025 workbook yields ~13,539 rows with only 42 zero/invalid-amount rows skipped.
   The canvas is two shades darker and the app now bundles the Manrope font. Trends
   covers up to 12 years. VersionCode is 18.
+- **0.8.2:** home canvas darkened to the approved `#C6D1E2` (chosen from a three-swatch
+  preview) for stronger separation from white cards. VersionCode is 19.
 
 ## Acceptance tests per session
 
