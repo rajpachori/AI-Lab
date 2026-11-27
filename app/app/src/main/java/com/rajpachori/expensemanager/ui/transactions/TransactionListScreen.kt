@@ -1,5 +1,6 @@
 package com.rajpachori.expensemanager.ui.transactions
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -66,6 +69,8 @@ import com.rajpachori.expensemanager.ui.format.formatRowDate
 import com.rajpachori.expensemanager.ui.format.monthShortName
 import com.rajpachori.expensemanager.ui.format.periodLabel
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
+import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
+import com.rajpachori.expensemanager.ui.theme.BrandBlueMid
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.Ink
@@ -196,7 +201,18 @@ private fun ListTopBar(
 ) {
     var exportMenuOpen by remember { mutableStateOf(false) }
 
-    TopAppBar(
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(
+                RoundedCornerShape(
+                    bottomStart = Radius.xl,
+                    bottomEnd = Radius.xl,
+                ),
+            )
+            .background(Brush.verticalGradient(listOf(BrandBlueMid, BrandBlueDeep))),
+    ) {
+        TopAppBar(
         title = {
             Column {
                 Text(
@@ -295,12 +311,13 @@ private fun ListTopBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = BrandBlue,
+            containerColor = Color.Transparent,
             titleContentColor = Color.White,
             navigationIconContentColor = Color.White,
             actionIconContentColor = Color.White,
         ),
     )
+    }
 }
 
 /**
@@ -420,11 +437,12 @@ private fun TransactionListContent(
                 .fillMaxWidth()
                 .weight(1f),
             contentPadding = PaddingValues(
-                start = 12.dp,
-                end = 12.dp,
-                top = 8.dp,
-                bottom = Spacing.xxl,
+                start = Spacing.lg,
+                end = Spacing.lg,
+                top = Spacing.sm,
+                bottom = Spacing.xxxl,
             ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             item(key = "total") {
             Box(
@@ -447,45 +465,30 @@ private fun TransactionListContent(
         itemsIndexed(
             items = rows,
             key = { _, transaction -> transaction.id },
-        ) { index, transaction ->
-            val isFirst = index == 0
-            val isLast = index == rows.lastIndex
+        ) { _, transaction ->
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = SurfaceCard,
-                shape = RoundedCornerShape(
-                    topStart = if (isFirst) Radius.lg else 0.dp,
-                    topEnd = if (isFirst) Radius.lg else 0.dp,
-                    bottomStart = if (isLast) Radius.lg else 0.dp,
-                    bottomEnd = if (isLast) Radius.lg else 0.dp,
-                ),
+                shape = RoundedCornerShape(Radius.lg),
+                border = androidx.compose.foundation.BorderStroke(1.dp, DividerGrey),
             ) {
-                Column {
-                    TransactionRow(
-                        merchant = transaction.merchant,
-                        subtitle = transaction.description?.takeIf { it.isNotBlank() }
-                            ?: transaction.category.name,
-                        subtitleColor = if (transaction.category.id == Categories.Uncategorized.id) {
-                            WarningOrange
-                        } else {
-                            Color.Unspecified
-                        },
-                        amountMinor = transaction.amountMinor,
-                        dateLabel = formatRowDate(transaction.occurredAt),
-                        direction = transaction.direction,
-                        leading = { CategoryBadge(transaction.category) },
-                        onClick = { onOpenTransaction(transaction.id) },
-                    )
-                    if (!isLast) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 76.dp, end = Spacing.lg),
-                            thickness = 1.dp,
-                            color = DividerGrey,
-                        )
-                    }
-                }
+                TransactionRow(
+                    merchant = transaction.merchant,
+                    subtitle = transaction.description?.takeIf { it.isNotBlank() }
+                        ?: transaction.category.name,
+                    subtitleColor = if (transaction.category.id == Categories.Uncategorized.id) {
+                        WarningOrange
+                    } else {
+                        Color.Unspecified
+                    },
+                    amountMinor = transaction.amountMinor,
+                    dateLabel = formatRowDate(transaction.occurredAt),
+                    direction = transaction.direction,
+                    leading = { CategoryBadge(transaction.category) },
+                    onClick = { onOpenTransaction(transaction.id) },
+                )
             }
-            }
+        }
         }
     }
 }

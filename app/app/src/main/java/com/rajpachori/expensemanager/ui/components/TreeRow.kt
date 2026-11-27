@@ -24,13 +24,16 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.ui.unit.dp
 import com.rajpachori.expensemanager.ui.format.formatWholeRupees
+import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.Radius
 import com.rajpachori.expensemanager.ui.theme.RowSelected
 import com.rajpachori.expensemanager.ui.theme.RowSelectedAlt
 import com.rajpachori.expensemanager.ui.theme.Sizes
 import com.rajpachori.expensemanager.ui.theme.Spacing
+import com.rajpachori.expensemanager.ui.theme.SurfaceCard
 
 /**
  * One row of the All -> Year -> Month hierarchy (mockup 2, PRD TREE-01..TREE-05).
@@ -52,19 +55,23 @@ fun TreeRow(
     onClick: () -> Unit = {},
 ) {
     val background = when {
-        !selected -> Color.Transparent
-        // Mockup 2 tints the selected month slightly lighter than the "All" root row.
+        !selected -> SurfaceCard
+        // The selected month is tinted slightly lighter than the "All" root row.
         level == 0 -> RowSelected
         else -> RowSelectedAlt
     }
+    val shape = RoundedCornerShape(Radius.md)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(Sizes.treeRowHeight)
-            .clip(RoundedCornerShape(Radius.sm + 2.dp))
+            .clip(shape)
             .background(background)
+            .then(
+                if (selected) Modifier else Modifier.border(1.dp, DividerGrey, shape),
+            )
             .clickable(onClick = onClick)
-            .padding(start = Spacing.sm + (level * 18).dp, end = Spacing.md),
+            .padding(start = Spacing.sm + (level * 20).dp, end = Spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ChevronSlot(

@@ -116,4 +116,13 @@ class TreeViewModelTest {
         assertTrue(vm.beginStartupImport())
         assertFalse(vm.beginStartupImport())
     }
+
+    @Test
+    fun `trend holds one point per recorded year oldest first`() = runTest {
+        val state = viewModel().state.value
+
+        assertEquals(listOf(2025, 2026), state.trend.map { it.year })
+        assertEquals(40_082_500L, state.trend.first().amountMinor)
+        assertEquals(49_132_000L, state.trend.last().amountMinor)
+    }
 }

@@ -10,6 +10,7 @@ import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
+import com.rajpachori.expensemanager.model.YearTotal
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +19,12 @@ import kotlinx.coroutines.launch
 import java.time.YearMonth
 
 enum class TreeView { PERIODS, CATEGORIES }
+
+/** One bar in the yearly spending trend. */
+data class TrendPoint(
+    val year: Int,
+    val amountMinor: Long,
+)
 
 data class TreeUiState(
     val summary: ExpenseSummary? = null,
@@ -29,6 +36,7 @@ data class TreeUiState(
     val categoryPeriod: PeriodSelection = PeriodSelection.All,
     val categories: List<CategoryTotal> = emptyList(),
     val categoriesLoading: Boolean = false,
+    val trend: List<TrendPoint> = emptyList(),
 )
 
 /**
@@ -76,6 +84,7 @@ class TreeViewModel(
                         current.copy(
                             summary = summary,
                             loading = false,
+                            trend = buildTrend(summary.years),
                             // A refresh must not undo what the user has opened.
                             expandedYears = if (loadedOnce) {
                                 current.expandedYears
@@ -103,6 +112,12 @@ class TreeViewModel(
     fun toggleYear(year: Int) {
         _state.update { it.copy(expandedYears = withYearToggled(it.expandedYears, year)) }
     }
+
+    /** Up to the last ten years, oldest first, including years with zero spending. */
+    private fun buildTrend(years: List<YearTotal>): List<TrendPoint> =
+        years.sortedBy { it.year }
+            .takeLast(10)
+            .map { TrendPoint(year = it.year, amountMinor = it.amountMinor) }
 
     fun toggleAll() {
         val years = _state.value.summary?.years?.map { it.year } ?: return

@@ -18,17 +18,17 @@ object Spacing {
 }
 
 object Radius {
-    val sm = 8.dp
-    val md = 12.dp
-    val lg = 16.dp
-    val xl = 20.dp
+    val sm = 10.dp
+    val md = 14.dp
+    val lg = 18.dp
+    val xl = 24.dp
     val pill = 100.dp
 }
 
 object Sizes {
-    val treeRowHeight = 44.dp
-    val listRowMinHeight = 64.dp
-    val iconBadge = 40.dp
+    val treeRowHeight = 52.dp
+    val listRowMinHeight = 68.dp
+    val iconBadge = 42.dp
     val touchTarget = 48.dp
     val chevron = 16.dp
 }

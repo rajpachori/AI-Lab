@@ -2,41 +2,57 @@ package com.rajpachori.expensemanager.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Sampled from mockups/*.png rather than picked by eye.
-// See docs/decisions.md D12 (INR, India-only) for why these are fixed, not dynamic.
-val BrandBlue = Color(0xFF035DE8)
-val BrandBlueDark = Color(0xFF165494)
-val BrandBlueDeep = Color(0xFF094D93)
-val BrandBlueMid = Color(0xFF0F6AC5)
+/**
+ * A calmer, higher-contrast palette for the refreshed UI: deep indigo-blue for the
+ * brand, cool neutral surfaces and a small set of chart accents. Fixed rather than
+ * Material You so the app keeps one identity (D12).
+ */
+val BrandBlue = Color(0xFF2563EB)
+val BrandBlueDark = Color(0xFF1E40AF)
+val BrandBlueDeep = Color(0xFF172554)
+val BrandBlueMid = Color(0xFF1D4ED8)
 
-val RowSelected = Color(0xFFC4E3FD)
-val RowSelectedAlt = Color(0xFFCFE8FD)
-val ChipBlue = Color(0xFFE2EFFB)
+val RowSelected = Color(0xFFDBEAFE)
+val RowSelectedAlt = Color(0xFFEAF2FF)
+val ChipBlue = Color(0xFFE8F0FE)
 
-val CanvasBg = Color(0xFFF8FBFE)
+val CanvasBg = Color(0xFFF5F7FB)
 val SurfaceCard = Color(0xFFFFFFFF)
-val SurfaceMuted = Color(0xFFEDF3FA)
+val SurfaceMuted = Color(0xFFEEF2F8)
 
-val OutlineGrey = Color(0xFFC8CAD0)
-val Ink = Color(0xFF111B2B)
-val InkMuted = Color(0xFF5A6573)
+val OutlineGrey = Color(0xFFCBD5E1)
+val Ink = Color(0xFF0B1220)
+val InkMuted = Color(0xFF5B6B7F)
 
-val AccentGold = Color(0xFFF2A33C)
-val ErrorRed = Color(0xFFB3261E)
-val IncomeGreen = Color(0xFF1B7F4B)
+val AccentGold = Color(0xFFF59E0B)
+val ErrorRed = Color(0xFFB42318)
+val IncomeGreen = Color(0xFF059669)
 
 // Needs-review / uncategorised rows need to stand out without looking like an error.
-val WarningOrange = Color(0xFFB45309)
-val WarningOrangeBg = Color(0xFFFFF1DE)
+val WarningOrange = Color(0xFFC2410C)
+val WarningOrangeBg = Color(0xFFFFF3E6)
 
-// All Transactions (mockup 3): the ring around the total and the row separators.
-val RingTrack = Color(0xFFBFDDFB)
-val DividerGrey = Color(0xFFE7EDF4)
+// All Transactions: the ring around the total and the row separators.
+val RingTrack = Color(0xFFD9E5F7)
+val DividerGrey = Color(0xFFE8EDF5)
+
+// Chart accents. One colour per built-in category; custom categories cycle through.
+val ChartBlue = Color(0xFF2563EB)
+val ChartTeal = Color(0xFF0D9488)
+val ChartAmber = Color(0xFFF59E0B)
+val ChartViolet = Color(0xFF7C3AED)
+val ChartRose = Color(0xFFE11D48)
+val ChartGreen = Color(0xFF16A34A)
+val ChartIndigo = Color(0xFF4F46E5)
+val ChartPink = Color(0xFFDB2777)
+val ChartCyan = Color(0xFF0891B2)
+val ChartOrange = Color(0xFFEA580C)
+val ChartSlate = Color(0xFF64748B)
 
 // Dark equivalents: same hues, so the app does not look like a different product.
-val DarkSurface = Color(0xFF0E1520)
-val DarkSurfaceCard = Color(0xFF16202E)
-val DarkSurfaceMuted = Color(0xFF1E2A3A)
-val DarkPrimary = Color(0xFF7FB2FF)
-val DarkOnSurface = Color(0xFFE6EDF7)
-val DarkOnSurfaceMuted = Color(0xFFA8B4C4)
+val DarkSurface = Color(0xFF0B1220)
+val DarkSurfaceCard = Color(0xFF151F2E)
+val DarkSurfaceMuted = Color(0xFF1E293B)
+val DarkPrimary = Color(0xFF93B4FF)
+val DarkOnSurface = Color(0xFFE8EEF7)
+val DarkOnSurfaceMuted = Color(0xFFA9B6C7)

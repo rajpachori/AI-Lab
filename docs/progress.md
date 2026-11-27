@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.7.0** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.8.0** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -321,6 +321,12 @@ so a different machine builds into `app/app/build/` as usual.
   CATEGORY, TAGS, NOTE. Home totals on the Years and Categories tabs are whole rupees
   without the rupee symbol. The stray `(D10)` reference was removed from the first
   Terms paragraph. VersionCode is 16.
+- **0.8.0:** modern UI refresh (indigo palette, new type scale, rounded gradient headers,
+  card rows, roomier spacing). **Years → Trends** with a yearly bar chart above the tree;
+  Categories gains a donut chart and legend. New **Import transactions** action for
+  CSV/TSV/XLSX history: merges rows, skips duplicates, creates unknown custom
+  categories, accepts dd-MM-yyyy/Excel serial dates, and is separate from backup
+  restore and the SMS 2024 cutoff. VersionCode is 17.
 
 ## Acceptance tests per session
 
@@ -350,6 +356,8 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-25 | `READ_SMS`, disclosure and device ingestion landed in S10; physical-device sign-off still pending | — |
 | 2026-11-26 | Auto Backup restore after uninstall is best-effort and needs the same Google account; export/import is the guaranteed path. Physical uninstall test pending (D28) | — |
 | 2026-11-26 | Manual Add entry can choose date/time and a source; exports include tags but there is no per-column selection yet (D39/D42) | — |
+| 2026-11-27 | Historic import accepts CSV/TSV/XLSX, not legacy binary `.xls`; there is no preview or column-remapping screen yet (D46) | — |
+| 2026-11-27 | Trends bars cover the most recent ten years; older years remain reachable in the tree (D45) | — |
 | 2026-11-26 | Custom categories live in preferences/Auto Backup; manual/Drive transaction backups carry their names inside rows but not the catalogue itself (D29) | — |
 | 2026-11-26 | Merchant extraction covers common HDFC/ICICI templates but unusual bank wording may still fall back to Unknown merchant | — |
 | 2026-11-25 | Parse status is stored; a numeric confidence score is not (SMS-11 is a Should) | — |

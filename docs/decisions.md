@@ -64,6 +64,9 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D41 | Source in edit | Transaction Info's Edit sheet offers the same Source picker, so an imported or manual row can be moved between cash and a known account. The repository patch treats a supplied source as a complete replacement, including clearing the institution for Cash. | Requested 2026-11-27. |
 | D42 | Export columns | Copy list, Excel and PDF all use the same ten columns in this order: DATE, TIME, MONTH (Mmm YYYY), MERCHANT, AMOUNT, SOURCE, EXPENSE (Yes/No), CATEGORY, TAGS, NOTE. Amount has no currency symbol; DATE is dd-MM-yyyy. | Requested 2026-11-27 so reports can be compared directly. |
 | D43 | Home totals | The Years and Categories tabs show whole rupees with Indian grouping and no rupee symbol; paise are rounded to the nearest rupee. Detailed screens keep the full amount with the symbol. | Requested 2026-11-27: aggregate rows were showing decimals. |
+| D44 | UI refresh | Fixed indigo palette, refreshed type scale and radii, gradient rounded headers, card-style tree/list rows, pill chips and consistent 16–24dp spacing. Controls and flows are unchanged. | Requested 2026-11-27 for a modern mobile look. |
+| D45 | Trends and charts | The Years tab is renamed **Trends** and opens with a yearly bar chart (up to the last ten years) above the tree; tapping a bar opens that year. Categories opens with a donut chart and compact legend for the selected period. Both charts are drawn locally with Compose, no chart library. | Requested 2026-11-27. Yearly bars fit a decade of history; the donut mirrors the category list. |
+| D46 | Historic transaction import | A separate **Import transactions** action accepts CSV/TSV or XLSX with the ten export columns, adds rows (never replaces), skips duplicates by minute+amount+merchant+source, turns unknown category names into custom categories, understands dd-MM-yyyy/yyyy-MM-dd/Excel serial dates and 12/24-hour times, and maps EXPENSE Yes/No to expense/income (Transfers category → transfer). Independent of backup restore and of the 2024 SMS cutoff. | Requested 2026-11-27 to bring in July 2015–March 2025 history. |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -106,3 +109,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-11-26 | D34–D36: login removed, working toolbar search/filter/add, and filter-then-copy/Excel/PDF export. |
 | 2026-11-27 | D37–D40: broader Unknown-merchant fallbacks, once-per-launch SMS scan, Tag field, and manual source/date-time. |
 | 2026-11-27 | D41–D43: source in Edit, unified ten-column exports, and rounded symbol-free home totals. |
+| 2026-11-27 | D44–D46: modern UI refresh, Trends bar chart + category donut, and CSV/XLSX historic import. |
