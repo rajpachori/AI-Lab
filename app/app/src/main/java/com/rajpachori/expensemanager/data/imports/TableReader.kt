@@ -1,9 +1,7 @@
 package com.rajpachori.expensemanager.data.imports
 
 import org.w3c.dom.Element
-import org.w3c.dom.Node
 import java.io.ByteArrayInputStream
-import java.io.InputStream
 import java.util.zip.ZipInputStream
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -89,12 +87,22 @@ internal object XlsxTableReader {
     fun read(bytes: ByteArray): List<List<String>> {
         val entries = unzip(bytes)
         val sharedStrings = entries["xl/sharedStrings.xml"]?.let(::parseSharedStrings).orEmpty()
-        val sheetName = entries.keys
+        val sheetNames = entries.keys
             .filter { it.startsWith("xl/worksheets/") && it.endsWith(".xml") }
             .sorted()
-            .firstOrNull()
-            ?: return emptyList()
-        return parseSheet(entries.getValue(sheetName), sharedStrings)
+        if (sheetNames.isEmpty()) return emptyList()
+
+        // Pick the sheet that actually contains a transaction header; a workbook may
+        // keep a hidden summary sheet alongside the real ledger.
+        val parsed = sheetNames.map { name ->
+            name to parseSheet(entries.getValue(name), sharedStrings)
+        }
+        val withHeader = parsed.filter { (_, rows) ->
+            TransactionHeader.headerRowIndex(rows) >= 0
+        }
+        return (withHeader.maxByOrNull { (_, rows) -> rows.size }
+            ?: parsed.firstOrNull()
+            ?: return emptyList()).second
     }
 
     private fun unzip(bytes: ByteArray): Map<String, ByteArray> {

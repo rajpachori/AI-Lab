@@ -25,6 +25,21 @@ class TableReaderTest {
     }
 
     @Test
+    fun `header can start below title rows`() {
+        val csv = """
+            My expense tracker,,,
+            exported 27-11-2026,,,
+            DATE,PLACE/DESC,AMOUNT,ACCOUNT,EXPENSE,CATEGORY
+            18-11-2026,Cafe,250,Cash,Yes,Food
+        """.trimIndent()
+
+        val table = TableReader.read(csv.toByteArray())
+
+        assertEquals("DATE", table[2][0])
+        assertEquals("Cafe", table[3][1])
+    }
+
+    @Test
     fun `detects tab separated files`() {
         val tsv = "DATE\tMERCHANT\tAMOUNT\n18-11-2026\tCafe\t250"
 

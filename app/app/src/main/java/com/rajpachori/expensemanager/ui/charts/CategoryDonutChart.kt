@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rajpachori.expensemanager.model.CategoryTotal
 import com.rajpachori.expensemanager.ui.format.formatWholeRupees
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
@@ -50,6 +51,7 @@ fun CategoryDonutCard(
 ) {
     val positive = totals.filter { it.amountMinor > 0 }
     val total = positive.sumOf { it.amountMinor }
+    val netTotal = totals.sumOf { it.amountMinor }
     val description = positive.joinToString(", ") {
         "${it.category.name} ${formatWholeRupees(it.amountMinor)}"
     }
@@ -75,7 +77,7 @@ fun CategoryDonutCard(
                     )
                 }
                 Text(
-                    text = formatWholeRupees(total),
+                    text = formatWholeRupees(netTotal),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = Ink,
@@ -129,14 +131,18 @@ fun CategoryDonutCard(
                         }
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        val totalText = formatWholeRupees(netTotal)
                         Text(
-                            text = formatWholeRupees(total),
-                            style = MaterialTheme.typography.titleLarge,
+                            text = totalText,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = if (totalText.length > 8) 13.sp else 20.sp,
+                            ),
                             fontWeight = FontWeight.Bold,
                             color = Ink,
+                            maxLines = 1,
                         )
                         Text(
-                            text = "total",
+                            text = "net",
                             style = MaterialTheme.typography.labelSmall,
                             color = InkMuted,
                         )

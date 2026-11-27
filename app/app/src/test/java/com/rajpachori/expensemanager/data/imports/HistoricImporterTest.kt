@@ -145,4 +145,68 @@ class HistoricImporterTest {
         assertNotNull(row.parseStatus)
         assertTrue(row.parseStatus.name == "NEEDS_REVIEW")
     }
+
+    @Test
+    fun `place desc and account headers are accepted`() = runBlocking {
+        val repository = FakeTransactionRepository(emptyList())
+        val aliasHeader = "DATE,TIME,MONTH,PLACE/DESC,AMOUNT,ACCOUNT,EXPENSE,CATEGORY,TAGS,NOTE"
+        val table = TableReader.read(
+            (
+                listOf(aliasHeader) +
+                    "18-11-2026,11:00 AM,Nov 2026,Cafe,250,CASH Spends,Yes,FOOD & DRINKS,,"
+                ).joinToString("\n").toByteArray(),
+        )
+
+        val result = importer(repository).importTable(table)
+
+        assertEquals(1, result.imported)
+        val row = repository.transactions(Scope.ALL).single()
+        assertEquals("Cafe", row.merchant)
+        assertEquals(Instrument.CASH, row.instrument)
+        assertEquals("Food", row.category.name)
+    }
+
+    @Test
+    fun `identical rows in one file are kept`() = runBlocking {
+        val repository = FakeTransactionRepository(emptyList())
+        val row = "18-11-2026,,Nov 2026,Chai,20,Cash,Yes,Food,,"
+
+        val result = importer(repository).importTable(table(row, row))
+
+        assertEquals(2, result.imported)
+        assertEquals(2, repository.transactions(Scope.ALL).size)
+    }
+
+    @Test
+    fun `bank account labels keep their name and suffix`() = runBlocking {
+        val repository = FakeTransactionRepository(emptyList())
+
+        importer(repository).importTable(
+            table("18-11-2026,,Nov 2026,Shop,100,CitiBank credit 3721,Yes,Shopping,,"),
+        )
+
+        val row = repository.transactions(Scope.ALL).single()
+        assertEquals("CitiBank", row.institution?.name)
+        assertEquals("3721", row.institution?.accountSuffix)
+        assertEquals(Instrument.CREDIT_CARD, row.instrument)
+    }
+
+    @Test
+    fun `month column disambiguates mixed date orders and fixes year typos`() = runBlocking {
+        val repository = FakeTransactionRepository(emptyList())
+
+        importer(repository).importTable(
+            table(
+                "10/4/2015,,Oct 2015,US Order,100,Cash,Yes,Food,,",
+                "10/13/2015,,Oct 2015,US Order Two,100,Cash,Yes,Food,,",
+                "19/6/3016,,Jun 2016,Typo Year,100,Cash,Yes,Food,,",
+            ),
+        )
+
+        val dates = repository.transactions(Scope.ALL)
+            .associate { it.merchant to it.occurredAt.atZone(AppZone).toLocalDate() }
+        assertEquals(java.time.LocalDate.of(2015, 10, 4), dates["US Order"])
+        assertEquals(java.time.LocalDate.of(2015, 10, 13), dates["US Order Two"])
+        assertEquals(java.time.LocalDate.of(2016, 6, 19), dates["Typo Year"])
+    }
 }

@@ -113,10 +113,10 @@ class TreeViewModel(
         _state.update { it.copy(expandedYears = withYearToggled(it.expandedYears, year)) }
     }
 
-    /** Up to the last ten years, oldest first, including years with zero spending. */
+    /** Up to the last twelve years, oldest first, including years with zero spending. */
     private fun buildTrend(years: List<YearTotal>): List<TrendPoint> =
         years.sortedBy { it.year }
-            .takeLast(10)
+            .takeLast(12)
             .map { TrendPoint(year = it.year, amountMinor = it.amountMinor) }
 
     fun toggleAll() {

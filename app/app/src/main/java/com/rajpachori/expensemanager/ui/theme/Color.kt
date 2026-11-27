@@ -16,9 +16,9 @@ val RowSelected = Color(0xFFDBEAFE)
 val RowSelectedAlt = Color(0xFFEAF2FF)
 val ChipBlue = Color(0xFFE8F0FE)
 
-val CanvasBg = Color(0xFFF5F7FB)
+val CanvasBg = Color(0xFFE7ECF4)
 val SurfaceCard = Color(0xFFFFFFFF)
-val SurfaceMuted = Color(0xFFEEF2F8)
+val SurfaceMuted = Color(0xFFE1E7F0)
 
 val OutlineGrey = Color(0xFFCBD5E1)
 val Ink = Color(0xFF0B1220)
@@ -33,8 +33,8 @@ val WarningOrange = Color(0xFFC2410C)
 val WarningOrangeBg = Color(0xFFFFF3E6)
 
 // All Transactions: the ring around the total and the row separators.
-val RingTrack = Color(0xFFD9E5F7)
-val DividerGrey = Color(0xFFE8EDF5)
+val RingTrack = Color(0xFFD1DEF0)
+val DividerGrey = Color(0xFFDCE4EE)
 
 // Chart accents. One colour per built-in category; custom categories cycle through.
 val ChartBlue = Color(0xFF2563EB)

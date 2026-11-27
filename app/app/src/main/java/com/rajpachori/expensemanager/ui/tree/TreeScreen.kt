@@ -289,7 +289,9 @@ fun TreeScreen(
                     else "Imported ${result.imported} transactions",
                 )
                 if (result.skipped > 0) append(", skipped ${result.skipped} duplicates")
-                if (result.errors > 0) append(", ${result.errors} rows skipped")
+                if (result.errors > 0) {
+                    append(", ${result.errors} rows skipped (missing date or amount)")
+                }
             }
             snackbarHostState.showSnackbar(message)
         } catch (error: Exception) {

@@ -15,6 +15,7 @@ import com.rajpachori.expensemanager.model.Transaction
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
 import java.util.Locale
@@ -28,12 +29,13 @@ data class HistoricImportResult(
 )
 
 /**
- * Imports a historic table with the same ten columns as the exports:
- * DATE, TIME, MONTH, MERCHANT, AMOUNT, SOURCE, EXPENSE, CATEGORY, TAGS, NOTE.
+ * Imports a historic table with the same ten concepts as the exports, accepting the
+ * column names real spreadsheets use (PLACE/DESC for merchant, ACCOUNT for source).
  *
- * Rows are added, never replace existing data. Duplicates (same minute, amount,
- * merchant and source) are skipped, and unknown category names become custom
- * categories so ten years of history keeps its labels.
+ * Rows are added, never replace existing data. Rows whose date, amount, merchant and
+ * source already match stored data are skipped; identical rows inside one file are
+ * kept because they can be genuine repeat purchases. Unknown category names become
+ * custom categories so years of history keep their labels.
  */
 class HistoricImporter(
     private val repository: TransactionRepository,
@@ -45,68 +47,56 @@ class HistoricImporter(
     suspend fun importTable(table: List<List<String>>): HistoricImportResult {
         if (table.size < 2) return HistoricImportResult(0, 0, table.size)
 
-        val headers = table.first().map(::normalizeHeader)
-        val dateIndex = indexOf(headers, "DATE")
-        val timeIndex = indexOf(headers, "TIME")
-        val merchantIndex = indexOf(headers, "MERCHANT")
-        val amountIndex = indexOf(headers, "AMOUNT")
-        val sourceIndex = indexOf(headers, "SOURCE")
-        val expenseIndex = indexOf(headers, "EXPENSE")
-        val categoryIndex = indexOf(headers, "CATEGORY")
-        val tagsIndex = indexOf(headers, "TAGS", "TAG")
-        val noteIndex = indexOf(headers, "NOTE", "NOTES")
+        val headerIndex = TransactionHeader.headerRowIndex(table)
+        if (headerIndex < 0) return HistoricImportResult(0, 0, table.size)
+        val columns = TransactionHeader.indicesFor(table[headerIndex])
+            ?: return HistoricImportResult(0, 0, table.size)
 
-        if (dateIndex < 0 || merchantIndex < 0 || amountIndex < 0) {
-            return HistoricImportResult(0, 0, table.size - 1)
-        }
-
-        val existing = repository.snapshot()
-        val seen = existing.mapTo(mutableSetOf(), ::dedupKey)
-
+        val existingKeys = repository.snapshot().mapTo(mutableSetOf(), ::dedupKey)
         var skipped = 0
         var errors = 0
         val incoming = mutableListOf<Transaction>()
 
-        table.drop(1).forEach { row ->
+        table.drop(headerIndex + 1).forEach { row ->
             if (row.all { it.isBlank() }) return@forEach
-            val merchant = value(row, merchantIndex).trim()
-            val amount = parseAmount(value(row, amountIndex))
-            val parsedDate = parseDate(value(row, dateIndex))
+            val merchant = value(row, columns.merchant).trim()
+            val amount = parseAmount(value(row, columns.amount))
+            val monthHint = parseMonthHint(value(row, columns.month))
+            val parsedDate = parseDate(value(row, columns.date), monthHint)
             if (merchant.isBlank() || amount == null || amount <= 0 || parsedDate == null) {
                 errors++
                 return@forEach
             }
 
-            val time = parseTime(value(row, timeIndex)) ?: parsedDate.time ?: LocalTime.MIDNIGHT
+            val time = parseTime(value(row, columns.time)) ?: parsedDate.time ?: LocalTime.MIDNIGHT
             val occurredAt = parsedDate.date.atTime(time).atZone(AppZone).toInstant()
-            val source = parseSource(value(row, sourceIndex))
-            val expenseFlag = value(row, expenseIndex)
-            val rawCategory = value(row, categoryIndex).trim()
-            val categoryName = rawCategory.ifBlank { Categories.Uncategorized.name }
+            val source = parseSource(value(row, columns.source))
+            val expenseFlag = value(row, columns.expense)
 
             val provisional = Transaction(
                 id = "hist_",
                 merchant = merchant,
                 description = null,
                 amountMinor = amount,
-                direction = directionFor(expenseFlag, categoryName),
+                direction = Direction.EXPENSE,
                 instrument = source.instrument,
                 category = Categories.Uncategorized,
                 institution = source.institution,
                 occurredAt = occurredAt,
             )
-            val key = dedupKey(provisional)
-            if (!seen.add(key)) {
+            if (existingKeys.contains(dedupKey(provisional))) {
                 skipped++
                 return@forEach
             }
 
-            val category = resolveCategory(categoryName)
+            val rawCategory = value(row, columns.category).trim()
+            val category = resolveCategory(rawCategory)
             incoming += provisional.copy(
                 id = "hist_" + UUID.randomUUID().toString().replace("-", "").take(14),
+                direction = directionFor(expenseFlag, category.name),
                 category = category,
-                notes = value(row, noteIndex).trim(),
-                tag = value(row, tagsIndex).trim(),
+                notes = value(row, columns.note).trim(),
+                tag = value(row, columns.tags).trim(),
                 parseStatus = if (category.id == Categories.Uncategorized.id) {
                     ParseStatus.NEEDS_REVIEW
                 } else {
@@ -125,19 +115,22 @@ class HistoricImporter(
     }
 
     private fun resolveCategory(raw: String): Category {
-        val name = raw.trim().take(40)
-        if (name.isBlank()) return Categories.Uncategorized
-        existingCategories().firstOrNull { it.name.equals(name, ignoreCase = true) }
-            ?.let { return it }
+        val trimmed = raw.trim()
+        if (trimmed.isBlank()) return Categories.Uncategorized
+
+        val key = trimmed.uppercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+        val name = (categoryAliases[key] ?: titleCase(trimmed)).take(40)
         if (name.equals(Categories.Uncategorized.name, ignoreCase = true)) {
             return Categories.Uncategorized
         }
+        existingCategories().firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?.let { return it }
         return addCategory(name) ?: Categories.Uncategorized
     }
 
     private fun directionFor(expenseFlag: String, category: String): Direction {
         val flag = expenseFlag.trim().uppercase(Locale.ROOT)
-        val isExpense = flag.isEmpty() || flag in setOf("YES", "Y", "TRUE", "1")
+        val isExpense = flag !in setOf("NO", "N", "FALSE", "0", "INCOME")
         if (isExpense) return Direction.EXPENSE
         if (category.equals(Categories.Transfers.name, ignoreCase = true) ||
             category.contains("transfer", ignoreCase = true)
@@ -153,16 +146,22 @@ class HistoricImporter(
         if (text.isEmpty() || text.equals("bank", true) || text.equals("bank account", true)) {
             return PaymentSource(Instrument.BANK, null)
         }
-        if (text.equals("cash", true)) {
+        if (text.startsWith("cash", ignoreCase = true)) {
             return PaymentSource(Instrument.CASH, null)
+        }
+        if (text.equals("credit card", true)) {
+            return PaymentSource(Instrument.CREDIT_CARD, null)
+        }
+        if (text.equals("debit card", true)) {
+            return PaymentSource(Instrument.DEBIT_CARD, null)
         }
 
         val lower = text.lowercase(Locale.ROOT)
         val instrument = when {
-            lower.contains("credit card") -> Instrument.CREDIT_CARD
-            lower.contains("debit card") -> Instrument.DEBIT_CARD
+            lower.contains("credit") -> Instrument.CREDIT_CARD
+            lower.contains("debit") -> Instrument.DEBIT_CARD
             lower.contains("upi") -> Instrument.UPI
-            lower.contains("wallet") -> Instrument.WALLET
+            lower.contains("wallet") || lower.contains("paytm") -> Instrument.WALLET
             lower.contains("net banking") || lower.contains("netbanking") -> Instrument.NETBANKING
             else -> Instrument.BANK
         }
@@ -171,15 +170,14 @@ class HistoricImporter(
             .filter { text.contains(it.name, ignoreCase = true) }
             .maxByOrNull { it.name.length }
         if (known != null) {
-            return PaymentSource(
-                instrument,
-                known.copy(accountSuffix = suffix ?: known.accountSuffix),
-            )
+            return PaymentSource(instrument, known.copy(accountSuffix = suffix))
         }
 
         val name = text
-            .replace(Regex("(?i)credit card|debit card|bank account|bank|account|upi|wallet"), "")
+            .replace(Regex("(?i)credit card|debit card|credit|debit|card|account|upi|wallet|unknown"), " ")
+            .replace(Regex("""(?i)\b(?:x{2,}|\*{2,})\b"""), " ")
             .replace(Regex("""[\s\-]*\d{3,4}\s*$"""), "")
+            .replace(Regex("\\s+"), " ")
             .trim()
             .ifBlank { "Bank" }
         val id = "inst_import_" + name.lowercase(Locale.ROOT)
@@ -191,7 +189,7 @@ class HistoricImporter(
 
     private data class ParsedDate(val date: LocalDate, val time: LocalTime?)
 
-    private fun parseDate(raw: String): ParsedDate? {
+    private fun parseDate(raw: String, monthHint: YearMonth?): ParsedDate? {
         val text = raw.trim().removePrefix("'")
         if (text.isBlank()) return null
 
@@ -199,15 +197,76 @@ class HistoricImporter(
         if (numeric != null && numeric in 20_000.0..80_000.0) {
             val days = floor(numeric).toLong()
             val date = LocalDate.of(1899, 12, 30).plusDays(days)
+            if (date.year !in 2000..2100) return null
             val fraction = numeric - days
             val time = if (fraction > 0.00001) timeFromFraction(fraction) else null
             return ParsedDate(date, time)
         }
 
+        // Some sheets write date and time in one cell: "18-11-2026 11:33 AM".
+        combinedDateTime.find(text)?.let { match ->
+            parseDateOnly(match.groupValues[1], monthHint)?.let { date ->
+                return ParsedDate(date, parseTime(match.groupValues[2]))
+            }
+        }
+
+        return parseDateOnly(text, monthHint)?.let { ParsedDate(it, null) }
+    }
+
+    private fun parseDateOnly(text: String, monthHint: YearMonth?): LocalDate? {
+        numericDate.find(text)?.let { match ->
+            val first = match.groupValues[1].toIntOrNull() ?: return@let
+            val second = match.groupValues[2].toIntOrNull() ?: return@let
+            val rawYear = match.groupValues[3].toIntOrNull() ?: return@let
+            val year = if (rawYear < 100) 2000 + rawYear else rawYear
+
+            val dayFirst = runCatching { LocalDate.of(year, second, first) }.getOrNull()
+            val monthFirst = runCatching { LocalDate.of(year, first, second) }.getOrNull()
+            chooseDate(dayFirst, monthFirst, monthHint)?.let { return acceptYear(it) }
+        }
+
         dateFormats.forEach { formatter ->
             runCatching { LocalDate.parse(text, formatter) }
                 .getOrNull()
-                ?.let { return ParsedDate(it, null) }
+                ?.let { return acceptYear(it) }
+        }
+        return null
+    }
+
+    /**
+     * Spreadsheets mix dd/MM and MM/dd. When both readings are valid the MONTH column
+     * decides; otherwise day-first (the Indian convention) wins.
+     */
+    private fun chooseDate(
+        dayFirst: LocalDate?,
+        monthFirst: LocalDate?,
+        hint: YearMonth?,
+    ): LocalDate? {
+        if (dayFirst == null) return monthFirst
+        if (monthFirst == null) return dayFirst
+        if (dayFirst == monthFirst) return dayFirst
+        if (hint != null) {
+            val dayMatches = YearMonth.from(dayFirst) == hint
+            val monthMatches = YearMonth.from(monthFirst) == hint
+            if (dayMatches && !monthMatches) return dayFirst
+            if (monthMatches && !dayMatches) return monthFirst
+        }
+        return dayFirst
+    }
+
+    /** Corrects obvious century typos such as 3016 -> 2016 and rejects nonsense years. */
+    private fun acceptYear(date: LocalDate): LocalDate? {
+        val fixed = if (date.year in 3000..3099) date.withYear(date.year - 1000) else date
+        return fixed.takeIf { it.year in 2000..2100 }
+    }
+
+    private fun parseMonthHint(raw: String): YearMonth? {
+        val text = raw.trim()
+        if (text.isBlank()) return null
+        monthHintFormats.forEach { formatter ->
+            runCatching { YearMonth.parse(text, formatter) }
+                .getOrNull()
+                ?.let { return it }
         }
         return null
     }
@@ -257,26 +316,18 @@ class HistoricImporter(
     private fun value(row: List<String>, index: Int): String =
         if (index in row.indices) row[index] else ""
 
-    private fun indexOf(headers: List<String>, vararg names: String): Int {
-        names.forEach { name ->
-            val index = headers.indexOf(name)
-            if (index >= 0) return index
-        }
-        return -1
-    }
-
-    private fun normalizeHeader(raw: String): String =
-        raw.removePrefix("\uFEFF").trim().uppercase(Locale.ROOT)
+    private fun titleCase(value: String): String =
+        value.lowercase(Locale.ROOT)
+            .split(Regex("\\s+"))
+            .joinToString(" ") { word ->
+                if (word == "&") "&" else word.replaceFirstChar { it.titlecase(Locale.ROOT) }
+            }
+            .trim()
 
     private companion object {
         val dateFormats: List<DateTimeFormatter> = listOf(
             "yyyy-MM-dd",
-            "dd-MM-yyyy",
-            "d-M-yyyy",
-            "dd/MM/yyyy",
-            "d/M/yyyy",
-            "dd.MM.yyyy",
-            "d.M.yyyy",
+            "yyyy/MM/dd",
             "dd-MMM-yyyy",
             "dd-MMM-yy",
             "d-MMM-yy",
@@ -291,6 +342,55 @@ class HistoricImporter(
                 .toFormatter(Locale.ENGLISH)
         }
 
+        val monthHintFormats: List<DateTimeFormatter> = listOf(
+            "MMM yyyy",
+            "MMM yy",
+            "MMM-yyyy",
+            "MMM-yy",
+        ).map { pattern ->
+            DateTimeFormatterBuilder()
+                .parseCaseInsensitive()
+                .appendPattern(pattern)
+                .toFormatter(Locale.ENGLISH)
+        }
+
+        val numericDate = Regex("""^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$""")
         val timePattern = Regex("""(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?""")
+        val combinedDateTime = Regex(
+            """^(.+?)\s+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)$""",
+            RegexOption.IGNORE_CASE,
+        )
+
+        /** Common category spellings mapped onto the built-in categories. */
+        val categoryAliases = mapOf(
+            "FOOD & DRINKS" to "Food",
+            "FOOD AND DRINKS" to "Food",
+            "FOOD" to "Food",
+            "GROCERIES" to "Groceries",
+            "GROCERY" to "Groceries",
+            "HEALTH" to "Health",
+            "MEDICAL" to "Health",
+            "TRANSPORT" to "Transport",
+            "SHOPPING" to "Shopping",
+            "CLOTHS AND ACCESSORIES" to "Shopping",
+            "CLOTHS & ACCESSORIES" to "Shopping",
+            "CLOTHING" to "Shopping",
+            "ENTERTAINMENT" to "Entertainment",
+            "TRAVEL" to "Travel",
+            "BILLS" to "Bills",
+            "UTILITY" to "Bills",
+            "UTILITIES" to "Bills",
+            "BILL PAYMENT" to "Bills",
+            "TELEPHONE" to "Bills",
+            "RECHARGE" to "Bills",
+            "RENT" to "Rent",
+            "EDUCATION" to "Education",
+            "LEARNING" to "Education",
+            "TRANSFER" to "Transfers",
+            "TRANSFERS" to "Transfers",
+            "ACCOUNT TRANSFER" to "Transfers",
+            "KIDS ECPENSES" to "Kids Expenses",
+            "HOME APPLIANCES" to "Home Appliance",
+        )
     }
 }
