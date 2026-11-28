@@ -14,6 +14,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
+import java.time.YearMonth
 
 class HistoricImporterTest {
 
@@ -95,15 +96,15 @@ class HistoricImporterTest {
     }
 
     @Test
-    fun `second import skips the same row`() = runBlocking {
+    fun `second import replaces the same month without duplicating`() = runBlocking {
         val repository = FakeTransactionRepository(emptyList())
         val importer = importer(repository)
         val rows = table("18-11-2026,9:00 AM,Nov 2026,Cafe,250,Cash,Yes,Food,,")
 
         assertEquals(1, importer.importTable(rows).imported)
         val second = importer.importTable(rows)
-        assertEquals(0, second.imported)
-        assertEquals(1, second.skipped)
+        assertEquals(1, second.imported)
+        assertEquals(1, second.removed)
         assertEquals(1, repository.transactions(Scope.ALL).size)
     }
 
@@ -211,57 +212,23 @@ class HistoricImporterTest {
     }
 
     @Test
-    fun `merge skips a same-day same-amount existing row even when the time differs`() = runBlocking {
-        val existing = Transaction(
-            id = "existing",
-            merchant = "Cafe",
-            description = null,
-            amountMinor = 25_000,
-            direction = Direction.EXPENSE,
-            instrument = Instrument.CASH,
-            category = Categories.Food,
-            institution = null,
-            occurredAt = LocalDateTime.of(2024, 1, 15, 10, 30).atZone(AppZone).toInstant(),
-        )
-        val repository = FakeTransactionRepository(listOf(existing))
+    fun `imports only rows up to the chosen month`() = runBlocking {
+        val repository = FakeTransactionRepository(emptyList())
 
         val result = importer(repository).importTable(
-            table("15-01-2024,,Jan 2024,Cafe,250,Cash,Yes,Food,,"),
-        )
-
-        assertEquals(0, result.imported)
-        assertEquals(1, result.skipped)
-        assertEquals(1, repository.transactions(Scope.ALL).size)
-    }
-
-    @Test
-    fun `replace mode erases existing rows and loads the file`() = runBlocking {
-        val existing = Transaction(
-            id = "existing",
-            merchant = "Old",
-            description = null,
-            amountMinor = 10_000,
-            direction = Direction.EXPENSE,
-            instrument = Instrument.CASH,
-            category = Categories.Food,
-            institution = null,
-            occurredAt = LocalDateTime.of(2024, 1, 10, 10, 0).atZone(AppZone).toInstant(),
-        )
-        val repository = FakeTransactionRepository(listOf(existing))
-
-        val result = importer(repository).importTable(
-            table("15-01-2024,,Jan 2024,New,100,Cash,Yes,Food,,"),
-            HistoricImportMode.REPLACE,
+            table(
+                "15-01-2024,,Jan 2024,January,100,Cash,Yes,Food,,",
+                "15-03-2025,,Mar 2025,March,100,Cash,Yes,Food,,",
+            ),
+            YearMonth.of(2024, 1),
         )
 
         assertEquals(1, result.imported)
-        val rows = repository.transactions(Scope.ALL)
-        assertEquals(1, rows.size)
-        assertEquals("New", rows.single().merchant)
+        assertEquals(listOf("January"), repository.transactions(Scope.ALL).map { it.merchant })
     }
 
     @Test
-    fun `replace mode keeps months outside the overlap`() = runBlocking {
+    fun `replaces through the chosen month and keeps later existing rows`() = runBlocking {
         val old = Transaction(
             id = "old",
             merchant = "Old January",
@@ -281,51 +248,30 @@ class HistoricImporterTest {
         val repository = FakeTransactionRepository(listOf(old, future))
 
         val result = importer(repository).importTable(
-            table("15-01-2024,,Jan 2024,New January,100,Cash,Yes,Food,,"),
-            HistoricImportMode.REPLACE,
+            table(
+                "15-01-2024,,Jan 2024,New January,100,Cash,Yes,Food,,",
+                "15-03-2025,,Mar 2025,File March,100,Cash,Yes,Food,,",
+            ),
+            YearMonth.of(2025, 3),
         )
 
-        assertEquals(1, result.imported)
+        assertEquals(2, result.imported)
+        assertEquals(1, result.removed)
         val merchants = repository.transactions(Scope.ALL).map { it.merchant }
-        assertEquals(listOf("Future April", "New January"), merchants)
+        assertEquals(setOf("Future April", "New January", "File March"), merchants.toSet())
+        assertEquals(3, merchants.size)
     }
 
     @Test
-    fun `overlap reports intersecting ranges and ignores separate ranges`() = runBlocking {
-        val existing = Transaction(
-            id = "existing",
-            merchant = "Old",
-            description = null,
-            amountMinor = 10_000,
-            direction = Direction.EXPENSE,
-            instrument = Instrument.CASH,
-            category = Categories.Food,
-            institution = null,
-            occurredAt = LocalDateTime.of(2024, 1, 10, 10, 0).atZone(AppZone).toInstant(),
-        )
-        val existingLatest = existing.copy(
-            id = "existing_latest",
-            merchant = "Newer",
-            occurredAt = LocalDateTime.of(2025, 3, 31, 10, 0).atZone(AppZone).toInstant(),
-        )
-        val repository = FakeTransactionRepository(listOf(existing, existingLatest))
-        val importer = importer(repository)
-
-        val overlap = importer.findOverlap(
+    fun `file range covers the earliest and latest month`() = runBlocking {
+        val range = importer(FakeTransactionRepository(emptyList())).fileRange(
             table(
-                "15-01-2024,,Jan 2024,New Start,100,Cash,Yes,Food,,",
-                "15-03-2025,,Mar 2025,New End,100,Cash,Yes,Food,,",
+                "15-07-2015,,Jul 2015,Start,100,Cash,Yes,Food,,",
+                "15-03-2025,,Mar 2025,End,100,Cash,Yes,Food,,",
             ),
         )
-        assertEquals(java.time.LocalDate.of(2024, 1, 10), overlap?.existingFrom)
-        assertEquals(java.time.LocalDate.of(2025, 3, 31), overlap?.existingTo)
-        assertEquals(java.time.LocalDate.of(2025, 3, 15), overlap?.fileTo)
-        assertEquals(java.time.LocalDate.of(2024, 1, 1), overlap?.overlapFrom)
-        assertEquals(java.time.LocalDate.of(2025, 3, 31), overlap?.overlapTo)
 
-        val separate = importer.findOverlap(
-            table("15-03-2020,,Mar 2020,Old File,100,Cash,Yes,Food,,"),
-        )
-        assertEquals(null, separate)
+        assertEquals(YearMonth.of(2015, 7), range?.firstMonth)
+        assertEquals(YearMonth.of(2025, 3), range?.lastMonth)
     }
 }

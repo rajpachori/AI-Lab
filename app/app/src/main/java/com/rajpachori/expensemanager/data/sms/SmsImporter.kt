@@ -1,8 +1,10 @@
 package com.rajpachori.expensemanager.data.sms
 
 import com.rajpachori.expensemanager.data.TransactionRepository
+import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Transaction
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * Turns a batch of messages into transactions, skipping anything unsupported and
@@ -14,6 +16,7 @@ class SmsImporter(
     private val repository: TransactionRepository,
     private val parser: (SmsMessage) -> Transaction? = SmsParser::parse,
     private val minimumOccurredAt: Instant? = SmsImportPolicy.StartInstant,
+    private val smsImportFrom: () -> LocalDate? = { null },
 ) {
 
     suspend fun import(messages: List<SmsMessage>): SmsImportResult {
@@ -29,6 +32,13 @@ class SmsImporter(
                 return@forEach
             }
             if (minimumOccurredAt != null && transaction.occurredAt.isBefore(minimumOccurredAt)) {
+                rejected++
+                return@forEach
+            }
+            val cutoff = smsImportFrom()
+            if (cutoff != null &&
+                transaction.occurredAt.atZone(AppZone).toLocalDate().isBefore(cutoff)
+            ) {
                 rejected++
                 return@forEach
             }

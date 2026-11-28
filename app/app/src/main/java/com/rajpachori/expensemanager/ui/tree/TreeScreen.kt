@@ -26,6 +26,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -63,9 +64,8 @@ import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.data.backup.CreateBackupDocument
 import com.rajpachori.expensemanager.data.backup.DriveBackupState
 import com.rajpachori.expensemanager.data.backup.OpenBackupDocument
+import com.rajpachori.expensemanager.data.imports.HistoricFileRange
 import com.rajpachori.expensemanager.data.imports.HistoricImporter
-import com.rajpachori.expensemanager.data.imports.HistoricImportMode
-import com.rajpachori.expensemanager.data.imports.HistoricOverlap
 import com.rajpachori.expensemanager.data.imports.TableReader
 import com.rajpachori.expensemanager.data.storage.TransactionCodec
 import com.rajpachori.expensemanager.model.ExpenseSummary
@@ -108,7 +108,8 @@ import com.rajpachori.expensemanager.ui.theme.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
+import java.time.Month
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -141,7 +142,7 @@ fun TreeScreen(
     var smsScanning by remember { mutableStateOf(false) }
     var scanAnnounced by remember { mutableStateOf(false) }
     var pendingImportTable by remember { mutableStateOf<List<List<String>>?>(null) }
-    var pendingImportOverlap by remember { mutableStateOf<HistoricOverlap?>(null) }
+    var pendingImportRange by remember { mutableStateOf<HistoricFileRange?>(null) }
     var transactionImporting by remember { mutableStateOf(false) }
     val backupState by AppGraph.driveBackup.state.collectAsStateWithLifecycle()
 
@@ -280,10 +281,10 @@ fun TreeScreen(
                     addCategory = { AppGraph.categories.add(it) },
                     prepareForRealData = { AppGraph.clearDemoIfNeeded() },
                 )
-                table to importer.findOverlap(table)
+                table to importer.fileRange(table)
             }
             pendingImportTable = result.first
-            pendingImportOverlap = result.second
+            pendingImportRange = result.second
         } catch (error: Exception) {
             snackbarHostState.showSnackbar(
                 "Could not read that file. Use a CSV or Excel export with the standard columns.",
@@ -301,7 +302,7 @@ fun TreeScreen(
         }
     }
 
-    suspend fun importTransactions(table: List<List<String>>, mode: HistoricImportMode) {
+    suspend fun importTransactions(table: List<List<String>>, until: YearMonth) {
         transactionImporting = true
         try {
             val result = withContext(Dispatchers.IO) {
@@ -310,21 +311,24 @@ fun TreeScreen(
                     existingCategories = { AppGraph.categories.all() },
                     addCategory = { AppGraph.categories.add(it) },
                     prepareForRealData = { AppGraph.clearDemoIfNeeded() },
-                ).importTable(table, mode)
+                ).importTable(table, until)
+            }
+            if (result.imported > 0) {
+                AppGraph.importCutoff.advanceTo(until.plusMonths(1).atDay(1))
             }
             viewModel.refresh(showLoading = false)
             if (viewModel.state.value.view == TreeView.CATEGORIES) {
                 viewModel.loadCategoryTotals(showLoading = false)
             }
-            val verb = if (mode == HistoricImportMode.REPLACE) "Replaced with" else "Imported"
             val message = buildString {
                 append(
-                    if (result.imported == 1) "$verb 1 transaction"
-                    else "$verb ${result.imported} transactions",
+                    if (result.imported == 1) "Imported 1 transaction"
+                    else "Imported ${result.imported} transactions",
                 )
-                if (result.skipped > 0) append(", skipped ${result.skipped} duplicates")
-                if (result.errors > 0) {
-                    append(", ${result.errors} rows skipped (missing date or amount)")
+                if (result.removed > 0) append(", replaced ${result.removed} existing rows")
+                if (result.errors > 0) append(", ${result.errors} rows skipped")
+                if (result.imported > 0) {
+                    append(". SMS import resumes from ${monthYearLabel(until.plusMonths(1))}")
                 }
             }
             snackbarHostState.showSnackbar(message)
@@ -470,99 +474,109 @@ fun TreeScreen(
     }
 
     val pendingTable = pendingImportTable
-    if (pendingTable != null) {
-        val overlap = pendingImportOverlap
+    val pendingRange = pendingImportRange
+    if (pendingTable != null && pendingRange != null) {
+        var selectedYear by remember(pendingRange) {
+            mutableStateOf(pendingRange.lastMonth.year)
+        }
+        var selectedMonth by remember(pendingRange) {
+            mutableStateOf(pendingRange.lastMonth.monthValue)
+        }
+        val firstYear = pendingRange.firstMonth.year
+        val lastYear = pendingRange.lastMonth.year
+        val yearOptions = (lastYear downTo firstYear).toList()
+        val minMonth = if (selectedYear == firstYear) pendingRange.firstMonth.monthValue else 1
+        val maxMonth = if (selectedYear == lastYear) pendingRange.lastMonth.monthValue else 12
+        val selected = YearMonth.of(selectedYear, selectedMonth)
 
         fun clearPending() {
             pendingImportTable = null
-            pendingImportOverlap = null
+            pendingImportRange = null
         }
 
-        fun startImport(mode: HistoricImportMode) {
+        fun startImport(until: YearMonth) {
             clearPending()
-            coroutineScope.launch { importTransactions(pendingTable, mode) }
+            coroutineScope.launch { importTransactions(pendingTable, until) }
         }
 
         AlertDialog(
             onDismissRequest = { clearPending() },
             title = {
                 Text(
-                    text = if (overlap != null) {
-                        "Overlapping transactions"
-                    } else {
-                        "Import transactions?"
-                    },
+                    text = "Import transactions",
                     style = MaterialTheme.typography.titleLarge,
                     color = Ink,
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    if (overlap != null) {
-                        Text(
-                            text = "This file covers " +
-                                "${importRangeLabel(overlap.fileFrom, overlap.fileTo)}, " +
-                                "which overlaps transactions already on this phone " +
-                                "(${importRangeLabel(overlap.existingFrom, overlap.existingTo)}).",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = InkMuted,
-                        )
-                        Text(
-                            text = "Only ${importRangeLabel(overlap.overlapFrom, overlap.overlapTo)} " +
-                                "will be replaced. Other months stay unchanged. " +
-                                "Choose what to do:",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Ink,
-                        )
-                    } else {
-                        Text(
-                            text = "Rows from the selected file will be added to this phone. " +
-                                "Existing transactions are kept and duplicates are skipped. " +
-                                "This is separate from restoring a backup.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = InkMuted,
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    Text(
+                        text = "This file covers ${monthRangeLabel(pendingRange)}. " +
+                            "Choose the month up to which data should be imported. " +
+                            "Data in that range will be replaced by the file; " +
+                            "later months stay unchanged.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = InkMuted,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Month",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = InkMuted,
+                            )
+                            ImportPeriodDropdown(
+                                text = monthName(selectedMonth),
+                                options = (minMonth..maxMonth).toList(),
+                                optionText = ::monthName,
+                                onSelect = { selectedMonth = it },
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Year",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = InkMuted,
+                            )
+                            ImportPeriodDropdown(
+                                text = selectedYear.toString(),
+                                options = yearOptions,
+                                optionText = Int::toString,
+                                onSelect = { year ->
+                                    selectedYear = year
+                                    val newMin = if (year == firstYear) {
+                                        pendingRange.firstMonth.monthValue
+                                    } else {
+                                        1
+                                    }
+                                    val newMax = if (year == lastYear) {
+                                        pendingRange.lastMonth.monthValue
+                                    } else {
+                                        12
+                                    }
+                                    if (selectedMonth !in newMin..newMax) {
+                                        selectedMonth = newMax
+                                    }
+                                },
+                            )
+                        }
                     }
+                    Text(
+                        text = "Import up to ${monthName(selectedMonth)} $selectedYear",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Ink,
+                    )
                 }
             },
             confirmButton = {
-                if (overlap != null) {
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        TextButton(onClick = { startImport(HistoricImportMode.REPLACE) }) {
-                            Text(
-                                text = "Replace overlapping months",
-                                color = ErrorRed,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                        TextButton(onClick = { startImport(HistoricImportMode.MERGE) }) {
-                            Text(
-                                text = "Combine data",
-                                color = BrandBlue,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                        TextButton(onClick = { clearPending() }) {
-                            Text("Keep current data", color = InkMuted)
-                        }
-                    }
-                } else {
-                    TextButton(onClick = { startImport(HistoricImportMode.MERGE) }) {
-                        Text("Import", color = BrandBlue, fontWeight = FontWeight.SemiBold)
-                    }
+                TextButton(onClick = { startImport(selected) }) {
+                    Text("Import", color = BrandBlue, fontWeight = FontWeight.SemiBold)
                 }
             },
-            dismissButton = if (overlap == null) {
-                {
-                    TextButton(onClick = { clearPending() }) {
-                        Text("Cancel", color = InkMuted)
-                    }
+            dismissButton = {
+                TextButton(onClick = { clearPending() }) {
+                    Text("Cancel", color = InkMuted)
                 }
-            } else {
-                null
             },
             containerColor = Color.White,
         )
@@ -1219,16 +1233,52 @@ private fun TreeTopBar(
 private val importMonthFormat: DateTimeFormatter =
     DateTimeFormatter.ofPattern("MMM yyyy", Locale("en", "IN"))
 
-private fun importRangeLabel(from: LocalDate, to: LocalDate): String =
-    "${importMonthFormat.format(from)} – ${importMonthFormat.format(to)}"
+private val monthNameFormat: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("LLLL", Locale("en", "IN"))
+
+private fun monthName(month: Int): String = monthNameFormat.format(Month.of(month))
+
+private fun monthYearLabel(month: YearMonth): String = importMonthFormat.format(month)
+
+private fun monthRangeLabel(range: HistoricFileRange): String =
+    "${importMonthFormat.format(range.firstMonth)} – " +
+        importMonthFormat.format(range.lastMonth)
+
+@Composable
+private fun ImportPeriodDropdown(
+    text: String,
+    options: List<Int>,
+    optionText: (Int) -> String,
+    onSelect: (Int) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(
+            onClick = { open = true },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = text, color = BrandBlue, maxLines = 1)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(optionText(option)) },
+                    onClick = {
+                        open = false
+                        onSelect(option)
+                    },
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun LoadError(
     message: String,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-) {
-    Column(
+) {    Column(
         modifier = modifier.padding(Spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,

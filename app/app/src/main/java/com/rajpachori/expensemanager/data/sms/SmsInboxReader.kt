@@ -17,7 +17,10 @@ import java.time.Instant
  */
 object SmsInboxReader {
 
-    fun readInbox(context: Context): List<SmsMessage> {
+    fun readInbox(
+        context: Context,
+        from: Instant = SmsImportPolicy.StartInstant,
+    ): List<SmsMessage> {
         val projection = arrayOf(
             Telephony.Sms._ID,
             Telephony.Sms.ADDRESS,
@@ -30,7 +33,7 @@ object SmsInboxReader {
             Uri.parse("content://sms/inbox"),
             projection,
             "${Telephony.Sms.DATE} >= ?",
-            arrayOf(SmsImportPolicy.StartInstant.toEpochMilli().toString()),
+            arrayOf(from.toEpochMilli().toString()),
             "${Telephony.Sms.DATE} DESC",
         )?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(Telephony.Sms._ID)

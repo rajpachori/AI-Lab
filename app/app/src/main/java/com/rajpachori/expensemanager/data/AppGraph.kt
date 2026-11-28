@@ -2,6 +2,7 @@ package com.rajpachori.expensemanager.data
 
 import android.content.Context
 import com.rajpachori.expensemanager.data.backup.DriveBackupManager
+import com.rajpachori.expensemanager.data.imports.ImportCutoffStore
 import com.rajpachori.expensemanager.data.sms.DemoDataStore
 import com.rajpachori.expensemanager.data.sms.SmsImportCoordinator
 import com.rajpachori.expensemanager.data.sms.SmsImporter
@@ -37,6 +38,9 @@ object AppGraph {
     lateinit var categories: CategoryStore
         private set
 
+    lateinit var importCutoff: ImportCutoffStore
+        private set
+
     val transactions: TransactionRepository
         get() = repository
 
@@ -56,6 +60,7 @@ object AppGraph {
         if (initial != loaded) storage.save(initial)
 
         categories = CategoryStore(preferences)
+        importCutoff = ImportCutoffStore(preferences)
         driveBackup = DriveBackupManager(context) { repository.snapshot() }
         repository = FakeTransactionRepository(
             initial = initial,
@@ -67,8 +72,12 @@ object AppGraph {
         driveBackup.start()
         smsImport = SmsImportCoordinator(
             repository = repository,
-            importer = SmsImporter(repository),
+            importer = SmsImporter(
+                repository = repository,
+                smsImportFrom = { importCutoff.smsImportFrom },
+            ),
             demoData = demoData,
+            smsImportFrom = { importCutoff.smsImportFrom },
         )
         isReady = true
     }

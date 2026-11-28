@@ -3,11 +3,13 @@ package com.rajpachori.expensemanager.data.sms
 import android.content.Context
 import android.content.SharedPreferences
 import com.rajpachori.expensemanager.data.TransactionRepository
+import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Transaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 /**
  * Remembers that demo data has been replaced. Shared between the repository factory
@@ -44,6 +46,7 @@ class SmsImportCoordinator(
     private val importer: SmsImporter,
     private val demoData: DemoDataState,
     private val parser: (SmsMessage) -> Transaction? = SmsParser::parse,
+    private val smsImportFrom: () -> LocalDate? = { null },
 ) {
 
     private val importMutex = Mutex()
@@ -51,7 +54,13 @@ class SmsImportCoordinator(
     suspend fun importFromInbox(context: Context): SmsImportResult = withContext(Dispatchers.IO) {
         // Reading the provider and parsing are both too heavy for the main thread.
         importMutex.withLock {
-            importMessagesLocked(SmsInboxReader.readInbox(context))
+            val cutoff = smsImportFrom()?.atStartOfDay(AppZone)?.toInstant()
+            val from = if (cutoff != null && cutoff.isAfter(SmsImportPolicy.StartInstant)) {
+                cutoff
+            } else {
+                SmsImportPolicy.StartInstant
+            }
+            importMessagesLocked(SmsInboxReader.readInbox(context, from))
         }
     }
 

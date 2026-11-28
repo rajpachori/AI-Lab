@@ -2,7 +2,6 @@ package com.rajpachori.expensemanager.data.imports
 
 import com.rajpachori.expensemanager.data.Categories
 import com.rajpachori.expensemanager.data.Institutions
-import com.rajpachori.expensemanager.data.SourceAccount
 import com.rajpachori.expensemanager.data.TransactionRepository
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Category
@@ -24,30 +23,23 @@ import kotlin.math.floor
 
 data class HistoricImportResult(
     val imported: Int,
-    val skipped: Int,
+    val removed: Int,
     val errors: Int,
 )
 
-enum class HistoricImportMode { MERGE, REPLACE }
-
-/** The date ranges that make an import overlap; used by the three-way warning. */
-data class HistoricOverlap(
-    val fileFrom: LocalDate,
-    val fileTo: LocalDate,
-    val existingFrom: LocalDate,
-    val existingTo: LocalDate,
-    val overlapFrom: LocalDate,
-    val overlapTo: LocalDate,
+/** First and last calendar month present in a file. */
+data class HistoricFileRange(
+    val firstMonth: YearMonth,
+    val lastMonth: YearMonth,
 )
 
 /**
  * Imports a historic table with the same ten concepts as the exports, accepting the
  * column names real spreadsheets use (PLACE/DESC for merchant, ACCOUNT for source).
  *
- * Rows are added, never replace existing data. Rows whose date, amount, merchant and
- * source already match stored data are skipped; identical rows inside one file are
- * kept because they can be genuine repeat purchases. Unknown category names become
- * custom categories so years of history keep their labels.
+ * The user chooses the month up to which the file should be imported. Rows after that
+ * month are ignored, existing transactions in the file's range through that month are
+ * replaced by the file, and every month outside the range is kept unchanged.
  */
 class HistoricImporter(
     private val repository: TransactionRepository,
@@ -56,9 +48,15 @@ class HistoricImporter(
     private val prepareForRealData: suspend () -> Unit = {},
 ) {
 
+    /** Imports the whole file (its latest month is the cutoff). */
+    suspend fun importTable(table: List<List<String>>): HistoricImportResult {
+        val range = fileRange(table)
+        return importTable(table, range?.lastMonth ?: YearMonth.of(2100, 12))
+    }
+
     suspend fun importTable(
         table: List<List<String>>,
-        mode: HistoricImportMode = HistoricImportMode.MERGE,
+        until: YearMonth,
     ): HistoricImportResult {
         if (table.size < 2) return HistoricImportResult(0, 0, table.size)
 
@@ -67,14 +65,7 @@ class HistoricImporter(
         val columns = TransactionHeader.indicesFor(table[headerIndex])
             ?: return HistoricImportResult(0, 0, table.size)
 
-        val existingRows = if (mode == HistoricImportMode.MERGE) {
-            repository.snapshot().filterNot { it.deleted }
-        } else {
-            emptyList()
-        }
-        val existingExact = existingRows.mapTo(mutableSetOf(), ::dedupKey)
-        val existingLoose = existingRows.mapTo(mutableSetOf(), ::looseKey)
-        var skipped = 0
+        val cutoffDate = until.atEndOfMonth()
         var errors = 0
         val incoming = mutableListOf<Transaction>()
 
@@ -88,36 +79,24 @@ class HistoricImporter(
                 errors++
                 return@forEach
             }
+            if (parsedDate.date.isAfter(cutoffDate)) return@forEach
 
             val time = parseTime(value(row, columns.time)) ?: parsedDate.time ?: LocalTime.MIDNIGHT
             val occurredAt = parsedDate.date.atTime(time).atZone(AppZone).toInstant()
             val source = parseSource(value(row, columns.source))
             val expenseFlag = value(row, columns.expense)
+            val category = resolveCategory(value(row, columns.category))
 
-            val provisional = Transaction(
-                id = "hist_",
+            incoming += Transaction(
+                id = "hist_" + UUID.randomUUID().toString().replace("-", "").take(14),
                 merchant = merchant,
                 description = null,
                 amountMinor = amount,
-                direction = Direction.EXPENSE,
+                direction = directionFor(expenseFlag, category.name),
                 instrument = source.instrument,
-                category = Categories.Uncategorized,
+                category = category,
                 institution = source.institution,
                 occurredAt = occurredAt,
-            )
-            if (existingExact.contains(dedupKey(provisional)) ||
-                existingLoose.contains(looseKey(provisional))
-            ) {
-                skipped++
-                return@forEach
-            }
-
-            val rawCategory = value(row, columns.category).trim()
-            val category = resolveCategory(rawCategory)
-            incoming += provisional.copy(
-                id = "hist_" + UUID.randomUUID().toString().replace("-", "").take(14),
-                direction = directionFor(expenseFlag, category.name),
-                category = category,
                 notes = value(row, columns.note).trim(),
                 tag = value(row, columns.tags).trim(),
                 parseStatus = if (category.id == Categories.Uncategorized.id) {
@@ -128,99 +107,53 @@ class HistoricImporter(
             )
         }
 
-        if (incoming.isEmpty()) {
-            return HistoricImportResult(0, skipped, errors)
-        }
+        if (incoming.isEmpty()) return HistoricImportResult(0, 0, errors)
+
+        val firstMonth = incoming.minOf { YearMonth.from(it.occurredAt.atZone(AppZone)) }
+        val windowStart = firstMonth.atDay(1)
+        val existing = repository.snapshot()
+        val kept = existing.filterNot { inRange(it, windowStart, cutoffDate) }
+        val removed = existing.count { !it.deleted && inRange(it, windowStart, cutoffDate) }
 
         prepareForRealData()
-        if (mode == HistoricImportMode.REPLACE) {
-            val existing = repository.snapshot()
-            val window = overlapWindow(existing.filterNot { it.deleted }, incoming)
-            val kept = if (window == null) {
-                existing
-            } else {
-                existing.filterNot { inWindow(it, window) }
-            }
-            repository.restoreAll(kept + incoming)
-            return HistoricImportResult(incoming.size, skipped, errors)
-        }
-        val inserted = repository.addAll(incoming)
-        return HistoricImportResult(inserted, skipped + (incoming.size - inserted), errors)
+        repository.restoreAll(kept + incoming)
+        return HistoricImportResult(incoming.size, removed, errors)
     }
 
-    /**
-     * The calendar-month window shared by existing rows and the file. Replace mode
-     * removes only rows inside this window; everything outside it stays untouched.
-     */
-    private data class MonthWindow(val start: LocalDate, val end: LocalDate)
-
-    private fun overlapWindow(
-        existing: List<Transaction>,
-        incoming: List<Transaction>,
-    ): MonthWindow? {
-        if (existing.isEmpty() || incoming.isEmpty()) return null
-        val existingFrom = existing.minOf { it.occurredAt.atZone(AppZone).toLocalDate() }
-        val existingTo = existing.maxOf { it.occurredAt.atZone(AppZone).toLocalDate() }
-        val fileFrom = incoming.minOf { it.occurredAt.atZone(AppZone).toLocalDate() }
-        val fileTo = incoming.maxOf { it.occurredAt.atZone(AppZone).toLocalDate() }
-
-        val start = maxOf(existingFrom, fileFrom).withDayOfMonth(1)
-        val endMonth = minOf(existingTo, fileTo)
-        val end = endMonth.withDayOfMonth(endMonth.lengthOfMonth())
-        return if (start.isAfter(end)) null else MonthWindow(start, end)
-    }
-
-    private fun inWindow(transaction: Transaction, window: MonthWindow): Boolean {
-        val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
-        return !date.isBefore(window.start) && !date.isAfter(window.end)
-    }
-
-    /**
-     * True when the file's date range intersects the live data already on the phone.
-     * The caller uses this to offer Replace / Combine / Cancel before touching anything.
-     */
-    suspend fun findOverlap(table: List<List<String>>): HistoricOverlap? {
+    /** Calendar-month span of all valid dated rows, for the month/year prompt. */
+    fun fileRange(table: List<List<String>>): HistoricFileRange? {
         if (table.size < 2) return null
         val headerIndex = TransactionHeader.headerRowIndex(table)
         if (headerIndex < 0) return null
         val columns = TransactionHeader.indicesFor(table[headerIndex]) ?: return null
 
-        var fileFrom: LocalDate? = null
-        var fileTo: LocalDate? = null
+        var from: LocalDate? = null
+        var to: LocalDate? = null
         table.drop(headerIndex + 1).forEach { row ->
             val date = parseDate(
                 value(row, columns.date),
                 parseMonthHint(value(row, columns.month)),
             )?.date ?: return@forEach
-            val currentFrom = fileFrom
-            val currentTo = fileTo
-            if (currentFrom == null || date.isBefore(currentFrom)) fileFrom = date
-            if (currentTo == null || date.isAfter(currentTo)) fileTo = date
+            val currentFrom = from
+            val currentTo = to
+            if (currentFrom == null || date.isBefore(currentFrom)) from = date
+            if (currentTo == null || date.isAfter(currentTo)) to = date
         }
-        val from = fileFrom ?: return null
-        val to = fileTo ?: return null
+        val first = from ?: return null
+        val last = to ?: return null
+        return HistoricFileRange(
+            firstMonth = YearMonth.from(first),
+            lastMonth = YearMonth.from(last),
+        )
+    }
 
-        val live = repository.snapshot().filterNot { it.deleted }
-        if (live.isEmpty()) return null
-        val dates = live.map { it.occurredAt.atZone(AppZone).toLocalDate() }
-        val existingFrom = dates.minOrNull() ?: return null
-        val existingTo = dates.maxOrNull() ?: return null
-
-        val overlaps = !from.isAfter(existingTo) && !existingFrom.isAfter(to)
-        return if (overlaps) {
-            val overlapStart = maxOf(from, existingFrom).withDayOfMonth(1)
-            val overlapEndMonth = minOf(to, existingTo)
-            HistoricOverlap(
-                fileFrom = from,
-                fileTo = to,
-                existingFrom = existingFrom,
-                existingTo = existingTo,
-                overlapFrom = overlapStart,
-                overlapTo = overlapEndMonth.withDayOfMonth(overlapEndMonth.lengthOfMonth()),
-            )
-        } else {
-            null
-        }
+    private fun inRange(
+        transaction: Transaction,
+        start: LocalDate,
+        end: LocalDate,
+    ): Boolean {
+        val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
+        return !date.isBefore(start) && !date.isAfter(end)
     }
 
     private fun resolveCategory(raw: String): Category {
@@ -413,24 +346,6 @@ class HistoricImporter(
             .movePointRight(2)
             .setScale(0, RoundingMode.HALF_UP)
             .toLong()
-    }
-
-    private fun dedupKey(transaction: Transaction): String {
-        val minute = transaction.occurredAt.toEpochMilli() / 60_000
-        val merchant = transaction.merchant.lowercase(Locale.ROOT).trim()
-        val source = SourceAccount.of(transaction).label.lowercase(Locale.ROOT)
-        return "$minute|${transaction.amountMinor}|$merchant|$source"
-    }
-
-    /**
-     * Looser identity used only when merging into existing data: the same day, amount
-     * and merchant almost certainly means the overlapping import already contains the
-     * row, even if its time or account label differs.
-     */
-    private fun looseKey(transaction: Transaction): String {
-        val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
-        val merchant = transaction.merchant.lowercase(Locale.ROOT).trim()
-        return "$date|${transaction.amountMinor}|$merchant"
     }
 
     private fun value(row: List<String>, index: Int): String =
