@@ -33,7 +33,7 @@ data class Transaction(
     val contributionMinor: Long
         get() = when {
             direction != Direction.EXPENSE -> 0L
-            category.iconKey == "refund" -> 0L
+            category.isRefund -> 0L
             else -> amountMinor
         }
 
