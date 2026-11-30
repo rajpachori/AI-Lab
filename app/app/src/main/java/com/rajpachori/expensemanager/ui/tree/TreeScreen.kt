@@ -138,6 +138,7 @@ fun TreeScreen(
     var disclosureVisible by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<List<Transaction>?>(null) }
     var pendingBackupLink by remember { mutableStateOf<Uri?>(null) }
+    var pendingLinkUri by remember { mutableStateOf<Uri?>(null) }
     var backupDialogVisible by remember { mutableStateOf(false) }
     var autoPromptHandled by remember { mutableStateOf(false) }
     var smsScanning by remember { mutableStateOf(false) }
@@ -254,12 +255,7 @@ fun TreeScreen(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        coroutineScope.launch {
-            val linked = AppGraph.driveBackup.linkAndWrite(uri)
-            snackbarHostState.showSnackbar(
-                if (linked) "Excel backup linked" else "Could not link that file",
-            )
-        }
+        pendingLinkUri = uri
     }
 
     val moveBackupLauncher = rememberLauncherForActivityResult(
@@ -646,6 +642,43 @@ fun TreeScreen(
                         pendingBackupLink = null
                     },
                 ) {
+                    Text("Cancel", color = InkMuted)
+                }
+            },
+            containerColor = Color.White,
+        )
+    }
+
+    pendingLinkUri?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingLinkUri = null },
+            title = { Text("Use this Excel file?", color = Ink) },
+            text = {
+                Text(
+                    "Its current contents will be replaced with the transactions on this " +
+                        "phone. To restore from it instead, cancel and use Import " +
+                        "Transactions first.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkMuted,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingLinkUri = null
+                        coroutineScope.launch {
+                            val linked = AppGraph.driveBackup.linkAndWrite(uri)
+                            snackbarHostState.showSnackbar(
+                                if (linked) "Excel backup linked" else "Could not link that file",
+                            )
+                        }
+                    },
+                ) {
+                    Text("Link and overwrite", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingLinkUri = null }) {
                     Text("Cancel", color = InkMuted)
                 }
             },
