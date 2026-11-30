@@ -3,7 +3,8 @@ package com.rajpachori.expensemanager.data.backup
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import com.rajpachori.expensemanager.data.storage.TransactionCodec
+import android.provider.DocumentsContract
+import com.rajpachori.expensemanager.data.export.XlsxWriter
 import com.rajpachori.expensemanager.model.Transaction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,12 +24,14 @@ data class DriveBackupState(
 )
 
 /**
- * Writes the same JSON snapshot to a user-selected document (typically a file in
- * Google Drive) after each repository change. The URI comes from the Storage Access
- * Framework, so no Google Cloud OAuth client is needed.
+ * Writes an Excel copy of every transaction to a user-selected document (typically a
+ * file in Google Drive) after each repository change. The URI comes from the Storage
+ * Access Framework, so no Google Cloud OAuth client is needed (D60).
  *
- * Android keeps the persisted URI grant across restarts but revokes it on uninstall;
- * the user re-links the existing file once after a reinstall (D28).
+ * The file is backup-only: restoring data uses Import Transactions or Bulk. A hidden
+ * JSON restore remains available for older snapshots. Android keeps the persisted URI
+ * grant across restarts but revokes it on uninstall; the user re-links the file once
+ * after a reinstall.
  */
 class DriveBackupManager(
     context: Context,
@@ -45,7 +48,18 @@ class DriveBackupManager(
 
     init {
         val saved = savedUri()
-        if (saved != null && !hasWritePermission(saved)) {
+        // v0.14.0 switched the linked file from JSON to XLSX. An old link would be
+        // overwritten with workbook bytes, so drop it and ask for a new file.
+        if (saved != null && preferences.getString(KEY_FORMAT, null) != FORMAT_XLSX) {
+            releasePermission(saved)
+            preferences.edit()
+                .remove(KEY_URI)
+                .remove(KEY_LAST_SAVED)
+                .putBoolean(KEY_PROMPTED, false)
+                .apply()
+        }
+        val current = savedUri()
+        if (current != null && !hasWritePermission(current)) {
             preferences.edit().remove(KEY_URI).apply()
         }
         _state.value = DriveBackupState(
@@ -73,7 +87,10 @@ class DriveBackupManager(
             )
             return false
         }
-        preferences.edit().putString(KEY_URI, uri.toString()).apply()
+        preferences.edit()
+            .putString(KEY_URI, uri.toString())
+            .putString(KEY_FORMAT, FORMAT_XLSX)
+            .apply()
         _state.value = DriveBackupState(linked = true)
         return true
     }
@@ -84,13 +101,33 @@ class DriveBackupManager(
         return true
     }
 
+    /**
+     * Copies the current workbook to [newUri] (possibly another Drive account),
+     * switches the link, then deletes the old document. The delete is best effort:
+     * the copy still succeeds if the provider refuses.
+     */
+    suspend fun moveTo(newUri: Uri): Boolean = withContext(Dispatchers.IO) {
+        val old = savedUri()
+        if (!link(newUri)) return@withContext false
+        val written = writeNowInternal()
+        if (written && old != null && old != newUri) {
+            if (!deleteDocument(old)) {
+                _state.value = _state.value.copy(
+                    lastError = "Copied to the new location, but the old file could not be deleted.",
+                )
+            }
+        }
+        written
+    }
+
     fun unlink() {
         pendingWrite?.cancel()
+        savedUri()?.let(::releasePermission)
         preferences.edit().remove(KEY_URI).apply()
         _state.value = DriveBackupState()
     }
 
-    fun scheduleWrite(delayMillis: Long = 1_500) {
+    fun scheduleWrite(delayMillis: Long = 5_000) {
         if (savedUri() == null) return
         pendingWrite?.cancel()
         pendingWrite = scope.launch {
@@ -104,12 +141,13 @@ class DriveBackupManager(
     private suspend fun writeNowInternal(): Boolean {
         val uri = savedUri() ?: return false
         return runCatching {
-            val json = TransactionCodec.encode(snapshotProvider())
+            val rows = snapshotProvider().filterNot { it.deleted }
+            val bytes = XlsxWriter.write(rows, includeTotal = false)
             val stream = runCatching {
                 appContext.contentResolver.openOutputStream(uri, "wt")
             }.getOrNull() ?: appContext.contentResolver.openOutputStream(uri, "w")
             stream?.use { output ->
-                output.write(json.toByteArray(Charsets.UTF_8))
+                output.write(bytes)
                 output.flush()
             } ?: error("No output stream for $uri")
 
@@ -152,10 +190,29 @@ class DriveBackupManager(
         return hasWritePermission(uri)
     }
 
+    private fun releasePermission(uri: Uri) {
+        runCatching {
+            appContext.contentResolver.releasePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }
+    }
+
+    private fun deleteDocument(uri: Uri): Boolean {
+        val deleted = runCatching {
+            DocumentsContract.deleteDocument(appContext.contentResolver, uri)
+        }.isSuccess
+        releasePermission(uri)
+        return deleted
+    }
+
     private companion object {
         const val KEY_URI = "linked_uri"
         const val KEY_LAST_SAVED = "last_saved"
         const val KEY_LAST_ERROR = "last_error"
         const val KEY_PROMPTED = "prompted"
+        const val KEY_FORMAT = "backup_format"
+        const val FORMAT_XLSX = "xlsx"
     }
 }

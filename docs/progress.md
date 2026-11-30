@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.13.0** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.14.0** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -372,6 +372,12 @@ so a different machine builds into `app/app/build/` as usual.
   successful scan is saved and later launches read only the new window with a five-minute
   overlap. The old custom-category catalogue is cleared once so the picker shows only the
   built-ins. VersionCode is 26.
+- **0.14.0:** the linked Google Drive file is now a live `.xlsx` mirror (all rows, no total
+  row) with a **Move backup** action that copies to any folder/Drive and deletes the old
+  file. Import/Export backup leave the menu; long-press the screen title for the hidden
+  JSON restore. The Add control now offers **Single transaction** and **Bulk
+  transactions**; Bulk appends rows from an Import-format file and asks whether to skip
+  or add rows that already exist. VersionCode is 27.
 
 ## Acceptance tests per session
 
@@ -409,6 +415,8 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-30 | Refunds stay visible in lists but contribute 0; the app still shows only an expense total, not an income total (D55) | — |
 | 2026-11-30 | The first launch after upgrading performs one full SMS scan; later launches use the saved watermark (D57) | — |
 | 2026-11-30 | Old custom categories are purged once; unedited rows that referenced them keep their stored label until the workbook is re-imported (D59) | — |
+| 2026-12-01 | The Drive `.xlsx` is data-only: it has no tombstones or SMS provenance, so a restore can let SMS re-create a deleted row after the cutoff. The hidden JSON restore remains for old full snapshots (D60/D62) | — |
+| 2026-12-01 | Bulk duplicate detection is exact on date, time to the minute, merchant, amount and source; a changed timestamp or source will not be flagged (D61) | — |
 | 2026-11-28 | Historic import always replaces the file range through the chosen month; there is no “add without replacing” mode (D50) | — |
 | 2026-11-27 | The launch loader says “Preparing your transactions”; the SMS scan then uses the centred “Importing bank SMS” card (D48) | — |
 | 2026-11-26 | Custom categories live in preferences/Auto Backup; manual/Drive transaction backups carry their names inside rows but not the catalogue itself (D29) | — |

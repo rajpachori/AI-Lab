@@ -2,6 +2,7 @@ package com.rajpachori.expensemanager.ui.tree
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,7 +64,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.data.backup.CreateBackupDocument
 import com.rajpachori.expensemanager.data.backup.DriveBackupState
-import com.rajpachori.expensemanager.data.backup.OpenBackupDocument
 import com.rajpachori.expensemanager.data.imports.HistoricFileRange
 import com.rajpachori.expensemanager.data.imports.HistoricImporter
 import com.rajpachori.expensemanager.data.imports.TableReader
@@ -124,6 +124,7 @@ fun TreeScreen(
     onOpenPeriod: (PeriodSelection) -> Unit,
     onOpenCategory: (Category, PeriodSelection) -> Unit,
     onAddTransaction: () -> Unit,
+    onBulkImport: () -> Unit,
     onSearch: () -> Unit,
     onFilter: () -> Unit,
     onShowTerms: () -> Unit,
@@ -216,25 +217,6 @@ fun TreeScreen(
         }
     }
 
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        coroutineScope.launch {
-            val saved = withContext(Dispatchers.IO) {
-                runCatching {
-                    val json = TransactionCodec.encode(AppGraph.transactions.snapshot())
-                    context.contentResolver.openOutputStream(uri)?.use { stream ->
-                        stream.write(json.toByteArray(Charsets.UTF_8))
-                    } ?: error("No output stream")
-                }.isSuccess
-            }
-            snackbarHostState.showSnackbar(
-                if (saved) "Backup exported" else "Could not export the backup",
-            )
-        }
-    }
-
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -263,7 +245,31 @@ fun TreeScreen(
         coroutineScope.launch {
             val linked = AppGraph.driveBackup.linkAndWrite(uri)
             snackbarHostState.showSnackbar(
-                if (linked) "Auto-backup enabled" else "Could not enable auto-backup",
+                if (linked) "Excel backup enabled" else "Could not enable the backup",
+            )
+        }
+    }
+
+    val useExistingBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            val linked = AppGraph.driveBackup.linkAndWrite(uri)
+            snackbarHostState.showSnackbar(
+                if (linked) "Excel backup linked" else "Could not link that file",
+            )
+        }
+    }
+
+    val moveBackupLauncher = rememberLauncherForActivityResult(
+        CreateBackupDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            val moved = AppGraph.driveBackup.moveTo(uri)
+            snackbarHostState.showSnackbar(
+                if (moved) "Backup moved" else "Could not move the backup",
             )
         }
     }
@@ -341,34 +347,11 @@ fun TreeScreen(
         }
     }
 
-    val openBackupLauncher = rememberLauncherForActivityResult(
-        OpenBackupDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        coroutineScope.launch {
-            val restored = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
-                        it.readText()
-                    }?.let(TransactionCodec::decode)
-                }.getOrNull()
-            }
-            if (restored == null) {
-                snackbarHostState.showSnackbar("That file is not a valid backup")
-            } else {
-                backupDialogVisible = false
-                pendingBackupLink = uri
-                pendingRestore = restored
-            }
-        }
-    }
-
     Scaffold(
         containerColor = CanvasBg,
         topBar = {
             TreeTopBar(
                 onBackupSettings = { backupDialogVisible = true },
-                onExportBackup = { exportLauncher.launch("expense-manager-backup.json") },
                 onImportBackup = {
                     importLauncher.launch(
                         arrayOf("application/json", "text/plain", "application/octet-stream"),
@@ -390,6 +373,7 @@ fun TreeScreen(
                 onSearch = onSearch,
                 onFilter = onFilter,
                 onAdd = onAddTransaction,
+                onBulkImport = onBulkImport,
                 onShowTerms = onShowTerms,
             )
         },
@@ -675,13 +659,21 @@ fun TreeScreen(
             onDismiss = { backupDialogVisible = false },
             onCreate = {
                 backupDialogVisible = false
-                createBackupLauncher.launch("expense-manager-backup.json")
+                createBackupLauncher.launch("Expense-Manager-Backup.xlsx")
             },
             onUseExisting = {
                 backupDialogVisible = false
-                openBackupLauncher.launch(
-                    arrayOf("application/json", "text/plain", "application/octet-stream"),
+                useExistingBackupLauncher.launch(
+                    arrayOf(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "application/vnd.ms-excel",
+                        "application/octet-stream",
+                    ),
                 )
+            },
+            onMove = {
+                backupDialogVisible = false
+                moveBackupLauncher.launch("Expense-Manager-Backup.xlsx")
             },
             onBackupNow = {
                 coroutineScope.launch {
@@ -708,6 +700,7 @@ private fun DriveBackupDialog(
     onDismiss: () -> Unit,
     onCreate: () -> Unit,
     onUseExisting: () -> Unit,
+    onMove: () -> Unit,
     onBackupNow: () -> Unit,
     onUnlink: () -> Unit,
 ) {
@@ -724,8 +717,9 @@ private fun DriveBackupDialog(
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 if (state.linked) {
                     Text(
-                        text = "Auto-backup is on. Imports, edits and deletions are " +
-                            "written to your chosen file a moment after they happen.",
+                        text = "Auto-backup is on. Every change is written to your chosen " +
+                            "Excel file a few seconds later. Restore it with Import " +
+                            "Transactions or Bulk transactions.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = InkMuted,
                     )
@@ -736,19 +730,22 @@ private fun DriveBackupDialog(
                             color = ErrorRed,
                         )
                     }
+                    TextButton(onClick = onMove) {
+                        Text("Move backup to another folder or Drive", color = BrandBlue)
+                    }
                     TextButton(onClick = onUnlink) {
                         Text("Stop auto-backup", color = ErrorRed)
                     }
                 } else {
                     Text(
-                        text = "Choose a file in Google Drive once. Every change is then " +
-                            "saved automatically, and you can restore it from the picker " +
-                            "after a reinstall.",
+                        text = "Choose an Excel file in Google Drive once. Every change is " +
+                            "then saved automatically. You can move it to another folder or " +
+                            "Drive later.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = InkMuted,
                     )
                     TextButton(onClick = onUseExisting) {
-                        Text("Use an existing backup", color = BrandBlue)
+                        Text("Link an existing Excel file", color = BrandBlue)
                     }
                 }
             }
@@ -758,7 +755,7 @@ private fun DriveBackupDialog(
                 onClick = if (state.linked) onBackupNow else onCreate,
             ) {
                 Text(
-                    text = if (state.linked) "Backup now" else "Create backup file",
+                    text = if (state.linked) "Backup now" else "Create Excel file",
                     color = BrandBlue,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -1118,15 +1115,16 @@ private fun CategoryPeriodSelector(
 @Composable
 private fun TreeTopBar(
     onBackupSettings: () -> Unit,
-    onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onImportTransactions: () -> Unit,
     onSearch: () -> Unit,
     onFilter: () -> Unit,
     onAdd: () -> Unit,
+    onBulkImport: () -> Unit,
     onShowTerms: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    var addMenuOpen by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -1147,6 +1145,10 @@ private fun TreeTopBar(
                     text = "Expense Manager",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.combinedClickable(
+                        onClick = {},
+                        onLongClick = onImportBackup,
+                    ),
                 )
             },
             navigationIcon = {
@@ -1166,20 +1168,6 @@ private fun TreeTopBar(
                             onClick = {
                                 menuOpen = false
                                 onBackupSettings()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Export backup", color = Ink) },
-                            onClick = {
-                                menuOpen = false
-                                onExportBackup()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Import backup", color = Ink) },
-                            onClick = {
-                                menuOpen = false
-                                onImportBackup()
                             },
                         )
                         DropdownMenuItem(
@@ -1213,11 +1201,32 @@ private fun TreeTopBar(
                         modifier = Modifier.semantics { contentDescription = "Filter" },
                     )
                 }
-                IconButton(onClick = onAdd) {
-                    AddListIcon(
-                        tint = Color.White,
-                        modifier = Modifier.semantics { contentDescription = "Add transaction" },
-                    )
+                Box {
+                    IconButton(onClick = { addMenuOpen = true }) {
+                        AddListIcon(
+                            tint = Color.White,
+                            modifier = Modifier.semantics { contentDescription = "Add transaction" },
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = addMenuOpen,
+                        onDismissRequest = { addMenuOpen = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Single transaction", color = Ink) },
+                            onClick = {
+                                addMenuOpen = false
+                                onAdd()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Bulk transactions", color = Ink) },
+                            onClick = {
+                                addMenuOpen = false
+                                onBulkImport()
+                            },
+                        )
+                    }
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(

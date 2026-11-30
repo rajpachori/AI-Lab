@@ -33,6 +33,12 @@ data class HistoricFileRange(
     val lastMonth: YearMonth,
 )
 
+/** Parsed rows plus the count of rows that could not be imported. */
+data class HistoricParsedRows(
+    val rows: List<Transaction>,
+    val errors: Int,
+)
+
 /**
  * Imports a historic table with the same ten concepts as the exports, accepting the
  * column names real spreadsheets use (PLACE/DESC for merchant, ACCOUNT for source).
@@ -58,14 +64,34 @@ class HistoricImporter(
         table: List<List<String>>,
         until: YearMonth,
     ): HistoricImportResult {
-        if (table.size < 2) return HistoricImportResult(0, 0, table.size)
-
-        val headerIndex = TransactionHeader.headerRowIndex(table)
-        if (headerIndex < 0) return HistoricImportResult(0, 0, table.size)
-        val columns = TransactionHeader.indicesFor(table[headerIndex])
-            ?: return HistoricImportResult(0, 0, table.size)
+        val parsed = parseRows(table, until) ?: return HistoricImportResult(0, 0, table.size)
+        val incoming = parsed.rows
+        if (incoming.isEmpty()) return HistoricImportResult(0, 0, parsed.errors)
 
         val cutoffDate = until.atEndOfMonth()
+        val firstMonth = incoming.minOf { YearMonth.from(it.occurredAt.atZone(AppZone)) }
+        val windowStart = firstMonth.atDay(1)
+        val existing = repository.snapshot()
+        val kept = existing.filterNot { inRange(it, windowStart, cutoffDate) }
+        val removed = existing.count { !it.deleted && inRange(it, windowStart, cutoffDate) }
+
+        prepareForRealData()
+        repository.restoreAll(kept + incoming)
+        return HistoricImportResult(incoming.size, removed, parsed.errors)
+    }
+
+    /**
+     * Parses rows without touching the repository, for Bulk transactions. A null
+     * [until] keeps every dated row in the file.
+     */
+    fun parseRows(table: List<List<String>>, until: YearMonth? = null): HistoricParsedRows? {
+        if (table.size < 2) return null
+
+        val headerIndex = TransactionHeader.headerRowIndex(table)
+        if (headerIndex < 0) return null
+        val columns = TransactionHeader.indicesFor(table[headerIndex]) ?: return null
+
+        val cutoffDate = until?.atEndOfMonth()
         var errors = 0
         val incoming = mutableListOf<Transaction>()
 
@@ -79,7 +105,7 @@ class HistoricImporter(
                 errors++
                 return@forEach
             }
-            if (parsedDate.date.isAfter(cutoffDate)) return@forEach
+            if (cutoffDate != null && parsedDate.date.isAfter(cutoffDate)) return@forEach
 
             val time = parseTime(value(row, columns.time)) ?: parsedDate.time ?: LocalTime.MIDNIGHT
             val occurredAt = parsedDate.date.atTime(time).atZone(AppZone).toInstant()
@@ -107,17 +133,7 @@ class HistoricImporter(
             )
         }
 
-        if (incoming.isEmpty()) return HistoricImportResult(0, 0, errors)
-
-        val firstMonth = incoming.minOf { YearMonth.from(it.occurredAt.atZone(AppZone)) }
-        val windowStart = firstMonth.atDay(1)
-        val existing = repository.snapshot()
-        val kept = existing.filterNot { inRange(it, windowStart, cutoffDate) }
-        val removed = existing.count { !it.deleted && inRange(it, windowStart, cutoffDate) }
-
-        prepareForRealData()
-        repository.restoreAll(kept + incoming)
-        return HistoricImportResult(incoming.size, removed, errors)
+        return HistoricParsedRows(incoming, errors)
     }
 
     /** Calendar-month span of all valid dated rows, for the month/year prompt. */

@@ -8,8 +8,8 @@ import java.util.zip.ZipOutputStream
 
 /**
  * Writes a real `.xlsx` workbook with plain `java.util.zip`, so no Office library is
- * added to the APK. One sheet ("Transactions"), a frozen bold header, seven columns,
- * an auto-filter and a net-total row (expenses minus refunds, D01/D02).
+ * added to the APK. One sheet ("Transactions"), a frozen bold header, ten columns,
+ * an auto-filter and an optional net-total row (expense outflow only).
  */
 object XlsxWriter {
 
@@ -54,8 +54,8 @@ object XlsxWriter {
         "<xf numFmtId=\"4\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyNumberFormat=\"1\"/>" +
         "</cellXfs></styleSheet>"
 
-    fun write(rows: List<Transaction>): ByteArray {
-        val sheet = buildSheet(rows)
+    fun write(rows: List<Transaction>, includeTotal: Boolean = true): ByteArray {
+        val sheet = buildSheet(rows, includeTotal)
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
             zip.putNextEntry(ZipEntry("[Content_Types].xml"))
@@ -85,8 +85,8 @@ object XlsxWriter {
         return out.toByteArray()
     }
 
-    private fun buildSheet(rows: List<Transaction>): String = buildString {
-        val lastRow = rows.size + 2 // header + rows + total
+    private fun buildSheet(rows: List<Transaction>, includeTotal: Boolean): String = buildString {
+        val lastRow = rows.size + 1 + if (includeTotal) 1 else 0
         val filterLast = rows.size + 1 // exclude the total row from the filter
         append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>")
         append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">")
@@ -130,19 +130,21 @@ object XlsxWriter {
             append("</row>")
         }
 
-        val totalRow = rows.size + 2
-        append("<row r=\"$totalRow\">")
-        append(textCell(0, totalRow, "Total", style = 1))
-        append(textCell(1, totalRow, "", style = 1))
-        append(textCell(2, totalRow, "", style = 1))
-        append(textCell(3, totalRow, "Net", style = 1))
-        append(numberCell(4, totalRow, rows.sumOf { it.contributionMinor }, style = 3))
-        append(textCell(5, totalRow, "", style = 1))
-        append(textCell(6, totalRow, "", style = 1))
-        append(textCell(7, totalRow, "", style = 1))
-        append(textCell(8, totalRow, "", style = 1))
-        append(textCell(9, totalRow, "", style = 1))
-        append("</row>")
+        if (includeTotal) {
+            val totalRow = rows.size + 2
+            append("<row r=\"$totalRow\">")
+            append(textCell(0, totalRow, "Total", style = 1))
+            append(textCell(1, totalRow, "", style = 1))
+            append(textCell(2, totalRow, "", style = 1))
+            append(textCell(3, totalRow, "Net", style = 1))
+            append(numberCell(4, totalRow, rows.sumOf { it.contributionMinor }, style = 3))
+            append(textCell(5, totalRow, "", style = 1))
+            append(textCell(6, totalRow, "", style = 1))
+            append(textCell(7, totalRow, "", style = 1))
+            append(textCell(8, totalRow, "", style = 1))
+            append(textCell(9, totalRow, "", style = 1))
+            append("</row>")
+        }
 
         append("</sheetData>")
         append("<autoFilter ref=\"A1:J$filterLast\"/>")

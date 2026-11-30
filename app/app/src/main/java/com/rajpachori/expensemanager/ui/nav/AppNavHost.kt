@@ -11,6 +11,7 @@ import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.ui.add.AddTransactionScreen
+import com.rajpachori.expensemanager.ui.bulk.BulkImportScreen
 import com.rajpachori.expensemanager.ui.detail.TransactionInfoScreen
 import com.rajpachori.expensemanager.ui.format.periodLabel
 import com.rajpachori.expensemanager.ui.search.SearchScreen
@@ -22,6 +23,7 @@ private object Routes {
     const val Terms = "terms"
     const val Tree = "tree"
     const val AddTransaction = "add-transaction"
+    const val BulkImport = "bulk-import"
     const val Search = "search"
 
     /**
@@ -67,6 +69,9 @@ fun AppNavHost() {
                 onSaved = { navController.popBackStack() },
             )
         }
+        composable(Routes.BulkImport) {
+            BulkImportScreen(onBack = { navController.popBackStack() })
+        }
         composable(Routes.Search) {
             SearchScreen(
                 onBack = { navController.popBackStack() },
@@ -82,6 +87,7 @@ fun AppNavHost() {
                     navController.navigate(Routes.category(category, period))
                 },
                 onAddTransaction = { navController.navigate(Routes.AddTransaction) },
+                onBulkImport = { navController.navigate(Routes.BulkImport) },
                 onSearch = { navController.navigate(Routes.Search) },
                 onFilter = {
                     navController.navigate(Routes.transactions(PeriodSelection.All, openFilter = true))
@@ -126,6 +132,7 @@ fun AppNavHost() {
                     navController.navigate("transaction/$transactionId")
                 },
                 onAddTransaction = { navController.navigate(Routes.AddTransaction) },
+                onBulkImport = { navController.navigate(Routes.BulkImport) },
             )
         }
         composable(
@@ -165,6 +172,7 @@ fun AppNavHost() {
                     navController.navigate("transaction/$transactionId")
                 },
                 onAddTransaction = { navController.navigate(Routes.AddTransaction) },
+                onBulkImport = { navController.navigate(Routes.BulkImport) },
             )
         }
         composable(

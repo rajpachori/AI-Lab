@@ -94,6 +94,7 @@ fun TransactionListScreen(
     onBack: () -> Unit,
     onOpenTransaction: (String) -> Unit,
     onAddTransaction: () -> Unit,
+    onBulkImport: () -> Unit,
     categoryId: String? = null,
     categoryName: String? = null,
     initialFilterOpen: Boolean = false,
@@ -139,6 +140,7 @@ fun TransactionListScreen(
                 },
                 onFilter = { filterSheetOpen = true },
                 onAdd = onAddTransaction,
+                onBulkImport = onBulkImport,
                 actions = exportActions,
             )
         },
@@ -197,9 +199,11 @@ private fun ListTopBar(
     onSelectPeriod: (PeriodSelection) -> Unit,
     onFilter: () -> Unit,
     onAdd: () -> Unit,
+    onBulkImport: () -> Unit,
     actions: TransactionExportActions,
 ) {
     var exportMenuOpen by remember { mutableStateOf(false) }
+    var addMenuOpen by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -303,11 +307,32 @@ private fun ListTopBar(
                     modifier = Modifier.semantics { contentDescription = "Filter" },
                 )
             }
-            IconButton(onClick = onAdd) {
-                AddListIcon(
-                    tint = Color.White,
-                    modifier = Modifier.semantics { contentDescription = "Add transaction" },
-                )
+            Box {
+                IconButton(onClick = { addMenuOpen = true }) {
+                    AddListIcon(
+                        tint = Color.White,
+                        modifier = Modifier.semantics { contentDescription = "Add transaction" },
+                    )
+                }
+                DropdownMenu(
+                    expanded = addMenuOpen,
+                    onDismissRequest = { addMenuOpen = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Single transaction", color = Ink) },
+                        onClick = {
+                            addMenuOpen = false
+                            onAdd()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Bulk transactions", color = Ink) },
+                        onClick = {
+                            addMenuOpen = false
+                            onBulkImport()
+                        },
+                    )
+                }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(

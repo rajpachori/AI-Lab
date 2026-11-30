@@ -51,6 +51,17 @@ class XlsxWriterTest {
     }
 
     @Test
+    fun `backup workbook omits the total row so it stays importable`() {
+        val sheet = entries(
+            XlsxWriter.write(Fixtures.transactions.take(3), includeTotal = false),
+        )["xl/worksheets/sheet1.xml"].orEmpty()
+
+        assertTrue(sheet.contains("<autoFilter"))
+        assertTrue(!sheet.contains("Total"))
+        assertTrue(!sheet.contains("Net"))
+    }
+
+    @Test
     fun `amount cells are numeric and two decimals`() {
         val row = Fixtures.transactions.first { it.direction == Direction.EXPENSE }
         val sheet = entries(XlsxWriter.write(listOf(row)))["xl/worksheets/sheet1.xml"].orEmpty()
