@@ -367,13 +367,13 @@ object SmsParser {
                 Categories.Health
             containsAny(text, "big bazaar", "dmart", "grofers", "grocer", "reliance fresh") ->
                 Categories.Groceries
-            containsAny(text, "swiggy", "zomato", "restaurant", "cafe", "food") -> Categories.Food
+            containsAny(text, "swiggy", "zomato", "restaurant", "cafe", "food") -> Categories.Dining
             containsAny(text, "indian oil", "fuel", "petrol", "diesel", "hp petrol") -> Categories.Transport
             containsAny(text, "amazon", "flipkart", "myntra", "shopping") -> Categories.Shopping
             containsAny(text, "airtel", "jio", "bescom", "electricity", "broadband", "bill") ->
                 Categories.Bills
             containsAny(text, "rent") -> Categories.Rent
-            containsAny(text, "school", "fees", "college", "tuition") -> Categories.Education
+            containsAny(text, "school", "fees", "college", "tuition") -> Categories.Learning
             containsAny(text, "netflix", "bookmyshow", "pvr", "cinema") -> Categories.Entertainment
             containsAny(text, "irctc", "flight", "hotel", "travel") -> Categories.Travel
             else -> Categories.Uncategorized

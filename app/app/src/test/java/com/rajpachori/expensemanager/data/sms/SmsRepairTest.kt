@@ -30,7 +30,7 @@ class SmsRepairTest {
         val repaired = SmsRepair.repairImportedFields(listOf(unknownMerchant())).single()
 
         assertEquals("Swiggy", repaired.merchant)
-        assertEquals("cat_food", repaired.category.id)
+        assertEquals("cat_dining", repaired.category.id)
         assertEquals(original.amountMinor, repaired.amountMinor)
         assertEquals(original.occurredAt, repaired.occurredAt)
     }

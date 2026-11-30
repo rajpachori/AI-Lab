@@ -29,6 +29,9 @@ import com.rajpachori.expensemanager.ui.theme.ChipBlue
 import com.rajpachori.expensemanager.ui.theme.Sizes
 import com.rajpachori.expensemanager.ui.theme.WarningOrange
 import com.rajpachori.expensemanager.ui.theme.WarningOrangeBg
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * The category marker promised by TXN-06: a consistent glyph per category, drawn
@@ -89,15 +92,31 @@ private fun CategoryGlyph(categoryId: String, modifier: Modifier = Modifier) {
         when (categoryId) {
             "cat_health" -> healthGlyph(stroke)
             "cat_groceries" -> groceriesGlyph(stroke)
-            "cat_food" -> foodGlyph(stroke)
+            "cat_dining" -> diningGlyph(stroke)
             "cat_transport" -> transportGlyph(stroke)
             "cat_shopping" -> shoppingGlyph(stroke)
             "cat_bills" -> billsGlyph()
             "cat_rent" -> rentGlyph(stroke)
             "cat_entertainment" -> entertainmentGlyph()
-            "cat_education" -> educationGlyph(stroke)
+            "cat_learning" -> learningGlyph(stroke)
             "cat_travel" -> travelGlyph(stroke)
             "cat_transfers" -> transfersGlyph(stroke)
+            "cat_gifts" -> giftsGlyph(stroke)
+            "cat_others" -> othersGlyph(stroke)
+            "cat_maintenance" -> maintenanceGlyph(stroke)
+            "cat_kids" -> kidsGlyph(stroke)
+            "cat_investment" -> investmentGlyph(stroke)
+            "cat_household" -> householdGlyph(stroke)
+            "cat_charity" -> charityGlyph(stroke)
+            "cat_personal_care" -> personalCareGlyph(stroke)
+            "cat_wages" -> wagesGlyph(stroke)
+            "cat_withdrawals" -> withdrawalsGlyph(stroke)
+            "cat_insurance" -> insuranceGlyph(stroke)
+            "cat_vehicle" -> vehicleGlyph(stroke)
+            "cat_refund" -> refundGlyph(stroke)
+            "cat_business" -> businessGlyph(stroke)
+            "cat_loan" -> loanGlyph(stroke)
+            "cat_interior" -> interiorGlyph(stroke)
             else -> fallbackGlyph(stroke)
         }
     }
@@ -166,7 +185,7 @@ private fun DrawScope.groceriesGlyph(stroke: Stroke) {
     )
 }
 
-private fun DrawScope.foodGlyph(stroke: Stroke) {
+private fun DrawScope.diningGlyph(stroke: Stroke) {
     // Fork.
     drawLine(
         color = BrandBlue,
@@ -298,7 +317,7 @@ private fun DrawScope.entertainmentGlyph() {
     drawPath(play, color = BrandBlue)
 }
 
-private fun DrawScope.educationGlyph(stroke: Stroke) {
+private fun DrawScope.learningGlyph(stroke: Stroke) {
     val left = Path().apply {
         moveTo(size.width * 0.10f, size.height * 0.26f)
         lineTo(size.width * 0.46f, size.height * 0.34f)
@@ -382,6 +401,492 @@ private fun DrawScope.transfersGlyph(stroke: Stroke) {
         start = Offset(size.width * 0.32f, size.height * 0.76f),
         end = Offset(size.width * 0.16f, size.height * 0.64f),
         strokeWidth = stroke.width * 1.2f,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.giftsGlyph(stroke: Stroke) {
+    val box = Path().apply {
+        moveTo(size.width * 0.14f, size.height * 0.42f)
+        lineTo(size.width * 0.86f, size.height * 0.42f)
+        lineTo(size.width * 0.86f, size.height * 0.86f)
+        lineTo(size.width * 0.14f, size.height * 0.86f)
+        close()
+    }
+    drawPath(box, color = BrandBlue, style = stroke)
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.50f, size.height * 0.42f),
+        end = Offset(size.width * 0.50f, size.height * 0.86f),
+        strokeWidth = stroke.width,
+    )
+    drawCircle(
+        color = BrandBlue,
+        radius = size.width * 0.09f,
+        center = Offset(size.width * 0.41f, size.height * 0.32f),
+        style = stroke,
+    )
+    drawCircle(
+        color = BrandBlue,
+        radius = size.width * 0.09f,
+        center = Offset(size.width * 0.59f, size.height * 0.32f),
+        style = stroke,
+    )
+}
+
+private fun DrawScope.othersGlyph(stroke: Stroke) {
+    val tag = Path().apply {
+        moveTo(size.width * 0.12f, size.height * 0.12f)
+        lineTo(size.width * 0.50f, size.height * 0.12f)
+        lineTo(size.width * 0.88f, size.height * 0.50f)
+        lineTo(size.width * 0.50f, size.height * 0.88f)
+        lineTo(size.width * 0.12f, size.height * 0.50f)
+        close()
+    }
+    drawPath(tag, color = BrandBlue, style = stroke)
+    drawCircle(
+        color = BrandBlue,
+        radius = size.width * 0.055f,
+        center = Offset(size.width * 0.30f, size.height * 0.30f),
+    )
+}
+
+private fun DrawScope.maintenanceGlyph(stroke: Stroke) {
+    drawCircle(
+        color = BrandBlue,
+        radius = size.width * 0.22f,
+        center = Offset(size.width * 0.5f, size.height * 0.5f),
+        style = stroke,
+    )
+    drawCircle(
+        color = BrandBlue,
+        radius = size.width * 0.08f,
+        center = Offset(size.width * 0.5f, size.height * 0.5f),
+        style = stroke,
+    )
+    repeat(8) { index ->
+        val angle = index * PI.toFloat() / 4f
+        val inner = size.width * 0.24f
+        val outer = size.width * 0.34f
+        drawLine(
+            color = BrandBlue,
+            start = Offset(
+                size.width * 0.5f + cos(angle) * inner,
+                size.height * 0.5f + sin(angle) * inner,
+            ),
+            end = Offset(
+                size.width * 0.5f + cos(angle) * outer,
+                size.height * 0.5f + sin(angle) * outer,
+            ),
+            strokeWidth = stroke.width,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+private fun DrawScope.kidsGlyph(stroke: Stroke) {
+    drawCircle(
+        color = BrandBlue,
+        radius = size.width * 0.26f,
+        center = Offset(size.width * 0.5f, size.height * 0.36f),
+        style = stroke,
+    )
+    val knot = Path().apply {
+        moveTo(size.width * 0.45f, size.height * 0.60f)
+        lineTo(size.width * 0.55f, size.height * 0.60f)
+        lineTo(size.width * 0.50f, size.height * 0.68f)
+        close()
+    }
+    drawPath(knot, color = BrandBlue, style = stroke)
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.50f, size.height * 0.68f),
+        end = Offset(size.width * 0.50f, size.height * 0.90f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.investmentGlyph(stroke: Stroke) {
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.14f, size.height * 0.12f),
+        end = Offset(size.width * 0.14f, size.height * 0.86f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.14f, size.height * 0.86f),
+        end = Offset(size.width * 0.88f, size.height * 0.86f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    val trend = Path().apply {
+        moveTo(size.width * 0.26f, size.height * 0.68f)
+        lineTo(size.width * 0.44f, size.height * 0.50f)
+        lineTo(size.width * 0.58f, size.height * 0.60f)
+        lineTo(size.width * 0.80f, size.height * 0.34f)
+    }
+    drawPath(trend, color = BrandBlue, style = stroke)
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.80f, size.height * 0.34f),
+        end = Offset(size.width * 0.66f, size.height * 0.34f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.80f, size.height * 0.34f),
+        end = Offset(size.width * 0.80f, size.height * 0.48f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.householdGlyph(stroke: Stroke) {
+    drawRoundRect(
+        color = BrandBlue,
+        topLeft = Offset(size.width * 0.16f, size.height * 0.30f),
+        size = Size(size.width * 0.68f, size.height * 0.28f),
+        cornerRadius = CornerRadius(2.dp.toPx()),
+        style = stroke,
+    )
+    drawRoundRect(
+        color = BrandBlue,
+        topLeft = Offset(size.width * 0.10f, size.height * 0.52f),
+        size = Size(size.width * 0.80f, size.height * 0.24f),
+        cornerRadius = CornerRadius(2.dp.toPx()),
+        style = stroke,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.12f, size.height * 0.76f),
+        end = Offset(size.width * 0.12f, size.height * 0.86f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.88f, size.height * 0.76f),
+        end = Offset(size.width * 0.88f, size.height * 0.86f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.charityGlyph(stroke: Stroke) {
+    val heart = Path().apply {
+        moveTo(size.width * 0.50f, size.height * 0.52f)
+        cubicTo(
+            size.width * 0.18f, size.height * 0.36f,
+            size.width * 0.18f, size.height * 0.16f,
+            size.width * 0.34f, size.height * 0.17f,
+        )
+        cubicTo(
+            size.width * 0.42f, size.height * 0.18f,
+            size.width * 0.47f, size.height * 0.23f,
+            size.width * 0.50f, size.height * 0.28f,
+        )
+        cubicTo(
+            size.width * 0.53f, size.height * 0.23f,
+            size.width * 0.58f, size.height * 0.18f,
+            size.width * 0.66f, size.height * 0.17f,
+        )
+        cubicTo(
+            size.width * 0.82f, size.height * 0.16f,
+            size.width * 0.82f, size.height * 0.36f,
+            size.width * 0.50f, size.height * 0.52f,
+        )
+        close()
+    }
+    drawPath(heart, color = BrandBlue, style = stroke)
+    drawArc(
+        color = BrandBlue,
+        startAngle = 200f,
+        sweepAngle = 140f,
+        useCenter = false,
+        topLeft = Offset(size.width * 0.16f, size.height * 0.58f),
+        size = Size(size.width * 0.68f, size.height * 0.30f),
+        style = stroke,
+    )
+}
+
+private fun DrawScope.personalCareGlyph(stroke: Stroke) {
+    val drop = Path().apply {
+        moveTo(size.width * 0.50f, size.height * 0.10f)
+        cubicTo(
+            size.width * 0.68f, size.height * 0.34f,
+            size.width * 0.80f, size.height * 0.48f,
+            size.width * 0.80f, size.height * 0.62f,
+        )
+        cubicTo(
+            size.width * 0.80f, size.height * 0.80f,
+            size.width * 0.66f, size.height * 0.90f,
+            size.width * 0.50f, size.height * 0.90f,
+        )
+        cubicTo(
+            size.width * 0.34f, size.height * 0.90f,
+            size.width * 0.20f, size.height * 0.80f,
+            size.width * 0.20f, size.height * 0.62f,
+        )
+        cubicTo(
+            size.width * 0.20f, size.height * 0.48f,
+            size.width * 0.32f, size.height * 0.34f,
+            size.width * 0.50f, size.height * 0.10f,
+        )
+        close()
+    }
+    drawPath(drop, color = BrandBlue, style = stroke)
+}
+
+private fun DrawScope.wagesGlyph(stroke: Stroke) {
+    drawRoundRect(
+        color = BrandBlue,
+        topLeft = Offset(size.width * 0.08f, size.height * 0.28f),
+        size = Size(size.width * 0.84f, size.height * 0.44f),
+        cornerRadius = CornerRadius(2.dp.toPx()),
+        style = stroke,
+    )
+    drawCircle(
+        color = BrandBlue,
+        radius = size.width * 0.13f,
+        center = Offset(size.width * 0.5f, size.height * 0.5f),
+        style = stroke,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.44f, size.height * 0.44f),
+        end = Offset(size.width * 0.56f, size.height * 0.44f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.44f, size.height * 0.50f),
+        end = Offset(size.width * 0.54f, size.height * 0.50f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.47f, size.height * 0.38f),
+        end = Offset(size.width * 0.47f, size.height * 0.56f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.47f, size.height * 0.50f),
+        end = Offset(size.width * 0.56f, size.height * 0.60f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.withdrawalsGlyph(stroke: Stroke) {
+    drawRoundRect(
+        color = BrandBlue,
+        topLeft = Offset(size.width * 0.08f, size.height * 0.20f),
+        size = Size(size.width * 0.56f, size.height * 0.36f),
+        cornerRadius = CornerRadius(2.dp.toPx()),
+        style = stroke,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.08f, size.height * 0.30f),
+        end = Offset(size.width * 0.64f, size.height * 0.30f),
+        strokeWidth = stroke.width,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.78f, size.height * 0.18f),
+        end = Offset(size.width * 0.78f, size.height * 0.72f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.68f, size.height * 0.62f),
+        end = Offset(size.width * 0.78f, size.height * 0.72f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.88f, size.height * 0.62f),
+        end = Offset(size.width * 0.78f, size.height * 0.72f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.insuranceGlyph(stroke: Stroke) {
+    val shield = Path().apply {
+        moveTo(size.width * 0.50f, size.height * 0.10f)
+        lineTo(size.width * 0.84f, size.height * 0.24f)
+        lineTo(size.width * 0.84f, size.height * 0.52f)
+        cubicTo(
+            size.width * 0.84f, size.height * 0.72f,
+            size.width * 0.68f, size.height * 0.84f,
+            size.width * 0.50f, size.height * 0.90f,
+        )
+        cubicTo(
+            size.width * 0.32f, size.height * 0.84f,
+            size.width * 0.16f, size.height * 0.72f,
+            size.width * 0.16f, size.height * 0.52f,
+        )
+        lineTo(size.width * 0.16f, size.height * 0.24f)
+        close()
+    }
+    drawPath(shield, color = BrandBlue, style = stroke)
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.36f, size.height * 0.50f),
+        end = Offset(size.width * 0.46f, size.height * 0.60f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.46f, size.height * 0.60f),
+        end = Offset(size.width * 0.66f, size.height * 0.38f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.vehicleGlyph(stroke: Stroke) {
+    drawCircle(
+        color = BrandBlue,
+        radius = size.width * 0.12f,
+        center = Offset(size.width * 0.24f, size.height * 0.72f),
+        style = stroke,
+    )
+    drawCircle(
+        color = BrandBlue,
+        radius = size.width * 0.12f,
+        center = Offset(size.width * 0.76f, size.height * 0.72f),
+        style = stroke,
+    )
+    val body = Path().apply {
+        moveTo(size.width * 0.24f, size.height * 0.72f)
+        lineTo(size.width * 0.40f, size.height * 0.50f)
+        lineTo(size.width * 0.62f, size.height * 0.50f)
+        lineTo(size.width * 0.76f, size.height * 0.72f)
+    }
+    drawPath(body, color = BrandBlue, style = stroke)
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.62f, size.height * 0.50f),
+        end = Offset(size.width * 0.68f, size.height * 0.30f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.62f, size.height * 0.30f),
+        end = Offset(size.width * 0.80f, size.height * 0.30f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.refundGlyph(stroke: Stroke) {
+    val tail = Path().apply {
+        moveTo(size.width * 0.74f, size.height * 0.30f)
+        cubicTo(
+            size.width * 0.74f, size.height * 0.60f,
+            size.width * 0.50f, size.height * 0.74f,
+            size.width * 0.28f, size.height * 0.70f,
+        )
+    }
+    drawPath(tail, color = BrandBlue, style = stroke)
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.28f, size.height * 0.70f),
+        end = Offset(size.width * 0.40f, size.height * 0.60f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.28f, size.height * 0.70f),
+        end = Offset(size.width * 0.36f, size.height * 0.82f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.businessGlyph(stroke: Stroke) {
+    drawRoundRect(
+        color = BrandBlue,
+        topLeft = Offset(size.width * 0.12f, size.height * 0.34f),
+        size = Size(size.width * 0.76f, size.height * 0.48f),
+        cornerRadius = CornerRadius(2.dp.toPx()),
+        style = stroke,
+    )
+    val handle = Path().apply {
+        moveTo(size.width * 0.34f, size.height * 0.34f)
+        lineTo(size.width * 0.34f, size.height * 0.24f)
+        lineTo(size.width * 0.66f, size.height * 0.24f)
+        lineTo(size.width * 0.66f, size.height * 0.34f)
+    }
+    drawPath(handle, color = BrandBlue, style = stroke)
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.12f, size.height * 0.52f),
+        end = Offset(size.width * 0.88f, size.height * 0.52f),
+        strokeWidth = stroke.width,
+    )
+}
+
+private fun DrawScope.loanGlyph(stroke: Stroke) {
+    drawCircle(
+        color = BrandBlue,
+        radius = size.width * 0.16f,
+        center = Offset(size.width * 0.50f, size.height * 0.32f),
+        style = stroke,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.44f, size.height * 0.32f),
+        end = Offset(size.width * 0.56f, size.height * 0.32f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawArc(
+        color = BrandBlue,
+        startAngle = 200f,
+        sweepAngle = 140f,
+        useCenter = false,
+        topLeft = Offset(size.width * 0.16f, size.height * 0.54f),
+        size = Size(size.width * 0.68f, size.height * 0.30f),
+        style = stroke,
+    )
+}
+
+private fun DrawScope.interiorGlyph(stroke: Stroke) {
+    val shade = Path().apply {
+        moveTo(size.width * 0.32f, size.height * 0.16f)
+        lineTo(size.width * 0.68f, size.height * 0.16f)
+        lineTo(size.width * 0.82f, size.height * 0.46f)
+        lineTo(size.width * 0.18f, size.height * 0.46f)
+        close()
+    }
+    drawPath(shade, color = BrandBlue, style = stroke)
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.50f, size.height * 0.46f),
+        end = Offset(size.width * 0.50f, size.height * 0.82f),
+        strokeWidth = stroke.width,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.30f, size.height * 0.86f),
+        end = Offset(size.width * 0.70f, size.height * 0.86f),
+        strokeWidth = stroke.width,
         cap = StrokeCap.Round,
     )
 }

@@ -95,7 +95,7 @@ object Fixtures {
         ),
         tx(
             "j26_school", LocalDateTime.of(2026, 6, 3, 9, 0), "School Fees", "Term 2", 40_000,
-            Categories.Education, instrument = Instrument.NETBANKING, institution = Institutions.Icici,
+            Categories.Learning, instrument = Instrument.NETBANKING, institution = Institutions.Icici,
         ),
         tx(
             "j26_grocery", LocalDateTime.of(2026, 6, 2, 19, 30), "Big Bazaar", "Monthly groceries",
@@ -103,7 +103,7 @@ object Fixtures {
         ),
         tx(
             "j26_swiggy", LocalDateTime.of(2026, 6, 1, 20, 0), "Swiggy", "Dinner", 500,
-            Categories.Food, institution = Institutions.PhonePe,
+            Categories.Dining, institution = Institutions.PhonePe,
         ),
         tx(
             "j26_salary", LocalDateTime.of(2026, 6, 1, 9, 0), "Salary — Jun", "Income", 60_000,
@@ -122,7 +122,7 @@ object Fixtures {
         tx("m26_airtel", LocalDateTime.of(2026, 5, 7, 11, 0), "Airtel", "Broadband", 1_000,
             Categories.Bills, instrument = Instrument.NETBANKING, institution = Institutions.Axis),
         tx("m26_swiggy", LocalDateTime.of(2026, 5, 17, 21, 0), "Swiggy", "Dinner", 8_000,
-            Categories.Food, institution = Institutions.PhonePe),
+            Categories.Dining, institution = Institutions.PhonePe),
         tx("m26_amazon", LocalDateTime.of(2026, 5, 22, 14, 0), "Amazon", "Household order", 12_000,
             Categories.Shopping, instrument = Instrument.CREDIT_CARD, institution = Institutions.Icici),
     )
@@ -148,7 +148,7 @@ object Fixtures {
         tx("mar26_fuel", LocalDateTime.of(2026, 3, 14, 8, 0), "Indian Oil", "Fuel", 3_500,
             Categories.Transport, institution = Institutions.GPay),
         tx("mar26_swiggy", LocalDateTime.of(2026, 3, 21, 21, 30), "Swiggy", "Dinner", 4_500,
-            Categories.Food, institution = Institutions.PhonePe),
+            Categories.Dining, institution = Institutions.PhonePe),
         tx("mar26_doctor", LocalDateTime.of(2026, 3, 11, 17, 0), "Dr Mehta Clinic", "Consultation",
             5_000, Categories.Health, instrument = Instrument.UPI, institution = Institutions.PhonePe),
     )
@@ -185,7 +185,7 @@ object Fixtures {
         tx("d25_fuel", LocalDateTime.of(2025, 12, 12, 9, 0), "Indian Oil", "Fuel", 3_000,
             Categories.Transport, institution = Institutions.GPay),
         tx("d25_swiggy", LocalDateTime.of(2025, 12, 25, 21, 0), "Swiggy", "Dinner", 2_000,
-            Categories.Food, institution = Institutions.PhonePe),
+            Categories.Dining, institution = Institutions.PhonePe),
         tx("d25_salary", LocalDateTime.of(2025, 12, 1, 9, 0), "Salary — Dec", "Income", 60_000,
             Categories.Uncategorized, direction = Direction.INCOME,
             instrument = Instrument.NETBANKING, institution = Institutions.Icici),
@@ -201,7 +201,7 @@ object Fixtures {
         tx("n25_electricity", LocalDateTime.of(2025, 11, 8, 12, 0), "BESCOM", "Electricity bill",
             5_000, Categories.Bills, instrument = Instrument.UPI, institution = Institutions.Kotak),
         tx("n25_swiggy", LocalDateTime.of(2025, 11, 22, 21, 0), "Swiggy", "Dinner", 5_000,
-            Categories.Food, institution = Institutions.PhonePe),
+            Categories.Dining, institution = Institutions.PhonePe),
     )
 
     private val october2025 = listOf(
@@ -214,7 +214,7 @@ object Fixtures {
         tx("o25_amazon", LocalDateTime.of(2025, 10, 19, 16, 0), "Amazon", "Festive shopping", 10_000,
             Categories.Shopping, instrument = Instrument.CREDIT_CARD, institution = Institutions.Icici),
         tx("o25_swiggy", LocalDateTime.of(2025, 10, 24, 21, 0), "Swiggy", "Dinner", 5_000,
-            Categories.Food, institution = Institutions.PhonePe),
+            Categories.Dining, institution = Institutions.PhonePe),
     )
 
     private val september2025 = listOf(
@@ -227,7 +227,7 @@ object Fixtures {
         tx("s25_amazon", LocalDateTime.of(2025, 9, 20, 15, 0), "Amazon", "Phone accessories", 8_000,
             Categories.Shopping, instrument = Instrument.CREDIT_CARD, institution = Institutions.Icici),
         tx("s25_swiggy", LocalDateTime.of(2025, 9, 26, 21, 0), "Swiggy", "Dinner", 4_000,
-            Categories.Food, institution = Institutions.PhonePe),
+            Categories.Dining, institution = Institutions.PhonePe),
     )
 
     private val august2025 = listOf(
@@ -240,7 +240,7 @@ object Fixtures {
         tx("au25_amazon", LocalDateTime.of(2025, 8, 21, 14, 0), "Amazon", "Home supplies", 6_000,
             Categories.Shopping, instrument = Instrument.CREDIT_CARD, institution = Institutions.Icici),
         tx("au25_swiggy", LocalDateTime.of(2025, 8, 27, 21, 0), "Swiggy", "Dinner", 4_000,
-            Categories.Food, institution = Institutions.PhonePe),
+            Categories.Dining, institution = Institutions.PhonePe),
     )
 
     private val july2025 = listOf(
@@ -253,7 +253,7 @@ object Fixtures {
         tx("jl25_amazon", LocalDateTime.of(2025, 7, 19, 15, 0), "Amazon", "Household order", 5_000,
             Categories.Shopping, instrument = Instrument.CREDIT_CARD, institution = Institutions.Icici),
         tx("jl25_swiggy", LocalDateTime.of(2025, 7, 25, 21, 0), "Swiggy", "Dinner", 4_000,
-            Categories.Food, institution = Institutions.PhonePe),
+            Categories.Dining, institution = Institutions.PhonePe),
     )
 
     private val june2025 = listOf(
@@ -266,7 +266,7 @@ object Fixtures {
         tx("j25_amazon", LocalDateTime.of(2025, 6, 20, 14, 0), "Amazon", "Household order", 6_000,
             Categories.Shopping, instrument = Instrument.CREDIT_CARD, institution = Institutions.Icici),
         tx("j25_swiggy", LocalDateTime.of(2025, 6, 26, 21, 0), "Swiggy", "Dinner", 4_000,
-            Categories.Food, institution = Institutions.PhonePe),
+            Categories.Dining, institution = Institutions.PhonePe),
     )
 
     val transactions: List<Transaction> =

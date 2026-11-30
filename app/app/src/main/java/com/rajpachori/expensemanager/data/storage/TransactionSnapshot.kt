@@ -101,6 +101,7 @@ object TransactionCodec {
 
     fun toDomain(stored: StoredTransaction): Transaction {
         val category = Categories.all.firstOrNull { it.id == stored.categoryId }
+            ?: Categories.byName(stored.categoryName)
             ?: Category(stored.categoryId, stored.categoryName, stored.categoryIconKey)
         val institution = stored.institutionId?.let {
             Institution(

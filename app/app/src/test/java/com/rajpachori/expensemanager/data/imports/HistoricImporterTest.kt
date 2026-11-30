@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 
@@ -27,7 +28,7 @@ class HistoricImporterTest {
     ): HistoricImporter {
         val all = mutableListOf(
             Categories.Health,
-            Categories.Food,
+            Categories.Dining,
             Categories.Transfers,
             Categories.Uncategorized,
         )
@@ -164,7 +165,7 @@ class HistoricImporterTest {
         val row = repository.transactions(Scope.ALL).single()
         assertEquals("Cafe", row.merchant)
         assertEquals(Instrument.CASH, row.instrument)
-        assertEquals("Food", row.category.name)
+        assertEquals("Dining", row.category.name)
     }
 
     @Test
@@ -212,6 +213,27 @@ class HistoricImporterTest {
     }
 
     @Test
+    fun `serial dates are reconciled with the month column`() = runBlocking {
+        val repository = FakeTransactionRepository(emptyList())
+
+        importer(repository).importTable(
+            table(
+                "42042,,Jul 2015,Swapped,100,Cash,Yes,Dining,,",
+                "42705,,Dec 2015,Wrong Year,100,Cash,Yes,Dining,,",
+                "42659,,Nov 2016,One Month Off,100,Cash,Yes,Dining,,",
+                "42198,,Jul 2015,Correct,100,Cash,Yes,Dining,,",
+            ),
+        )
+
+        val dates = repository.transactions(Scope.ALL)
+            .associate { it.merchant to it.occurredAt.atZone(AppZone).toLocalDate() }
+        assertEquals(LocalDate.of(2015, 7, 2), dates["Swapped"])
+        assertEquals(LocalDate.of(2015, 12, 1), dates["Wrong Year"])
+        assertEquals(LocalDate.of(2016, 11, 16), dates["One Month Off"])
+        assertEquals(LocalDate.of(2015, 7, 13), dates["Correct"])
+    }
+
+    @Test
     fun `imports only rows up to the chosen month`() = runBlocking {
         val repository = FakeTransactionRepository(emptyList())
 
@@ -236,7 +258,7 @@ class HistoricImporterTest {
             amountMinor = 10_000,
             direction = Direction.EXPENSE,
             instrument = Instrument.CASH,
-            category = Categories.Food,
+            category = Categories.Dining,
             institution = null,
             occurredAt = LocalDateTime.of(2024, 1, 10, 10, 0).atZone(AppZone).toInstant(),
         )

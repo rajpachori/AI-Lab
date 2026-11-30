@@ -24,7 +24,8 @@ class CategoryStore(
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val custom: MutableList<Category> = load()
 
-    fun all(): List<Category> = Categories.all + custom
+    fun all(): List<Category> =
+        Categories.all + custom.filterNot { Categories.byName(it.name) != null }
 
     fun find(id: String): Category? = all().firstOrNull { it.id == id }
 
@@ -33,6 +34,7 @@ class CategoryStore(
         val name = rawName.trim()
         if (name.isBlank()) return null
         if (all().any { it.name.equals(name, ignoreCase = true) }) return null
+        if (Categories.byName(name) != null) return null
 
         val category = Category(
             id = "cat_custom_" + UUID.randomUUID().toString().take(8),

@@ -24,7 +24,7 @@ class SmsImporterTest {
         amountMinor = 10_000,
         direction = Direction.EXPENSE,
         instrument = Instrument.CASH,
-        category = Categories.Food,
+        category = Categories.Dining,
         institution = null,
         occurredAt = at.atZone(AppZone).toInstant(),
         sourceSms = SourceSms(

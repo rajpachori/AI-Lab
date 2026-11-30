@@ -48,7 +48,7 @@ class AddTransactionViewModelTest {
         vm.save(
             amountMinor = 129_900,
             merchant = "Cafe Coffee Day",
-            category = Categories.Food,
+            category = Categories.Dining,
             direction = Direction.EXPENSE,
             notes = "Breakfast",
         )
@@ -58,7 +58,7 @@ class AddTransactionViewModelTest {
         val row = repository.transactions(Scope.ALL).single()
         assertEquals("Cafe Coffee Day", row.merchant)
         assertEquals(129_900L, row.amountMinor)
-        assertEquals("cat_food", row.category.id)
+        assertEquals("cat_dining", row.category.id)
         assertEquals("Breakfast", row.notes)
         assertTrue(row.id.startsWith("manual_"))
         assertEquals(129_900L, repository.summary(Scope.ALL).totalMinor)
@@ -73,7 +73,7 @@ class AddTransactionViewModelTest {
             now = { Instant.EPOCH },
         )
 
-        vm.save(0, "Shop", Categories.Food, Direction.EXPENSE, "")
+        vm.save(0, "Shop", Categories.Dining, Direction.EXPENSE, "")
 
         assertFalse(vm.state.value.saved)
         assertTrue(repository.transactions(Scope.ALL).isEmpty())

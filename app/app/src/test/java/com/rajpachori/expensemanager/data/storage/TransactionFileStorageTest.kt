@@ -28,7 +28,7 @@ class TransactionFileStorageTest {
     private val kim: Transaction = Fixtures.transactions.first { it.id == "j26_kims" }.copy(
         notes = "Lunch with family",
         tag = "Family",
-        category = Categories.Food,
+        category = Categories.Dining,
         userEdited = true,
         sourceSms = SourceSms(
             sender = "ICICIB",

@@ -242,7 +242,7 @@ class HistoricImporter(
             if (date.year !in 2000..2100) return null
             val fraction = numeric - days
             val time = if (fraction > 0.00001) timeFromFraction(fraction) else null
-            return ParsedDate(date, time)
+            return ParsedDate(reconcileWithMonth(date, monthHint), time)
         }
 
         // Some sheets write date and time in one cell: "18-11-2026 11:33 AM".
@@ -253,6 +253,33 @@ class HistoricImporter(
         }
 
         return parseDateOnly(text, monthHint)?.let { ParsedDate(it, null) }
+    }
+
+    /**
+     * Serial dates are already concrete values, so a spreadsheet that misparsed
+     * dd/MM as MM/dd (or has a year/month typo) can only be recovered with the
+     * MONTH column. Try the three corrections the workbook needs, in order: swap
+     * day/month, hint year, then hint month. No hint or no match leaves it alone.
+     */
+    private fun reconcileWithMonth(date: LocalDate, hint: YearMonth?): LocalDate {
+        if (hint == null || YearMonth.from(date) == hint) return date
+
+        val swapped = runCatching {
+            LocalDate.of(date.year, date.dayOfMonth, date.monthValue)
+        }.getOrNull()
+        if (swapped != null && YearMonth.from(swapped) == hint) return swapped
+
+        val correctedYear = runCatching {
+            LocalDate.of(hint.year, date.monthValue, date.dayOfMonth)
+        }.getOrNull()
+        if (correctedYear != null && YearMonth.from(correctedYear) == hint) return correctedYear
+
+        val correctedMonth = runCatching {
+            LocalDate.of(date.year, hint.monthValue, date.dayOfMonth)
+        }.getOrNull()
+        if (correctedMonth != null && YearMonth.from(correctedMonth) == hint) return correctedMonth
+
+        return date
     }
 
     private fun parseDateOnly(text: String, monthHint: YearMonth?): LocalDate? {
@@ -398,9 +425,11 @@ class HistoricImporter(
 
         /** Common category spellings mapped onto the built-in categories. */
         val categoryAliases = mapOf(
-            "FOOD & DRINKS" to "Food",
-            "FOOD AND DRINKS" to "Food",
-            "FOOD" to "Food",
+            "FOOD & DRINKS" to "Dining",
+            "FOOD AND DRINKS" to "Dining",
+            "FOOD" to "Dining",
+            "DINING" to "Dining",
+            "DINE" to "Dining",
             "GROCERIES" to "Groceries",
             "GROCERY" to "Groceries",
             "HEALTH" to "Health",
@@ -419,8 +448,8 @@ class HistoricImporter(
             "TELEPHONE" to "Bills",
             "RECHARGE" to "Bills",
             "RENT" to "Rent",
-            "EDUCATION" to "Education",
-            "LEARNING" to "Education",
+            "EDUCATION" to "Learning",
+            "LEARNING" to "Learning",
             "TRANSFER" to "Transfers",
             "TRANSFERS" to "Transfers",
             "ACCOUNT TRANSFER" to "Transfers",

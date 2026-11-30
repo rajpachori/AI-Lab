@@ -98,12 +98,12 @@ class FakeTransactionRepositoryTest {
         val repo = FakeTransactionRepository()
         val updated = repo.patch(
             id = "j26_kims",
-            category = Categories.Food,
+            category = Categories.Dining,
             notes = "  Lunch with family  ",
             merchant = "Kims Hospital",
         )
 
-        assertEquals("cat_food", updated?.category?.id)
+        assertEquals("cat_dining", updated?.category?.id)
         assertEquals("Lunch with family", updated?.notes)
         assertEquals("Kims Hospital", updated?.merchant)
         assertTrue(updated?.userEdited == true)

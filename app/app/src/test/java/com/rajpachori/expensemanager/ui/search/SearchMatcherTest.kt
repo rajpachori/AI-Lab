@@ -19,7 +19,7 @@ class SearchMatcherTest {
         amountMinor = 25_050,
         direction = Direction.EXPENSE,
         instrument = Instrument.UPI,
-        category = Categories.Food,
+        category = Categories.Dining,
         institution = null,
         occurredAt = LocalDateTime.of(2026, 11, 26, 9, 30).atZone(AppZone).toInstant(),
         notes = "Met Anshita",
@@ -39,7 +39,7 @@ class SearchMatcherTest {
 
     @Test
     fun `matches category description and notes`() {
-        assertTrue(transaction.matchesSearch("food"))
+        assertTrue(transaction.matchesSearch("dining"))
         assertTrue(transaction.matchesSearch("breakfast"))
         assertTrue(transaction.matchesSearch("anshita"))
     }

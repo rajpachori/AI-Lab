@@ -19,7 +19,7 @@ class TransactionFilterTest {
         merchant: String = "Shop",
         amountMinor: Long = 10_000,
         direction: Direction = Direction.EXPENSE,
-        category: Category = Categories.Food,
+        category: Category = Categories.Dining,
         date: LocalDate = LocalDate.of(2026, 11, 10),
         status: ParseStatus = ParseStatus.PARSED,
     ) = Transaction(
@@ -47,7 +47,7 @@ class TransactionFilterTest {
     fun `matches direction and category`() {
         val filter = TransactionFilter(
             direction = Direction.EXPENSE,
-            categoryId = Categories.Food.id,
+            categoryId = Categories.Dining.id,
         )
 
         assertTrue(filter.matches(transaction("a", direction = Direction.EXPENSE)))

@@ -122,7 +122,7 @@ class SmsParserTest {
 
         assertEquals(50_000L, transaction.amountMinor)
         assertEquals("Swiggy", transaction.merchant)
-        assertEquals("cat_food", transaction.category.id)
+        assertEquals("cat_dining", transaction.category.id)
         assertEquals(Instrument.UPI, transaction.instrument)
     }
 
@@ -221,7 +221,7 @@ class SmsParserTest {
         assertEquals(50_000L, transaction.amountMinor)
         assertEquals(Direction.EXPENSE, transaction.direction)
         assertEquals("Swiggy", transaction.merchant)
-        assertEquals("cat_food", transaction.category.id)
+        assertEquals("cat_dining", transaction.category.id)
         assertEquals("1234", transaction.institution?.accountSuffix)
         assertEquals(LocalDateTime.of(2026, 11, 25, 20, 30), localDateTime(transaction.occurredAt))
     }

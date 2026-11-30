@@ -60,14 +60,14 @@ class TransactionInfoViewModelTest {
         val vm = viewModel()
 
         vm.update(
-            category = Categories.Food,
+            category = Categories.Dining,
             direction = Direction.INCOME,
             merchant = "Kims Hospital",
             notes = "  Lunch after discharge  ",
         )
 
         val updated = vm.state.value.transaction!!
-        assertEquals(Categories.Food, updated.category)
+        assertEquals(Categories.Dining, updated.category)
         assertEquals(Direction.INCOME, updated.direction)
         assertEquals("Kims Hospital", updated.merchant)
         assertEquals("Lunch after discharge", updated.notes)
