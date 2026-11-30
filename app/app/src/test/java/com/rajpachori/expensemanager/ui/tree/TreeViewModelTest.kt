@@ -43,7 +43,7 @@ class TreeViewModelTest {
         val state = viewModel().state.value
 
         assertFalse(state.loading)
-        assertEquals(89_214_500L, state.summary?.totalMinor)
+        assertEquals(89_260_000L, state.summary?.totalMinor)
         assertEquals(listOf(2026, 2025), state.summary?.years?.map { it.year })
         assertEquals(setOf(2026), state.expandedYears)
         assertEquals(PeriodSelection.All, state.selected)
@@ -87,7 +87,7 @@ class TreeViewModelTest {
 
         assertEquals(june, vm.state.value.selected)
         assertEquals(Scope.MONTH, vm.state.value.selected.scope)
-        assertEquals(13_196_300L, vm.state.value.summary
+        assertEquals(13_241_800L, vm.state.value.summary
             ?.years?.first { it.year == 2026 }
             ?.months?.first { it.month == 6 }
             ?.amountMinor)
@@ -123,6 +123,6 @@ class TreeViewModelTest {
 
         assertEquals(listOf(2025, 2026), state.trend.map { it.year })
         assertEquals(40_082_500L, state.trend.first().amountMinor)
-        assertEquals(49_132_000L, state.trend.last().amountMinor)
+        assertEquals(49_177_500L, state.trend.last().amountMinor)
     }
 }

@@ -5,8 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -78,7 +76,6 @@ import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.CategoryBadge
 import com.rajpachori.expensemanager.ui.components.HeaderBackground
-import com.rajpachori.expensemanager.ui.components.HeaderChip
 import com.rajpachori.expensemanager.ui.components.InfoCard
 import com.rajpachori.expensemanager.ui.components.InstitutionCardIcon
 import com.rajpachori.expensemanager.ui.components.MailIcon
@@ -156,7 +153,9 @@ fun TransactionInfoScreen(
                     onEditMerchant = { editing = true },
                     onEdit = { editing = true },
                     onToggleDirection = { checked ->
-                        viewModel.setDirection(if (checked) Direction.EXPENSE else Direction.INCOME)
+                        viewModel.setDirection(
+                            if (checked) Direction.EXPENSE else Direction.NON_EXPENSE,
+                        )
                     },
                 )
             }
@@ -486,26 +485,22 @@ private fun InstitutionRow(
                 style = MaterialTheme.typography.bodyMedium,
                 color = InkMuted,
             )
-            if (transaction.direction == Direction.EXPENSE ||
-                transaction.direction == Direction.INCOME
-            ) {
-                Spacer(Modifier.width(Spacing.sm))
-                Switch(
-                    checked = transaction.direction == Direction.EXPENSE,
-                    onCheckedChange = onToggleDirection,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = BrandBlue,
-                        uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = Color(0xFFB9C3CF),
-                    ),
-                )
-            }
+            Spacer(Modifier.width(Spacing.sm))
+            Switch(
+                checked = transaction.direction == Direction.EXPENSE,
+                onCheckedChange = onToggleDirection,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = BrandBlue,
+                    uncheckedThumbColor = Color.White,
+                    uncheckedTrackColor = Color(0xFFB9C3CF),
+                ),
+            )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EditTransactionSheet(
     transaction: Transaction,
@@ -644,14 +639,28 @@ private fun EditTransactionSheet(
                     style = MaterialTheme.typography.titleMedium,
                     color = Ink,
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Direction.entries.forEach { option ->
-                        HeaderChip(
-                            label = option.accessibleLabel,
-                            selected = direction == option,
-                            onClick = { direction = option },
-                        )
-                    }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = if (direction == Direction.EXPENSE) "Expense" else "Non Expense",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Ink,
+                    )
+                    Switch(
+                        checked = direction == Direction.EXPENSE,
+                        onCheckedChange = {
+                            direction = if (it) Direction.EXPENSE else Direction.NON_EXPENSE
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = BrandBlue,
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = Color(0xFFB9C3CF),
+                        ),
+                    )
                 }
             }
 

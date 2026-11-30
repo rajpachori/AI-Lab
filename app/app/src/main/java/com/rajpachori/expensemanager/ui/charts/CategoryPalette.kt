@@ -29,6 +29,7 @@ import com.rajpachori.expensemanager.ui.theme.ChartSlate
 import com.rajpachori.expensemanager.ui.theme.ChartSteel
 import com.rajpachori.expensemanager.ui.theme.ChartTeal
 import com.rajpachori.expensemanager.ui.theme.ChartViolet
+import com.rajpachori.expensemanager.ui.theme.IncomeGreen
 import kotlin.math.absoluteValue
 
 private val chartPalette = listOf(
@@ -36,7 +37,7 @@ private val chartPalette = listOf(
     ChartIndigo, ChartCyan, ChartOrange, ChartPink, ChartMint, ChartSky,
     ChartNavy, ChartCoral, ChartPlum, ChartOlive, ChartGold, ChartSteel,
     ChartMagenta, ChartForest, ChartSand, ChartBrick, ChartAqua,
-    ChartPeriwinkle, ChartApricot, ChartLime, ChartSlate,
+    ChartPeriwinkle, ChartApricot, ChartLime, ChartSlate, IncomeGreen,
 )
 
 /** Stable colour per built-in category; custom categories cycle through the palette. */
@@ -50,6 +51,7 @@ fun categoryColor(category: Category): Color = when (category.iconKey) {
     "groceries" -> ChartGreen
     "health" -> ChartTeal
     "household" -> ChartOlive
+    "income" -> IncomeGreen
     "insurance" -> ChartSteel
     "interior" -> ChartSand
     "investment" -> ChartForest

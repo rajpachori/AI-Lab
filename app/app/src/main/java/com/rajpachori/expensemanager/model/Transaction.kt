@@ -27,14 +27,14 @@ data class Transaction(
     val deleted: Boolean = false,
 ) {
     /**
-     * How this row contributes to an expense total (D01/D02):
-     * expenses add, refunds subtract, income and transfers add nothing.
+     * How this row contributes to an expense total (D55):
+     * expenses add; everything else, including refunds, adds nothing.
      */
     val contributionMinor: Long
-        get() = when (direction) {
-            Direction.EXPENSE -> amountMinor
-            Direction.REFUND -> -amountMinor
-            Direction.INCOME, Direction.TRANSFER -> 0L
+        get() = when {
+            direction != Direction.EXPENSE -> 0L
+            category.iconKey == "refund" -> 0L
+            else -> amountMinor
         }
 
     /** Dedup identity for SMS-imported rows; null for manual rows (SMS-09). */

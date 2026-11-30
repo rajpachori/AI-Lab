@@ -68,7 +68,7 @@ class HistoricImporterTest {
     }
 
     @Test
-    fun `expense no becomes income unless it is a transfer`() = runBlocking {
+    fun `expense no becomes non expense`() = runBlocking {
         val repository = FakeTransactionRepository(emptyList())
 
         importer(repository).importTable(
@@ -79,8 +79,9 @@ class HistoricImporterTest {
         )
 
         val rows = repository.transactions(Scope.ALL)
-        assertEquals(Direction.INCOME, rows.first { it.merchant == "Salary" }.direction)
-        assertEquals(Direction.TRANSFER, rows.first { it.merchant == "Moved" }.direction)
+        assertEquals(Direction.NON_EXPENSE, rows.first { it.merchant == "Salary" }.direction)
+        assertEquals(Direction.NON_EXPENSE, rows.first { it.merchant == "Moved" }.direction)
+        assertEquals(Categories.Transfers, rows.first { it.merchant == "Moved" }.category)
     }
 
     @Test

@@ -92,7 +92,7 @@ class HistoricImporter(
                 merchant = merchant,
                 description = null,
                 amountMinor = amount,
-                direction = directionFor(expenseFlag, category.name),
+                direction = directionFor(expenseFlag),
                 instrument = source.instrument,
                 category = category,
                 institution = source.institution,
@@ -170,17 +170,13 @@ class HistoricImporter(
         return addCategory(name) ?: Categories.Uncategorized
     }
 
-    private fun directionFor(expenseFlag: String, category: String): Direction {
+    private fun directionFor(expenseFlag: String): Direction {
         val flag = expenseFlag.trim().uppercase(Locale.ROOT)
-        val isExpense = flag !in setOf("NO", "N", "FALSE", "0", "INCOME")
-        if (isExpense) return Direction.EXPENSE
-        if (category.equals(Categories.Transfers.name, ignoreCase = true) ||
-            category.contains("transfer", ignoreCase = true)
-        ) {
-            return Direction.TRANSFER
+        return if (flag in setOf("NO", "N", "FALSE", "0", "INCOME")) {
+            Direction.NON_EXPENSE
+        } else {
+            Direction.EXPENSE
         }
-        if (category.contains("refund", ignoreCase = true)) return Direction.REFUND
-        return Direction.INCOME
     }
 
     private fun parseSource(raw: String): PaymentSource {

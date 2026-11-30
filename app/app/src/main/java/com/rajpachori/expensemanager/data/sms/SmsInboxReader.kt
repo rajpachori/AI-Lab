@@ -17,10 +17,12 @@ import java.time.Instant
  */
 object SmsInboxReader {
 
+    /** Null means the provider was unavailable (for example, permission was revoked). */
     fun readInbox(
         context: Context,
         from: Instant = SmsImportPolicy.StartInstant,
-    ): List<SmsMessage> {
+        until: Instant = Instant.now(),
+    ): List<SmsMessage>? {
         val projection = arrayOf(
             Telephony.Sms._ID,
             Telephony.Sms.ADDRESS,
@@ -29,28 +31,29 @@ object SmsInboxReader {
         )
 
         val messages = mutableListOf<SmsMessage>()
-        context.contentResolver.query(
+        val cursor = context.contentResolver.query(
             Uri.parse("content://sms/inbox"),
             projection,
-            "${Telephony.Sms.DATE} >= ?",
-            arrayOf(from.toEpochMilli().toString()),
+            "${Telephony.Sms.DATE} >= ? AND ${Telephony.Sms.DATE} <= ?",
+            arrayOf(from.toEpochMilli().toString(), until.toEpochMilli().toString()),
             "${Telephony.Sms.DATE} DESC",
-        )?.use { cursor ->
-            val idColumn = cursor.getColumnIndexOrThrow(Telephony.Sms._ID)
-            val addressColumn = cursor.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
-            val bodyColumn = cursor.getColumnIndexOrThrow(Telephony.Sms.BODY)
-            val dateColumn = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
+        ) ?: return null
+        cursor.use {
+            val idColumn = it.getColumnIndexOrThrow(Telephony.Sms._ID)
+            val addressColumn = it.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
+            val bodyColumn = it.getColumnIndexOrThrow(Telephony.Sms.BODY)
+            val dateColumn = it.getColumnIndexOrThrow(Telephony.Sms.DATE)
 
-            while (cursor.moveToNext()) {
-                val address = cursor.getString(addressColumn) ?: continue
-                val body = cursor.getString(bodyColumn) ?: continue
+            while (it.moveToNext()) {
+                val address = it.getString(addressColumn) ?: continue
+                val body = it.getString(bodyColumn) ?: continue
                 if (!SmsParser.isSupportedSender(address)) continue
 
                 messages += SmsMessage(
-                    id = "sms_" + cursor.getLong(idColumn),
+                    id = "sms_" + it.getLong(idColumn),
                     sender = address,
                     body = body,
-                    receivedAt = Instant.ofEpochMilli(cursor.getLong(dateColumn)),
+                    receivedAt = Instant.ofEpochMilli(it.getLong(dateColumn)),
                 )
             }
         }

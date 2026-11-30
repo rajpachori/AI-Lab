@@ -61,14 +61,14 @@ class TransactionInfoViewModelTest {
 
         vm.update(
             category = Categories.Dining,
-            direction = Direction.INCOME,
+            direction = Direction.NON_EXPENSE,
             merchant = "Kims Hospital",
             notes = "  Lunch after discharge  ",
         )
 
         val updated = vm.state.value.transaction!!
         assertEquals(Categories.Dining, updated.category)
-        assertEquals(Direction.INCOME, updated.direction)
+        assertEquals(Direction.NON_EXPENSE, updated.direction)
         assertEquals("Kims Hospital", updated.merchant)
         assertEquals("Lunch after discharge", updated.notes)
         assertTrue(updated.userEdited)
@@ -80,12 +80,12 @@ class TransactionInfoViewModelTest {
         val repository = FakeTransactionRepository()
         val vm = viewModel(repository = repository)
 
-        vm.setDirection(Direction.INCOME)
+        vm.setDirection(Direction.NON_EXPENSE)
 
-        assertEquals(Direction.INCOME, vm.state.value.transaction?.direction)
-        // Kims was ₹499 of June spending; as income it no longer contributes.
+        assertEquals(Direction.NON_EXPENSE, vm.state.value.transaction?.direction)
+        // Kims was ₹499 of June spending; as Non Expense it no longer contributes.
         assertEquals(
-            13_196_300L - 49_900L,
+            13_241_800L - 49_900L,
             repository.summary(Scope.MONTH, year = 2026, month = 6).totalMinor,
         )
     }

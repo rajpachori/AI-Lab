@@ -7,6 +7,7 @@ import com.rajpachori.expensemanager.data.sms.DemoDataStore
 import com.rajpachori.expensemanager.data.sms.SmsImportCoordinator
 import com.rajpachori.expensemanager.data.sms.SmsImporter
 import com.rajpachori.expensemanager.data.sms.SmsRepair
+import com.rajpachori.expensemanager.data.sms.SmsScanStore
 import com.rajpachori.expensemanager.data.storage.TransactionFileStorage
 import java.io.File
 
@@ -61,6 +62,7 @@ object AppGraph {
 
         categories = CategoryStore(preferences)
         importCutoff = ImportCutoffStore(preferences)
+        val scanStore = SmsScanStore(preferences)
         driveBackup = DriveBackupManager(context) { repository.snapshot() }
         repository = FakeTransactionRepository(
             initial = initial,
@@ -78,6 +80,7 @@ object AppGraph {
             ),
             demoData = demoData,
             smsImportFrom = { importCutoff.smsImportFrom },
+            scanState = scanStore,
         )
         isReady = true
     }

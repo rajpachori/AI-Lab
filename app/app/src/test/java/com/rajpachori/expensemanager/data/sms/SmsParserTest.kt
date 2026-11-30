@@ -45,11 +45,11 @@ class SmsParserTest {
     fun `refund is not misread as income`() {
         val transaction = parse("sms_icici_refund")
 
-        assertEquals(Direction.REFUND, transaction.direction)
+        assertEquals(Direction.NON_EXPENSE, transaction.direction)
         assertEquals(129_900L, transaction.amountMinor)
         assertEquals(Instrument.CREDIT_CARD, transaction.instrument)
         assertEquals("Amazon", transaction.merchant)
-        assertEquals("cat_shopping", transaction.category.id)
+        assertEquals("cat_refund", transaction.category.id)
     }
 
     @Test
@@ -127,10 +127,10 @@ class SmsParserTest {
     }
 
     @Test
-    fun `transfer stays a transfer and is categorised as such`() {
+    fun `transfer becomes non expense and keeps its category`() {
         val transaction = parse("sms_hdfc_transfer")
 
-        assertEquals(Direction.TRANSFER, transaction.direction)
+        assertEquals(Direction.NON_EXPENSE, transaction.direction)
         assertEquals("cat_transfers", transaction.category.id)
         assertEquals("Anshita Pachori", transaction.merchant)
         assertEquals(2_000_000L, transaction.amountMinor)
@@ -150,9 +150,9 @@ class SmsParserTest {
     fun `income without a counterparty is explicitly unknown`() {
         val transaction = parse("sms_hdfc_salary")
 
-        assertEquals(Direction.INCOME, transaction.direction)
+        assertEquals(Direction.NON_EXPENSE, transaction.direction)
         assertEquals(SmsParser.UnknownMerchant, transaction.merchant)
-        assertEquals("cat_uncategorized", transaction.category.id)
+        assertEquals("cat_income", transaction.category.id)
         assertEquals(ParseStatus.NEEDS_REVIEW, transaction.parseStatus)
         assertEquals(6_000_000L, transaction.amountMinor)
     }
@@ -424,7 +424,7 @@ class SmsParserTest {
         val transaction = SmsParser.parse(message) ?: error("expected parse")
         assertEquals("Account 73222", transaction.merchant)
         assertEquals(5_000_000L, transaction.amountMinor)
-        assertEquals(Direction.INCOME, transaction.direction)
+        assertEquals(Direction.NON_EXPENSE, transaction.direction)
     }
 
     @Test

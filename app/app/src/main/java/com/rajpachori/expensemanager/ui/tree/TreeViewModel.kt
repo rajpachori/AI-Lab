@@ -143,7 +143,9 @@ class TreeViewModel(
             }
                 .onSuccess { rows ->
                     val totals = rows
-                        .filter { it.direction == Direction.EXPENSE || it.direction == Direction.REFUND }
+                        .filter {
+                            it.direction == Direction.EXPENSE && it.category.iconKey != "refund"
+                        }
                         .groupBy { it.category }
                         .map { (category, categoryRows) ->
                             CategoryTotal(

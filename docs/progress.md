@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.12.0** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.13.0** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -366,6 +366,12 @@ so a different machine builds into `app/app/build/` as usual.
   rows land in their intended month. The workbook's 27 categories replace the seeded
   twelve with Title Case names, alphabetical picker order, hand-drawn glyphs and a stable
   colour each; `Food`/`Education` map forward to `Dining`/`Learning`. VersionCode is 25.
+- **0.13.0:** direction reduced to Expense / Non Expense (legacy values migrate), refunds
+  no longer affect any total, and the new Income category joins the catalogue. The
+  Transaction Info timestamp includes the year. SMS scans are incremental: the last
+  successful scan is saved and later launches read only the new window with a five-minute
+  overlap. The old custom-category catalogue is cleared once so the picker shows only the
+  built-ins. VersionCode is 26.
 
 ## Acceptance tests per session
 
@@ -400,6 +406,9 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-11-27 | Import skips rows with zero/invalid amounts (42 in the supplied 2015–2025 workbook) and does not show a row-by-row error list yet (D46) | — |
 | 2026-11-27 | Replace-import deletes transactions only inside the shared month window; the category catalogue and preferences are kept (D50) | — |
 | 2026-11-30 | Category names/icons on already-imported rows update on launch; the 147 date fixes apply only on the next import of the workbook (D53/D54) | — |
+| 2026-11-30 | Refunds stay visible in lists but contribute 0; the app still shows only an expense total, not an income total (D55) | — |
+| 2026-11-30 | The first launch after upgrading performs one full SMS scan; later launches use the saved watermark (D57) | — |
+| 2026-11-30 | Old custom categories are purged once; unedited rows that referenced them keep their stored label until the workbook is re-imported (D59) | — |
 | 2026-11-28 | Historic import always replaces the file range through the chosen month; there is no “add without replacing” mode (D50) | — |
 | 2026-11-27 | The launch loader says “Preparing your transactions”; the SMS scan then uses the centred “Importing bank SMS” card (D48) | — |
 | 2026-11-26 | Custom categories live in preferences/Auto Backup; manual/Drive transaction backups carry their names inside rows but not the catalogue itself (D29) | — |

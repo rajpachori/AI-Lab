@@ -17,8 +17,8 @@ class DateFormatTest {
     }
 
     @Test
-    fun `full timestamp matches mockup 4`() {
-        assertEquals("Tue, 30th Jun, 11:02 AM", formatFullTimestamp(at(2026, 6, 30)))
+    fun `full timestamp includes the year`() {
+        assertEquals("Tue, 30th Jun 2026, 11:02 AM", formatFullTimestamp(at(2026, 6, 30)))
     }
 
     @Test

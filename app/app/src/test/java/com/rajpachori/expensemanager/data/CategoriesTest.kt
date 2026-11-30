@@ -6,9 +6,10 @@ import org.junit.Test
 class CategoriesTest {
 
     @Test
-    fun `contains the 27 workbook categories plus uncategorized`() {
-        assertEquals(28, Categories.all.size)
+    fun `contains the 28 categories plus uncategorized`() {
+        assertEquals(29, Categories.all.size)
         assertEquals(Categories.Uncategorized, Categories.all.last())
+        assertEquals(Categories.Income, Categories.all.first { it.name == "Income" })
     }
 
     @Test

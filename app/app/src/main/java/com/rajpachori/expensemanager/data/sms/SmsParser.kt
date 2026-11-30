@@ -196,6 +196,12 @@ object SmsParser {
     /** True when the sender belongs to one of the eight supported institutions (SMS-03, SMS-13). */
     fun isSupportedSender(sender: String): Boolean = resolveInstitution(sender) != null
 
+    /**
+     * The four things an SMS can describe. Only DEBIT is an expense; the others are
+     * Non Expense and are distinguished by their category (D55).
+     */
+    private enum class SmsKind { DEBIT, CREDIT, REFUND, TRANSFER }
+
     /** Returns null for anything that is not a supported financial transaction. */
     fun parse(message: SmsMessage): Transaction? {
         val institution = resolveInstitution(message.sender) ?: return null
@@ -211,10 +217,11 @@ object SmsParser {
         }
 
         val amountMinor = parseAmountMinor(body) ?: return null
-        val direction = parseDirection(lower) ?: return null
+        val kind = parseKind(lower) ?: return null
+        val direction = if (kind == SmsKind.DEBIT) Direction.EXPENSE else Direction.NON_EXPENSE
 
-        val merchant = extractMerchant(body, direction) ?: UnknownMerchant
-        val category = categoryFor(merchant, direction)
+        val merchant = extractMerchant(body, kind) ?: UnknownMerchant
+        val category = categoryFor(merchant, kind)
         val timestamp = parseTimestamp(body, message.receivedAt)
         val reference = extractReference(body)
         val suffix = extractAccountSuffix(body)
@@ -254,9 +261,9 @@ object SmsParser {
         return raw.replace(",", "").toBigDecimalOrNull()?.movePointRight(2)?.toLong()
     }
 
-    private fun parseDirection(lower: String): Direction? {
-        if (containsAny(lower, "refund", "reversal", "reversed")) return Direction.REFUND
-        if (containsAny(lower, "transferred", "transfer to", "trf to")) return Direction.TRANSFER
+    private fun parseKind(lower: String): SmsKind? {
+        if (containsAny(lower, "refund", "reversal", "reversed")) return SmsKind.REFUND
+        if (containsAny(lower, "transferred", "transfer to", "trf to")) return SmsKind.TRANSFER
 
         val debitAt = firstIndexOfAny(
             lower,
@@ -275,22 +282,22 @@ object SmsParser {
 
         return when {
             debitAt < 0 && creditAt < 0 -> null
-            debitAt < 0 -> Direction.INCOME
-            creditAt < 0 -> Direction.EXPENSE
+            debitAt < 0 -> SmsKind.CREDIT
+            creditAt < 0 -> SmsKind.DEBIT
             // ICICI often says "debited ... SAMEER NIMJE credited": the first verb wins.
-            debitAt < creditAt -> Direction.EXPENSE
-            else -> Direction.INCOME
+            debitAt < creditAt -> SmsKind.DEBIT
+            else -> SmsKind.CREDIT
         }
     }
 
     private fun firstIndexOfAny(text: String, vararg needles: String): Int =
         needles.map { text.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: -1
 
-    private fun extractMerchant(body: String, direction: Direction): String? {
+    private fun extractMerchant(body: String, kind: SmsKind): String? {
         merchantLabelPattern.find(body)?.let { match ->
             cleanMerchant(match.groupValues[1])?.let { return it }
         }
-        if (direction == Direction.EXPENSE) {
+        if (kind == SmsKind.DEBIT) {
             creditedPartyPattern.find(body)?.let { match ->
                 cleanMerchant(match.groupValues[1])?.let { return it }
             }
@@ -304,8 +311,8 @@ object SmsParser {
             return "Account " + match.groupValues[1]
         }
 
-        val patterns = when (direction) {
-            Direction.INCOME -> listOf(fromPattern, atPattern, towardsPattern, toPattern)
+        val patterns = when (kind) {
+            SmsKind.CREDIT -> listOf(fromPattern, atPattern, towardsPattern, toPattern)
             else -> listOf(atPattern, toPattern, towardsPattern, fromPattern)
         }
         patterns.forEach { pattern ->
@@ -359,8 +366,14 @@ object SmsParser {
         return candidate
     }
 
-    private fun categoryFor(merchant: String, direction: Direction): Category {
-        if (direction == Direction.TRANSFER) return Categories.Transfers
+    private fun categoryFor(merchant: String, kind: SmsKind): Category = when (kind) {
+        SmsKind.TRANSFER -> Categories.Transfers
+        SmsKind.REFUND -> Categories.Refund
+        SmsKind.CREDIT -> Categories.Income
+        SmsKind.DEBIT -> debitCategory(merchant)
+    }
+
+    private fun debitCategory(merchant: String): Category {
         val text = merchant.lowercase(Locale.ROOT)
         return when {
             containsAny(text, "kims", "apollo", "medical", "hospital", "pharmacy", "clinic", "health") ->

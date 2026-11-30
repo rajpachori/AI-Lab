@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +34,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -63,7 +64,6 @@ import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.HeaderBackground
-import com.rajpachori.expensemanager.ui.components.HeaderChip
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatFullTimestamp
 import com.rajpachori.expensemanager.ui.format.parseAmountInput
@@ -258,14 +258,28 @@ fun AddTransactionScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = Ink,
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Direction.entries.forEach { option ->
-                        HeaderChip(
-                            label = option.accessibleLabel,
-                            selected = direction == option,
-                            onClick = { direction = option },
-                        )
-                    }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = if (direction == Direction.EXPENSE) "Expense" else "Non Expense",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Ink,
+                    )
+                    Switch(
+                        checked = direction == Direction.EXPENSE,
+                        onCheckedChange = {
+                            direction = if (it) Direction.EXPENSE else Direction.NON_EXPENSE
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = BrandBlue,
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = Color(0xFFB9C3CF),
+                        ),
+                    )
                 }
             }
 

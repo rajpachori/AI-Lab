@@ -3,8 +3,9 @@ package com.rajpachori.expensemanager.data
 import com.rajpachori.expensemanager.model.Category
 
 /**
- * The 27 categories used by the historic workbook, in the alphabetical order the
- * picker shows (D54), followed by the internal Uncategorized bucket.
+ * The workbook's 27 categories plus a first-class Income category, in the
+ * alphabetical order the picker shows (D54/D56), followed by the internal
+ * Uncategorized bucket.
  *
  * `Food` and `Education` were replaced by the workbook's `Dining` and `Learning`;
  * [legacyNames] keeps older stored rows resolving to the new categories.
@@ -19,6 +20,7 @@ object Categories {
     val Groceries = Category("cat_groceries", "Groceries", "groceries")
     val Health = Category("cat_health", "Health", "health")
     val Household = Category("cat_household", "Household", "household")
+    val Income = Category("cat_income", "Income", "income")
     val Insurance = Category("cat_insurance", "Insurance", "insurance")
     val Interior = Category("cat_interior", "Interior", "interior")
     val Investment = Category("cat_investment", "Investment", "investment")
@@ -41,9 +43,9 @@ object Categories {
 
     val all: List<Category> = listOf(
         Bills, Business, Charity, Dining, Entertainment, Gifts, Groceries, Health,
-        Household, Insurance, Interior, Investment, Kids, Learning, Loan, Maintenance,
-        Others, PersonalCare, Refund, Rent, Shopping, Transfers, Transport, Travel,
-        Vehicle, Wages, Withdrawals, Uncategorized,
+        Household, Income, Insurance, Interior, Investment, Kids, Learning, Loan,
+        Maintenance, Others, PersonalCare, Refund, Rent, Shopping, Transfers,
+        Transport, Travel, Vehicle, Wages, Withdrawals, Uncategorized,
     )
 
     /** Old names that should now resolve to a workbook category. */

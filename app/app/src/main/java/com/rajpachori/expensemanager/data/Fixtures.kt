@@ -76,7 +76,7 @@ object Fixtures {
         tx(
             "j26_transfer", LocalDateTime.of(2026, 6, 29, 9, 15), "Anshita Pachori",
             "Transfer to Anshita for expenses", 20_000, Categories.Transfers,
-            direction = Direction.TRANSFER, institution = Institutions.PhonePe,
+            direction = Direction.NON_EXPENSE, institution = Institutions.PhonePe,
         ),
         tx(
             "j26_srisai", LocalDateTime.of(2026, 6, 28, 20, 10), "Sri Sai Medical",
@@ -86,7 +86,7 @@ object Fixtures {
         ),
         tx(
             "j26_refund", LocalDateTime.of(2026, 6, 27, 12, 0), "Amazon", "Refund for order", 455,
-            Categories.Shopping, direction = Direction.REFUND,
+            Categories.Refund, direction = Direction.NON_EXPENSE,
             instrument = Instrument.CREDIT_CARD, institution = Institutions.Icici,
         ),
         tx(
@@ -107,7 +107,7 @@ object Fixtures {
         ),
         tx(
             "j26_salary", LocalDateTime.of(2026, 6, 1, 9, 0), "Salary — Jun", "Income", 60_000,
-            Categories.Uncategorized, direction = Direction.INCOME,
+            Categories.Income, direction = Direction.NON_EXPENSE,
             instrument = Instrument.NETBANKING, institution = Institutions.Icici,
         ),
     )
@@ -187,7 +187,7 @@ object Fixtures {
         tx("d25_swiggy", LocalDateTime.of(2025, 12, 25, 21, 0), "Swiggy", "Dinner", 2_000,
             Categories.Dining, institution = Institutions.PhonePe),
         tx("d25_salary", LocalDateTime.of(2025, 12, 1, 9, 0), "Salary — Dec", "Income", 60_000,
-            Categories.Uncategorized, direction = Direction.INCOME,
+            Categories.Income, direction = Direction.NON_EXPENSE,
             instrument = Instrument.NETBANKING, institution = Institutions.Icici),
     )
 

@@ -51,7 +51,7 @@ class TransactionFilterTest {
         )
 
         assertTrue(filter.matches(transaction("a", direction = Direction.EXPENSE)))
-        assertFalse(filter.matches(transaction("b", direction = Direction.INCOME)))
+        assertFalse(filter.matches(transaction("b", direction = Direction.NON_EXPENSE)))
         assertFalse(
             filter.matches(
                 transaction("c", category = Categories.Health),

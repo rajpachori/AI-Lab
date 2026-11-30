@@ -21,8 +21,8 @@ fun formatRowDate(occurredAt: Instant, zone: java.time.ZoneId = AppZone): String
     dayMonthFormat.format(occurredAt.atZone(zone))
 
 /**
- * Header line on Transaction Info, exactly as mockup 4 shows it:
- * "Tue, 30th Jun, 11:02 AM".
+ * Header line on Transaction Info and the Add date preview (D56):
+ * "Tue, 18th Dec 2025, 8:26 PM".
  */
 fun formatFullTimestamp(occurredAt: Instant, zone: java.time.ZoneId = AppZone): String {
     val local = occurredAt.atZone(zone)
@@ -32,6 +32,8 @@ fun formatFullTimestamp(occurredAt: Instant, zone: java.time.ZoneId = AppZone): 
         append(ordinal(local.dayOfMonth))
         append(' ')
         append(monthFormat.format(local))
+        append(' ')
+        append(local.year)
         append(", ")
         append(clockLabel(local))
     }

@@ -90,7 +90,7 @@ fun TransactionRow(
                 MoneyText(
                     amountMinor = amountMinor,
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (direction == Direction.INCOME) IncomeGreen else MaterialTheme.colorScheme.onSurface,
+                    color = if (direction == Direction.NON_EXPENSE) IncomeGreen else MaterialTheme.colorScheme.onSurface,
                 )
                 DirectionBadge(direction)
             }

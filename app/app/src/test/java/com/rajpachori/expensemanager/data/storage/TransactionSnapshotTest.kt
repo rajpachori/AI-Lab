@@ -40,4 +40,21 @@ class TransactionSnapshotTest {
         assertEquals(Categories.Dining, TransactionCodec.toDomain(food).category)
         assertEquals(Categories.Learning, TransactionCodec.toDomain(education).category)
     }
+
+    @Test
+    fun `retired directions become non expense`() {
+        val base = stored("4", "cat_income", "Income", "income")
+
+        listOf("INCOME", "REFUND", "TRANSFER", "NON_EXPENSE").forEach { legacy ->
+            assertEquals(
+                legacy,
+                Direction.NON_EXPENSE,
+                TransactionCodec.toDomain(base.copy(direction = legacy)).direction,
+            )
+        }
+        assertEquals(
+            Direction.EXPENSE,
+            TransactionCodec.toDomain(base.copy(direction = "EXPENSE")).direction,
+        )
+    }
 }

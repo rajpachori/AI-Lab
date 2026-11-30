@@ -34,14 +34,14 @@ change to both implementations.
 ## 2. Enums
 
 ```text
-Direction     EXPENSE | INCOME | REFUND | TRANSFER
+Direction     EXPENSE | NON_EXPENSE
 ParseStatus   PARSED | NEEDS_REVIEW | FAILED
 Instrument    DEBIT_CARD | CREDIT_CARD | UPI | NETBANKING | WALLET | UNKNOWN
 Scope         ALL | YEAR | MONTH
 ```
 
-`Direction` drives totals: `EXPENSE` and `REFUND` count (refund negative), `INCOME` and
-`TRANSFER` do not (D01, D02).
+`Direction` drives totals: only `EXPENSE` counts. `NON_EXPENSE` covers income,
+transfers and refunds; a `Refund` category never contributes to any total (D55).
 
 ## 3. Resources
 

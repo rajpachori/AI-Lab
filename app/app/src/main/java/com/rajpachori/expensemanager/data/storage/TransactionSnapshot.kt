@@ -127,7 +127,7 @@ object TransactionCodec {
             description = stored.description,
             amountMinor = stored.amountMinor,
             currency = stored.currency,
-            direction = enumOrDefault(stored.direction, Direction.EXPENSE),
+            direction = directionOf(stored.direction),
             instrument = enumOrDefault(stored.instrument, Instrument.UNKNOWN),
             category = category,
             institution = institution,
@@ -143,4 +143,11 @@ object TransactionCodec {
 
     private inline fun <reified T : Enum<T>> enumOrDefault(name: String, fallback: T): T =
         runCatching { enumValueOf<T>(name) }.getOrDefault(fallback)
+
+    /**
+     * Old backups stored INCOME, TRANSFER and REFUND as directions. All three now
+     * mean Non Expense; only an exact EXPENSE keeps contributing to totals (D55).
+     */
+    private fun directionOf(name: String): Direction =
+        if (name == Direction.EXPENSE.name) Direction.EXPENSE else Direction.NON_EXPENSE
 }

@@ -40,7 +40,7 @@ class TransactionListViewModelTest {
 
         assertFalse(state.loading)
         assertEquals(PeriodSelection.month(2026, 6), state.period)
-        assertEquals(13_196_300L, state.summary?.totalMinor)
+        assertEquals(13_241_800L, state.summary?.totalMinor)
         assertEquals(11, state.rows.size)
         assertEquals(state.rows.map { it.occurredAt }.sortedDescending(), state.rows.map { it.occurredAt })
         // The refund and transfer are present in the list, but not in the total.
@@ -54,7 +54,7 @@ class TransactionListViewModelTest {
 
         vm.selectPeriod(PeriodSelection.year(2026))
 
-        assertEquals(49_132_000L, vm.state.value.summary?.totalMinor)
+        assertEquals(49_177_500L, vm.state.value.summary?.totalMinor)
         assertEquals(36, vm.state.value.rows.size)
         assertEquals(PeriodSelection.year(2026), vm.state.value.period)
     }
@@ -65,7 +65,7 @@ class TransactionListViewModelTest {
 
         vm.selectPeriod(PeriodSelection.All)
 
-        assertEquals(89_214_500L, vm.state.value.summary?.totalMinor)
+        assertEquals(89_260_000L, vm.state.value.summary?.totalMinor)
         assertEquals(71, vm.state.value.rows.size)
     }
 
@@ -123,11 +123,11 @@ class TransactionListViewModelTest {
         val repository = FakeTransactionRepository()
         val vm = TransactionListViewModel(PeriodSelection.month(2026, 6), repository)
 
-        repository.patch("j26_swiggy", direction = Direction.INCOME)
+        repository.patch("j26_swiggy", direction = Direction.NON_EXPENSE)
         vm.refresh()
 
-        // Swiggy's ₹500 stops counting once it is marked as income.
-        assertEquals(13_196_300L - 50_000L, vm.state.value.summary?.totalMinor)
+        // Swiggy's ₹500 stops counting once it is marked Non Expense.
+        assertEquals(13_241_800L - 50_000L, vm.state.value.summary?.totalMinor)
         assertEquals(11, vm.state.value.rows.size)
     }
 
@@ -140,7 +140,7 @@ class TransactionListViewModelTest {
         vm.refresh()
 
         assertEquals(10, vm.state.value.rows.size)
-        assertEquals(13_196_300L - 50_000L, vm.state.value.summary?.totalMinor)
+        assertEquals(13_241_800L - 50_000L, vm.state.value.summary?.totalMinor)
     }
 
     @Test
@@ -169,12 +169,12 @@ class TransactionListViewModelTest {
     @Test
     fun `filter survives a period change`() = runTest {
         val vm = viewModel()
-        vm.applyFilter(TransactionFilter(direction = Direction.INCOME))
+        vm.applyFilter(TransactionFilter(direction = Direction.NON_EXPENSE))
 
         vm.selectPeriod(PeriodSelection.year(2026))
 
         val state = vm.state.value
-        assertTrue(state.rows.all { it.direction == Direction.INCOME })
+        assertTrue(state.rows.all { it.direction == Direction.NON_EXPENSE })
         assertEquals(
             state.rows.sumOf { it.contributionMinor },
             state.summary?.totalMinor,

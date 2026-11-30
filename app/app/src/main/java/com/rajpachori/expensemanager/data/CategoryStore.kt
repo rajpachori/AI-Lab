@@ -17,12 +17,24 @@ private data class StoredCategory(
  * Built-in categories plus user-created ones. Custom categories live in preferences
  * (and therefore Android Auto Backup); transactions also carry their category name,
  * so restored rows still display correctly even without the catalogue.
+ *
+ * v0.13.0 discards the pre-workbook custom catalogue once: older imports had created
+ * categories such as "Cash With", "Kids Expenses" and "Auto" that filled the picker
+ * (D59). Categories created after the purge are kept.
  */
 class CategoryStore(
     private val preferences: SharedPreferences,
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val custom: MutableList<Category> = load()
+
+    init {
+        if (!preferences.getBoolean(KEY_OLD_CLEARED, false)) {
+            custom.clear()
+            persist()
+            preferences.edit().putBoolean(KEY_OLD_CLEARED, true).apply()
+        }
+    }
 
     fun all(): List<Category> =
         Categories.all + custom.filterNot { Categories.byName(it.name) != null }
@@ -64,5 +76,6 @@ class CategoryStore(
 
     private companion object {
         const val KEY_CUSTOM = "custom_categories"
+        const val KEY_OLD_CLEARED = "custom_categories_v2_cleared"
     }
 }

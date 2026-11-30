@@ -19,13 +19,13 @@ class FakeTransactionRepositoryTest {
 
     @Test
     fun `root total matches the contract fixture`() = runBlocking {
-        assertEquals(89_214_500L, repository.summary().totalMinor)
+        assertEquals(89_260_000L, repository.summary().totalMinor)
     }
 
     @Test
-    fun `2026 totals 4 lakh 91 thousand 320`() = runBlocking {
+    fun `2026 totals expenses only`() = runBlocking {
         val summary = repository.summary(Scope.YEAR, year = 2026)
-        assertEquals(49_132_000L, summary.totalMinor)
+        assertEquals(49_177_500L, summary.totalMinor)
     }
 
     @Test
@@ -35,9 +35,9 @@ class FakeTransactionRepositoryTest {
     }
 
     @Test
-    fun `june 2026 totals 1 lakh 31 thousand 963`() = runBlocking {
+    fun `june 2026 totals expenses only`() = runBlocking {
         val summary = repository.summary(Scope.MONTH, year = 2026, month = 6)
-        assertEquals(13_196_300L, summary.totalMinor)
+        assertEquals(13_241_800L, summary.totalMinor)
     }
 
     @Test
@@ -58,25 +58,29 @@ class FakeTransactionRepositoryTest {
     }
 
     @Test
-    fun `income and transfers do not count as spending`() = runBlocking {
+    fun `income, transfers and refunds do not count as spending`() = runBlocking {
         val june = repository.transactions(Scope.MONTH, year = 2026, month = 6)
-        val income = june.filter { it.direction == Direction.INCOME }
-        val transfers = june.filter { it.direction == Direction.TRANSFER }
+        val income = june.single { it.id == "j26_salary" }
+        val transfer = june.single { it.id == "j26_transfer" }
+        val refund = june.single { it.id == "j26_refund" }
 
-        assertEquals(60_000_00L, income.sumOf { it.amountMinor })
-        assertEquals(20_000_00L, transfers.sumOf { it.amountMinor })
-        // Both are excluded: the month total only reflects expenses minus the refund.
-        assertEquals(13_196_300L, repository.summary(Scope.MONTH, 2026, 6).totalMinor)
+        assertEquals(Direction.NON_EXPENSE, income.direction)
+        assertEquals(Categories.Income, income.category)
+        assertEquals(Direction.NON_EXPENSE, transfer.direction)
+        assertEquals(Categories.Transfers, transfer.category)
+        assertEquals(Direction.NON_EXPENSE, refund.direction)
+        assertEquals(Categories.Refund, refund.category)
+        assertEquals(13_241_800L, repository.summary(Scope.MONTH, 2026, 6).totalMinor)
     }
 
     @Test
-    fun `refunds subtract from the month total`() = runBlocking {
+    fun `refunds contribute nothing to the month total`() = runBlocking {
         val june = repository.transactions(Scope.MONTH, year = 2026, month = 6)
         val expenses = june.filter { it.direction == Direction.EXPENSE }.sumOf { it.amountMinor }
-        val refunds = june.filter { it.direction == Direction.REFUND }.sumOf { it.amountMinor }
+        val refunds = june.filter { it.category == Categories.Refund }.sumOf { it.amountMinor }
 
         assertTrue(refunds > 0)
-        assertEquals(expenses - refunds, repository.summary(Scope.MONTH, 2026, 6).totalMinor)
+        assertEquals(expenses, repository.summary(Scope.MONTH, 2026, 6).totalMinor)
     }
 
     @Test

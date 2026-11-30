@@ -107,6 +107,7 @@ private fun CategoryGlyph(categoryId: String, modifier: Modifier = Modifier) {
             "cat_kids" -> kidsGlyph(stroke)
             "cat_investment" -> investmentGlyph(stroke)
             "cat_household" -> householdGlyph(stroke)
+            "cat_income" -> incomeGlyph(stroke)
             "cat_charity" -> charityGlyph(stroke)
             "cat_personal_care" -> personalCareGlyph(stroke)
             "cat_wages" -> wagesGlyph(stroke)
@@ -571,6 +572,37 @@ private fun DrawScope.householdGlyph(stroke: Stroke) {
         color = BrandBlue,
         start = Offset(size.width * 0.88f, size.height * 0.76f),
         end = Offset(size.width * 0.88f, size.height * 0.86f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.incomeGlyph(stroke: Stroke) {
+    val tray = Path().apply {
+        moveTo(size.width * 0.14f, size.height * 0.58f)
+        lineTo(size.width * 0.14f, size.height * 0.86f)
+        lineTo(size.width * 0.86f, size.height * 0.86f)
+        lineTo(size.width * 0.86f, size.height * 0.58f)
+    }
+    drawPath(tray, color = BrandBlue, style = stroke)
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.50f, size.height * 0.12f),
+        end = Offset(size.width * 0.50f, size.height * 0.62f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.38f, size.height * 0.50f),
+        end = Offset(size.width * 0.50f, size.height * 0.62f),
+        strokeWidth = stroke.width,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = BrandBlue,
+        start = Offset(size.width * 0.62f, size.height * 0.50f),
+        end = Offset(size.width * 0.50f, size.height * 0.62f),
         strokeWidth = stroke.width,
         cap = StrokeCap.Round,
     )
