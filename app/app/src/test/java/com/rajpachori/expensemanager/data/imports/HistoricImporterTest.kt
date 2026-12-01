@@ -235,6 +235,38 @@ class HistoricImporterTest {
     }
 
     @Test
+    fun `reimport removes phantom rows left before the file range`() = runBlocking {
+        val phantom = Transaction(
+            id = "hist_phantom",
+            merchant = "Shop",
+            description = null,
+            amountMinor = 49_000,
+            direction = Direction.EXPENSE,
+            instrument = Instrument.CASH,
+            category = Categories.Groceries,
+            institution = null,
+            occurredAt = LocalDateTime.of(2015, 1, 7, 10, 0).atZone(AppZone).toInstant(),
+        )
+        val unrelated = phantom.copy(
+            id = "hist_unrelated",
+            merchant = "Other",
+            occurredAt = LocalDateTime.of(2015, 1, 8, 10, 0).atZone(AppZone).toInstant(),
+        )
+        val repository = FakeTransactionRepository(listOf(phantom, unrelated))
+
+        importer(repository).importTable(
+            table("01-07-2015,10:00 AM,Jul 2015,Shop,490,Cash,Yes,Groceries,,"),
+            YearMonth.of(2025, 12),
+        )
+
+        val rows = repository.transactions(Scope.ALL)
+        assertTrue(rows.none { it.id == "hist_phantom" })
+        assertTrue(rows.any { it.id == "hist_unrelated" })
+        val shop = rows.first { it.merchant == "Shop" }
+        assertEquals(LocalDate.of(2015, 7, 1), shop.occurredAt.atZone(AppZone).toLocalDate())
+    }
+
+    @Test
     fun `imports only rows up to the chosen month`() = runBlocking {
         val repository = FakeTransactionRepository(emptyList())
 

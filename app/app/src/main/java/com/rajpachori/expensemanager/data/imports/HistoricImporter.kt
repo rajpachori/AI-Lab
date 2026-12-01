@@ -2,6 +2,7 @@ package com.rajpachori.expensemanager.data.imports
 
 import com.rajpachori.expensemanager.data.Categories
 import com.rajpachori.expensemanager.data.Institutions
+import com.rajpachori.expensemanager.data.SourceAccount
 import com.rajpachori.expensemanager.data.TransactionRepository
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Category
@@ -72,8 +73,15 @@ class HistoricImporter(
         val firstMonth = incoming.minOf { YearMonth.from(it.occurredAt.atZone(AppZone)) }
         val windowStart = firstMonth.atDay(1)
         val existing = repository.snapshot()
-        val kept = existing.filterNot { inRange(it, windowStart, cutoffDate) }
-        val removed = existing.count { !it.deleted && inRange(it, windowStart, cutoffDate) }
+        val incomingKeys = incoming.map(::contentKey).toHashSet()
+        val kept = existing.filterNot {
+            inRange(it, windowStart, cutoffDate) || isStaleMisparsedRow(it, windowStart, incomingKeys)
+        }
+        val removed = existing.count {
+            !it.deleted &&
+                (inRange(it, windowStart, cutoffDate) ||
+                    isStaleMisparsedRow(it, windowStart, incomingKeys))
+        }
 
         prepareForRealData()
         repository.restoreAll(kept + incoming)
@@ -170,6 +178,43 @@ class HistoricImporter(
     ): Boolean {
         val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
         return !date.isBefore(start) && !date.isAfter(end)
+    }
+
+    private data class ContentKey(
+        val merchant: String,
+        val amountMinor: Long,
+        val hour: Int,
+        val minute: Int,
+        val source: String,
+    )
+
+    private fun contentKey(transaction: Transaction): ContentKey {
+        val local = transaction.occurredAt.atZone(AppZone)
+        return ContentKey(
+            merchant = transaction.merchant.trim().lowercase(Locale.ROOT),
+            amountMinor = transaction.amountMinor,
+            hour = local.hour,
+            minute = local.minute,
+            source = SourceAccount.of(transaction).label.trim().lowercase(Locale.ROOT),
+        )
+    }
+
+    /**
+     * Older builds imported a dd/MM date as MM/dd, leaving phantom rows in the months
+     * just before the file's real first month (for example Jan–Jun 2015 before Jul
+     * 2015). Those rows are outside the normal replacement window, so drop a row when
+     * it was created by a historic import, sits earlier in the same year, and matches
+     * an incoming row on merchant, amount, time and source.
+     */
+    private fun isStaleMisparsedRow(
+        transaction: Transaction,
+        windowStart: LocalDate,
+        incomingKeys: Set<ContentKey>,
+    ): Boolean {
+        if (transaction.deleted || !transaction.id.startsWith("hist_")) return false
+        val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
+        if (date.year != windowStart.year || !date.isBefore(windowStart)) return false
+        return contentKey(transaction) in incomingKeys
     }
 
     private fun resolveCategory(raw: String): Category {
