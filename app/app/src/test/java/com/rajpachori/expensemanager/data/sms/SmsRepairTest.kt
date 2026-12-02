@@ -3,10 +3,15 @@ package com.rajpachori.expensemanager.data.sms
 import com.rajpachori.expensemanager.data.Categories
 import com.rajpachori.expensemanager.data.Fixtures
 import com.rajpachori.expensemanager.model.AppZone
+import com.rajpachori.expensemanager.model.Direction
+import com.rajpachori.expensemanager.model.Institution
+import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.SourceSms
+import com.rajpachori.expensemanager.model.Transaction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 class SmsRepairTest {
@@ -49,5 +54,41 @@ class SmsRepairTest {
         val repaired = SmsRepair.repairImportedFields(listOf(original)).single()
 
         assertSame(original, repaired)
+    }
+
+    private fun paymentRow(edited: Boolean = false) = Transaction(
+        id = "payment",
+        merchant = "HDFC Bank Cardmember",
+        description = null,
+        amountMinor = 5_823_500,
+        direction = Direction.NON_EXPENSE,
+        instrument = Instrument.CREDIT_CARD,
+        category = Categories.Uncategorized,
+        institution = Institution("hdfc", "HDFC", null),
+        occurredAt = LocalDateTime.of(2026, 1, 2, 20, 25).atZone(AppZone).toInstant(),
+        userEdited = edited,
+        sourceSms = SourceSms(
+            sender = "AX-HDFCBK-S",
+            receivedAt = LocalDateTime.of(2026, 1, 2, 20, 25).atZone(AppZone).toInstant(),
+            body = "HDFC Bank Cardmember, Payment of Rs 58235 was credited to your card " +
+                "ending 2205 on 01/JAN/2026.",
+        ),
+    )
+
+    @Test
+    fun `one-time repair adds the suffix and the parsed date`() {
+        val repaired = SmsRepair.repairSuffixAndDate(listOf(paymentRow())).single()
+
+        assertEquals("2205", repaired.institution?.accountSuffix)
+        assertEquals(LocalDate.of(2026, 1, 1), repaired.occurredAt.atZone(AppZone).toLocalDate())
+        assertEquals(5_823_500L, repaired.amountMinor)
+        assertEquals(Direction.NON_EXPENSE, repaired.direction)
+    }
+
+    @Test
+    fun `one-time repair leaves user edited rows alone`() {
+        val edited = paymentRow(edited = true)
+
+        assertSame(edited, SmsRepair.repairSuffixAndDate(listOf(edited)).single())
     }
 }

@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.15.1** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.15.2** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -391,6 +391,9 @@ so a different machine builds into `app/app/build/` as usual.
   within two days, instead of always being exported as mismatches. SMS parsing also
   captures “card ending 2205” as the account suffix and accepts `01/JAN/2026`-style
   dates. VersionCode is 30.
+- **0.15.2:** one-time repair on first launch re-parses non-edited SMS rows and copies
+  the account suffix and parsed timestamp, so older rows now show `HDFC 2205` and the
+  SMS date. Amounts, notes, categories and edits are untouched. VersionCode is 31.
 
 ## Acceptance tests per session
 

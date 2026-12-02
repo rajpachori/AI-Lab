@@ -57,8 +57,17 @@ object AppGraph {
 
         val storage = TransactionFileStorage(File(context.filesDir, "transactions.json"))
         val loaded = storage.load() ?: emptyList()
-        val initial = SmsRepair.repairImportedFields(loaded)
+        val regularRepair = SmsRepair.repairImportedFields(loaded)
+        val suffixDateRepaired = preferences.getBoolean(KEY_SMS_SUFFIX_DATE_REPAIR, false)
+        val initial = if (suffixDateRepaired) {
+            regularRepair
+        } else {
+            SmsRepair.repairSuffixAndDate(regularRepair)
+        }
         if (initial != loaded) storage.save(initial)
+        if (!suffixDateRepaired) {
+            preferences.edit().putBoolean(KEY_SMS_SUFFIX_DATE_REPAIR, true).apply()
+        }
 
         categories = CategoryStore(preferences)
         importCutoff = ImportCutoffStore(preferences)
@@ -100,4 +109,6 @@ object AppGraph {
             demoDataStore.markDemoCleared()
         }
     }
+
+    private const val KEY_SMS_SUFFIX_DATE_REPAIR = "sms_suffix_date_repair_v1"
 }
