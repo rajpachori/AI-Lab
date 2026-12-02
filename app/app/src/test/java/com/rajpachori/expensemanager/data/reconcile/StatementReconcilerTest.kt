@@ -23,7 +23,7 @@ class StatementReconcilerTest {
         merchant: String,
         amountMinor: Long,
         direction: Direction = Direction.EXPENSE,
-        last4: String = "2205",
+        last4: String? = "2205",
         reference: String? = null,
     ) = Transaction(
         id = id,
@@ -136,6 +136,45 @@ class StatementReconcilerTest {
         assertEquals(1, result.outcome.probable)
         assertEquals(1, result.mismatches.size)
         assertTrue(result.mismatches.single().notes.contains("Possible match"))
+    }
+
+    @Test
+    fun `card payment matches a suffixless app row on amount and date`() {
+        val existing = listOf(
+            transaction(
+                "a",
+                LocalDate.of(2026, 1, 2),
+                "HDFC Bank Cardmember",
+                5_823_500,
+                direction = Direction.NON_EXPENSE,
+                last4 = null,
+            ),
+        )
+        val session = ReconcileSession(existing)
+
+        val result = session.reconcile(
+            ParsedStatement(
+                "card.pdf", StatementKind.HDFC_CARD, "2205",
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 15),
+                listOf(
+                    StatementRow(
+                        date = LocalDate.of(2026, 1, 1),
+                        time = LocalTime.of(8, 46),
+                        description = "CREDIT CARD PAYMENTNet Banking (Ref# 00000000001201020518950)",
+                        amountMinor = 5_823_500,
+                        direction = Direction.NON_EXPENSE,
+                        reference = "00000000001201020518950",
+                        kind = StatementKind.HDFC_CARD,
+                        accountLast4 = "2205",
+                    ),
+                ),
+            ),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        assertEquals(1, result.outcome.matched)
+        assertTrue(result.mismatches.isEmpty())
     }
 
     @Test

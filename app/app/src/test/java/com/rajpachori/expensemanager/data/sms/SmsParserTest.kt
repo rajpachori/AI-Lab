@@ -428,6 +428,30 @@ class SmsParserTest {
     }
 
     @Test
+    fun `hdfc card payment ending captures suffix and slash month date`() {
+        val body = "HDFC Bank Cardmember, Payment of Rs 58235 was credited to your card " +
+            "ending 2205 on 01/JAN/2026."
+        val received = LocalDateTime.of(2026, 1, 2, 20, 25).atZone(AppZone).toInstant()
+
+        val transaction = SmsParser.parse(
+            SmsMessage(
+                id = "probe",
+                sender = "AX-HDFCBK-S",
+                body = body,
+                receivedAt = received,
+            ),
+        ) ?: error("expected the payment SMS to parse")
+
+        assertEquals("2205", transaction.institution?.accountSuffix)
+        assertEquals(Direction.NON_EXPENSE, transaction.direction)
+        assertEquals(5_823_500L, transaction.amountMinor)
+        assertEquals(
+            java.time.LocalDate.of(2026, 1, 1),
+            transaction.occurredAt.atZone(AppZone).toLocalDate(),
+        )
+    }
+
+    @Test
     fun `same message produces the same id and fingerprint`() {
         val first = parse("sms_phonepe_health")
         val second = parse("sms_phonepe_health")

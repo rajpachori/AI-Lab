@@ -48,13 +48,7 @@ class ReconcileSession(
         val mismatches = mutableListOf<Transaction>()
 
         rows.forEach { row ->
-            if (isCardPayment(row)) {
-                missing++
-                mismatches += toTransaction(row, "Card payment (settlement) — review")
-                return@forEach
-            }
-
-            val best = bestCandidate(row)
+            val best = if (isCardPayment(row)) paymentCandidate(row) else bestCandidate(row)
             when {
                 best != null && best.score >= MATCH_SCORE && best.strong -> {
                     used += best.transaction.id
@@ -110,6 +104,26 @@ class ReconcileSession(
         return candidates.firstOrNull()
     }
 
+    /**
+     * A card payment has no merchant in common with the SMS ("CREDIT CARD PAYMENT"
+     * versus "HDFC Bank Cardmember"). Match it on direction, amount and a two-day
+     * window instead, so a payment already stored by SMS is not exported again.
+     */
+    private fun paymentCandidate(row: StatementRow): Candidate? {
+        val match = existing.asSequence()
+            .filterNot { it.deleted || it.id in used }
+            .filter { it.direction == Direction.NON_EXPENSE && it.amountMinor == row.amountMinor }
+            .mapNotNull { transaction ->
+                val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
+                val days = abs(ChronoUnit.DAYS.between(row.date, date))
+                if (days <= 2) transaction to days else null
+            }
+            .sortedBy { it.second }
+            .firstOrNull()
+            ?: return null
+        return Candidate(match.first, score = 100, strong = true, probable = false)
+    }
+
     private fun score(row: StatementRow, transaction: Transaction): Candidate? {
         val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
         val days = abs(ChronoUnit.DAYS.between(row.date, date))
@@ -157,6 +171,7 @@ class ReconcileSession(
     }
 
     private fun noteFor(row: StatementRow): String = when {
+        isCardPayment(row) -> "Card payment (settlement) — review"
         row.kind == StatementKind.HDFC_SAVINGS && isOwnTransfer(row.description) ->
             "Transfer to own account/card — review"
         else -> "No match in app"

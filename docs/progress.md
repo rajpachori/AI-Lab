@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.15.0** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.15.1** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -387,6 +387,10 @@ so a different machine builds into `app/app/build/` as usual.
   (reference, amount, date, merchant), and produces one combined ten-column Excel of
   mismatched rows with `CATEGORY = Uncategorized`. Matched rows are untouched; card
   payments and own-account transfers are marked Non Expense with a note. VersionCode is 29.
+- **0.15.1:** card payments now match an existing Non Expense row with the same amount
+  within two days, instead of always being exported as mismatches. SMS parsing also
+  captures “card ending 2205” as the account suffix and accepts `01/JAN/2026`-style
+  dates. VersionCode is 30.
 
 ## Acceptance tests per session
 

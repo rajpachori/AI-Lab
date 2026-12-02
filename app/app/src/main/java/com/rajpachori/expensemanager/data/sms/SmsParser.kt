@@ -107,7 +107,7 @@ object SmsParser {
     )
 
     private val accountSuffixPattern = Regex(
-        """(?:X{2,}|\*{2,})(\d{3,4})\b|\b(?:Card|CC|A/c|Account)\s*(?:X{2,}|\*{2,})?(\d{3,4})\b""",
+        """(?:X{2,}|\*{2,})(\d{3,4})\b|\b(?:Card|CC|A/c|Account)\s*(?:X{2,}|\*{2,})?(\d{3,4})\b|\b(?:card\s+)?ending\s+(\d{3,4})\b""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -182,6 +182,10 @@ object SmsParser {
     )
     private val slashDate = Regex(
         """(?<!\d)(\d{1,2})/(\d{1,2})/(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val slashMonthNameDate = Regex(
+        """(?<!\d)(\d{1,2})/([A-Za-z]{3})/(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
         RegexOption.IGNORE_CASE,
     )
     private val numericDate = Regex(
@@ -468,6 +472,17 @@ object SmsParser {
             return buildTimestamp(
                 day = match.groupValues[1],
                 monthNumber = match.groupValues[2],
+                year = match.groupValues[3],
+                hour = match.groupValues[4],
+                minute = match.groupValues[5],
+                meridiem = match.groupValues[6],
+                receivedAt = receivedAt,
+            )
+        }
+        slashMonthNameDate.find(body)?.let { match ->
+            return buildTimestamp(
+                day = match.groupValues[1],
+                monthName = match.groupValues[2],
                 year = match.groupValues[3],
                 hour = match.groupValues[4],
                 minute = match.groupValues[5],
