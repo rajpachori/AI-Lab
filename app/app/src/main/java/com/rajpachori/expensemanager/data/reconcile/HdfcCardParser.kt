@@ -16,7 +16,7 @@ import java.util.Locale
 object HdfcCardParser {
 
     private val linePattern = Regex(
-        """^(\d{2}/\d{2}/\d{4})\|\s*(\d{2}:\d{2})\s+(.+)$""",
+        """^(\d{2}/\d{2}/\d{4})\s*\|\s*(\d{2}:\d{2})\s+(.+)$""",
     )
     private val amountPattern = Regex("""[C₹]\s*([\d,]+\.\d{2})""")
     private val dateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ENGLISH)

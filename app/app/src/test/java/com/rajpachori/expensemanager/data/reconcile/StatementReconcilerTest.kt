@@ -25,13 +25,14 @@ class StatementReconcilerTest {
         direction: Direction = Direction.EXPENSE,
         last4: String? = "2205",
         reference: String? = null,
+        instrument: Instrument = Instrument.CREDIT_CARD,
     ) = Transaction(
         id = id,
         merchant = merchant,
         description = null,
         amountMinor = amountMinor,
         direction = direction,
-        instrument = Instrument.CREDIT_CARD,
+        instrument = instrument,
         category = Categories.Uncategorized,
         institution = Institution("hdfc", "HDFC", last4),
         occurredAt = date.atTime(18, 8).atZone(AppZone).toInstant(),
@@ -175,6 +176,108 @@ class StatementReconcilerTest {
 
         assertEquals(1, result.outcome.matched)
         assertTrue(result.mismatches.isEmpty())
+    }
+
+    @Test
+    fun `card payment matches the card side`() {
+        val existing = listOf(
+            transaction(
+                "card",
+                LocalDate.of(2026, 2, 1),
+                "HDFC Bank Cardmember",
+                9_490_900,
+                direction = Direction.NON_EXPENSE,
+                last4 = "2205",
+            ),
+        )
+        val session = ReconcileSession(existing)
+
+        val result = session.reconcile(
+            statement(
+                listOf(
+                    row(
+                        LocalDate.of(2026, 2, 1),
+                        "CREDIT CARD PAYMENTNet Banking",
+                        9_490_900,
+                        Direction.NON_EXPENSE,
+                    ),
+                ),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        assertEquals(1, result.outcome.matched)
+        assertTrue(result.mismatches.isEmpty())
+    }
+
+    @Test
+    fun `card payment does not match the savings side of the transfer`() {
+        val existing = listOf(
+            transaction(
+                "savings",
+                LocalDate.of(2026, 2, 1),
+                "HDFC Bank Credit Card Payment",
+                9_490_900,
+                direction = Direction.NON_EXPENSE,
+                last4 = "6479",
+                instrument = Instrument.BANK,
+            ),
+        )
+        val session = ReconcileSession(existing)
+
+        val result = session.reconcile(
+            statement(
+                listOf(
+                    row(
+                        LocalDate.of(2026, 2, 1),
+                        "CREDIT CARD PAYMENTNet Banking",
+                        9_490_900,
+                        Direction.NON_EXPENSE,
+                    ),
+                ),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        assertEquals(0, result.outcome.matched)
+        assertEquals(1, result.outcome.missing)
+        assertEquals(1, result.mismatches.size)
+    }
+
+    @Test
+    fun `suffixless bank row does not hide a missing card payment`() {
+        val existing = listOf(
+            transaction(
+                "savings",
+                LocalDate.of(2026, 2, 1),
+                "HDFC Bank Credit Card Payment",
+                9_490_900,
+                direction = Direction.NON_EXPENSE,
+                last4 = null,
+                instrument = Instrument.BANK,
+            ),
+        )
+        val session = ReconcileSession(existing)
+
+        val result = session.reconcile(
+            statement(
+                listOf(
+                    row(
+                        LocalDate.of(2026, 2, 1),
+                        "CREDIT CARD PAYMENTNet Banking",
+                        9_490_900,
+                        Direction.NON_EXPENSE,
+                    ),
+                ),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        assertEquals(0, result.outcome.matched)
+        assertEquals(1, result.mismatches.size)
     }
 
     @Test

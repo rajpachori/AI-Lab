@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.15.2** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.15.3** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -394,6 +394,9 @@ so a different machine builds into `app/app/build/` as usual.
 - **0.15.2:** one-time repair on first launch re-parses non-edited SMS rows and copies
   the account suffix and parsed timestamp, so older rows now show `HDFC 2205` and the
   SMS date. Amounts, notes, categories and edits are untouched. VersionCode is 31.
+- **0.15.3:** card payments now match only the same card (last 4) or a suffixless
+  credit-card row. A savings-account debit for the same amount is a separate side of
+  the transfer, so a missing card-side payment is correctly flagged. VersionCode is 32.
 
 ## Acceptance tests per session
 

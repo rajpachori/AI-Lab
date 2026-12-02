@@ -2,6 +2,7 @@ package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.model.Direction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -30,5 +31,22 @@ class HdfcCardParserTest {
         assertEquals(1_002L, statement.rows[1].amountMinor)
         assertEquals(Direction.NON_EXPENSE, statement.rows[2].direction)
         assertEquals("00000000001201020518950", statement.rows[2].reference)
+    }
+
+    @Test
+    fun `reads a february card payment on its own line`() {
+        val lines = listOf(
+            "Credit Card No. 552260XXXXXX2205",
+            "Billing Period 14 Jan, 2026 - 13 Feb, 2026",
+            "01/02/2026| 08:16 CREDIT CARD PAYMENTNet Banking (Ref# 00000000000201019075856) + C 94,909.00 l",
+        )
+
+        val statement = HdfcCardParser.parse("card.pdf", lines)!!
+        val row = statement.rows.single()
+
+        assertEquals(9_490_900L, row.amountMinor)
+        assertEquals(Direction.NON_EXPENSE, row.direction)
+        assertEquals("00000000000201019075856", row.reference)
+        assertTrue(row.description.contains("CREDIT CARD PAYMENT"))
     }
 }

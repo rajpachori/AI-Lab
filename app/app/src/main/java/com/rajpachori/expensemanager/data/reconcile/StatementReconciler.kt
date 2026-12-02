@@ -106,13 +106,20 @@ class ReconcileSession(
 
     /**
      * A card payment has no merchant in common with the SMS ("CREDIT CARD PAYMENT"
-     * versus "HDFC Bank Cardmember"). Match it on direction, amount and a two-day
-     * window instead, so a payment already stored by SMS is not exported again.
+     * versus "HDFC Bank Cardmember"). Match it on direction, amount, a two-day window
+     * and the same card. A savings-account debit for the same amount is a different
+     * side of the transfer, so it must not hide a missing card-side row.
      */
     private fun paymentCandidate(row: StatementRow): Candidate? {
         val match = existing.asSequence()
             .filterNot { it.deleted || it.id in used }
             .filter { it.direction == Direction.NON_EXPENSE && it.amountMinor == row.amountMinor }
+            .filter { transaction ->
+                val sameCard = transaction.institution?.accountSuffix == row.accountLast4
+                val suffixlessCard = transaction.institution?.accountSuffix.isNullOrBlank() &&
+                    transaction.instrument == Instrument.CREDIT_CARD
+                sameCard || suffixlessCard
+            }
             .mapNotNull { transaction ->
                 val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
                 val days = abs(ChronoUnit.DAYS.between(row.date, date))
