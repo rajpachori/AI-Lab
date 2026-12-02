@@ -84,6 +84,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D61 | Bulk transactions | The Add control opens a menu with **Single transaction** (current form) and **Bulk transactions**. Bulk appends rows from an Import-format Excel/CSV file with no month prompt and no replacement. If rows already exist, the user chooses **Skip duplicates** or **Add anyway**. Repeats inside the file are kept (D52). | Requested 2026-12-01. |
 | D62 | Hidden JSON restore | Import/Export backup leave the menu, but the JSON restore path stays as a safety net. Long-press the "Expense Manager" title to open it. It restores data only and never links the JSON file as the Drive backup. | Requested 2026-12-01. |
 | D63 | Stale pre-range import rows | A historic import now removes leftover historic-import rows that sit before the file's first month in the same year and match an incoming row on merchant, amount, time and source. These are phantoms from the old dd/MM-as-MM/dd parse that the normal month replacement could not reach. Manual and SMS rows are never touched. | Reported 2026-12-01: a ₹490 row stayed on 7 Jan 2015 after the corrected row imported on 1 Jul 2015. |
+| D64 | Statement reconciliation | Choose the duration first, then select one or more statement PDFs. PdfBox extracts positioned words; HDFC savings is parsed by column position and HDFC credit card by line pattern. Matching uses account last 4, reference, amount, date and merchant similarity, with one app row usable only once across the queue. Output is one combined ten-column Excel of mismatched rows with `CATEGORY = Uncategorized`; matched rows are never changed. Card payments are included as Non Expense with a note, and savings withdrawals to own accounts/cards are marked Non Expense. HDFC profiles only in v1. | Requested 2026-12-02, with HDFC savings and card samples. |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -136,3 +137,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-11-30 | D55–D59: two-state direction, refunds excluded, Income category, incremental SMS scan, year in timestamps, and a one-time old-category purge. |
 | 2026-12-01 | D60–D62: Excel Drive backup with move, Bulk transactions under Add, and a hidden JSON restore. |
 | 2026-12-01 | D63: historic re-import removes phantom rows left before the file range by the old date misparse. |
+| 2026-12-02 | D64: PDF statement reconciliation for HDFC savings and credit cards, with a multi-file queue and one combined mismatch Excel. |

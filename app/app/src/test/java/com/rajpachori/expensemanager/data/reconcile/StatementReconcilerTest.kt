@@ -1,0 +1,201 @@
+package com.rajpachori.expensemanager.data.reconcile
+
+import com.rajpachori.expensemanager.data.Categories
+import com.rajpachori.expensemanager.model.AppZone
+import com.rajpachori.expensemanager.model.Direction
+import com.rajpachori.expensemanager.model.Institution
+import com.rajpachori.expensemanager.model.Instrument
+import com.rajpachori.expensemanager.model.SourceSms
+import com.rajpachori.expensemanager.model.Transaction
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.YearMonth
+
+class StatementReconcilerTest {
+
+    private fun transaction(
+        id: String,
+        date: LocalDate,
+        merchant: String,
+        amountMinor: Long,
+        direction: Direction = Direction.EXPENSE,
+        last4: String = "2205",
+        reference: String? = null,
+    ) = Transaction(
+        id = id,
+        merchant = merchant,
+        description = null,
+        amountMinor = amountMinor,
+        direction = direction,
+        instrument = Instrument.CREDIT_CARD,
+        category = Categories.Uncategorized,
+        institution = Institution("hdfc", "HDFC", last4),
+        occurredAt = date.atTime(18, 8).atZone(AppZone).toInstant(),
+        sourceSms = reference?.let {
+            SourceSms(
+                sender = "HDFC",
+                receivedAt = date.atTime(18, 8).atZone(AppZone).toInstant(),
+                body = "body",
+                reference = it,
+            )
+        },
+    )
+
+    private fun row(
+        date: LocalDate,
+        description: String,
+        amountMinor: Long,
+        direction: Direction = Direction.EXPENSE,
+        reference: String? = null,
+    ) = StatementRow(
+        date = date,
+        time = LocalTime.of(18, 8),
+        description = description,
+        amountMinor = amountMinor,
+        direction = direction,
+        reference = reference,
+        kind = StatementKind.HDFC_CARD,
+        accountLast4 = "2205",
+    )
+
+    private fun statement(rows: List<StatementRow>) = ParsedStatement(
+        fileName = "card.pdf",
+        kind = StatementKind.HDFC_CARD,
+        accountLast4 = "2205",
+        periodStart = LocalDate.of(2025, 11, 14),
+        periodEnd = LocalDate.of(2025, 12, 13),
+        rows = rows,
+    )
+
+    @Test
+    fun `matches same amount date and merchant`() {
+        val existing = listOf(
+            transaction("a", LocalDate.of(2025, 11, 16), "Life Style International", 725_214),
+        )
+        val session = ReconcileSession(existing)
+
+        val result = session.reconcile(
+            statement(listOf(row(LocalDate.of(2025, 11, 16), "EMI LIFE STYLE INTERNATIONAL", 725_214))),
+            YearMonth.of(2025, 11),
+            YearMonth.of(2025, 11),
+        )
+
+        assertEquals(1, result.outcome.matched)
+        assertTrue(result.mismatches.isEmpty())
+    }
+
+    @Test
+    fun `reference match survives a date gap`() {
+        val existing = listOf(
+            transaction(
+                "a", LocalDate.of(2025, 11, 16), "Raj Darshan Pachori", 3_500_000,
+                last4 = "6479", reference = "509110743616",
+            ),
+        )
+        val savingsRow = StatementRow(
+            date = LocalDate.of(2025, 11, 20),
+            time = null,
+            description = "IMPS RAJDARSHANPACHORI",
+            amountMinor = 3_500_000,
+            direction = Direction.EXPENSE,
+            reference = "0000509110743616",
+            kind = StatementKind.HDFC_SAVINGS,
+            accountLast4 = "6479",
+        )
+        val session = ReconcileSession(existing)
+
+        val result = session.reconcile(
+            ParsedStatement(
+                "savings.pdf", StatementKind.HDFC_SAVINGS, "6479",
+                LocalDate.of(2025, 11, 1), LocalDate.of(2025, 11, 30), listOf(savingsRow),
+            ),
+            YearMonth.of(2025, 11),
+            YearMonth.of(2025, 11),
+        )
+
+        assertEquals(1, result.outcome.matched)
+    }
+
+    @Test
+    fun `probable match is exported with a note`() {
+        val existing = listOf(
+            transaction("a", LocalDate.of(2025, 11, 16), "Life Style International", 725_214),
+        )
+        val session = ReconcileSession(existing)
+
+        val result = session.reconcile(
+            statement(listOf(row(LocalDate.of(2025, 11, 19), "EMI LIFE STYLE INTERNATIONAL", 725_214))),
+            YearMonth.of(2025, 11),
+            YearMonth.of(2025, 11),
+        )
+
+        assertEquals(1, result.outcome.probable)
+        assertEquals(1, result.mismatches.size)
+        assertTrue(result.mismatches.single().notes.contains("Possible match"))
+    }
+
+    @Test
+    fun `card payment is kept as non expense`() {
+        val session = ReconcileSession(emptyList())
+
+        val result = session.reconcile(
+            statement(
+                listOf(
+                    row(
+                        LocalDate.of(2025, 12, 1),
+                        "CREDIT CARD PAYMENTNet Banking",
+                        2_498_900,
+                        Direction.NON_EXPENSE,
+                    ),
+                ),
+            ),
+            YearMonth.of(2025, 12),
+            YearMonth.of(2025, 12),
+        )
+
+        assertEquals(1, result.outcome.missing)
+        val mismatch = result.mismatches.single()
+        assertEquals(Direction.NON_EXPENSE, mismatch.direction)
+        assertTrue(mismatch.notes.contains("Card payment"))
+    }
+
+    @Test
+    fun `one app row is used only once across the queue`() {
+        val existing = listOf(
+            transaction("a", LocalDate.of(2025, 11, 16), "Life Style International", 725_214),
+        )
+        val session = ReconcileSession(existing)
+
+        val result = session.reconcile(
+            statement(
+                listOf(
+                    row(LocalDate.of(2025, 11, 16), "EMI LIFE STYLE INTERNATIONAL", 725_214),
+                    row(LocalDate.of(2025, 11, 16), "EMI LIFE STYLE INTERNATIONAL", 725_214),
+                ),
+            ),
+            YearMonth.of(2025, 11),
+            YearMonth.of(2025, 11),
+        )
+
+        assertEquals(1, result.outcome.matched)
+        assertEquals(1, result.mismatches.size)
+    }
+
+    @Test
+    fun `rows outside the chosen duration are ignored`() {
+        val session = ReconcileSession(emptyList())
+
+        val result = session.reconcile(
+            statement(listOf(row(LocalDate.of(2025, 10, 31), "OUTSIDE", 10_000))),
+            YearMonth.of(2025, 11),
+            YearMonth.of(2025, 11),
+        )
+
+        assertEquals(0, result.outcome.parsedRows)
+        assertTrue(result.mismatches.isEmpty())
+    }
+}

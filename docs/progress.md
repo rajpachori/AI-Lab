@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.14.1** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.15.0** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -382,6 +382,11 @@ so a different machine builds into `app/app/build/` as usual.
   left *before* the file's first month (for example a ₹490 row on 7 Jan 2015 when the
   corrected row is 1 Jul 2015). Only historic-import rows are considered; manual and SMS
   rows are untouched. VersionCode is 28.
+- **0.15.0:** statement reconciliation for HDFC. Choose a duration, select one or more
+  savings/card PDFs, and the app parses them with PdfBox, matches per account last 4
+  (reference, amount, date, merchant), and produces one combined ten-column Excel of
+  mismatched rows with `CATEGORY = Uncategorized`. Matched rows are untouched; card
+  payments and own-account transfers are marked Non Expense with a note. VersionCode is 29.
 
 ## Acceptance tests per session
 
@@ -422,6 +427,10 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-12-01 | The Drive `.xlsx` is data-only: it has no tombstones or SMS provenance, so a restore can let SMS re-create a deleted row after the cutoff. The hidden JSON restore remains for old full snapshots (D60/D62) | — |
 | 2026-12-01 | Bulk duplicate detection is exact on date, time to the minute, merchant, amount and source; a changed timestamp or source will not be flagged (D61) | — |
 | 2026-12-01 | Android Auto Backup can restore an old `transactions.json` after a reinstall; re-importing with D63 removes the matching phantom rows, and unrelated old rows remain until app data is cleared | — |
+| 2026-12-02 | Statement reconciliation supports HDFC savings and HDFC credit card only; ICICI and SBI profiles need samples (D64) | — |
+| 2026-12-02 | Reconciliation needs text-based, unlocked PDFs; encrypted files are skipped with a message. International card sections and unusual layouts may need profile work | — |
+| 2026-12-02 | Matching thresholds may need tuning against real statements; probable matches are included in the Excel with a note rather than auto-added | — |
+| 2026-12-02 | PdfBox-Android and BouncyCastle grow the debug APK from ~14 MB to ~24 MB | — |
 | 2026-11-28 | Historic import always replaces the file range through the chosen month; there is no “add without replacing” mode (D50) | — |
 | 2026-11-27 | The launch loader says “Preparing your transactions”; the SMS scan then uses the centred “Importing bank SMS” card (D48) | — |
 | 2026-11-26 | Custom categories live in preferences/Auto Backup; manual/Drive transaction backups carry their names inside rows but not the catalogue itself (D29) | — |

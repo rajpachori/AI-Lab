@@ -14,6 +14,7 @@ import com.rajpachori.expensemanager.ui.add.AddTransactionScreen
 import com.rajpachori.expensemanager.ui.bulk.BulkImportScreen
 import com.rajpachori.expensemanager.ui.detail.TransactionInfoScreen
 import com.rajpachori.expensemanager.ui.format.periodLabel
+import com.rajpachori.expensemanager.ui.reconcile.ReconcileScreen
 import com.rajpachori.expensemanager.ui.search.SearchScreen
 import com.rajpachori.expensemanager.ui.terms.TermsScreen
 import com.rajpachori.expensemanager.ui.transactions.TransactionListScreen
@@ -24,6 +25,7 @@ private object Routes {
     const val Tree = "tree"
     const val AddTransaction = "add-transaction"
     const val BulkImport = "bulk-import"
+    const val Reconcile = "reconcile"
     const val Search = "search"
 
     /**
@@ -72,6 +74,9 @@ fun AppNavHost() {
         composable(Routes.BulkImport) {
             BulkImportScreen(onBack = { navController.popBackStack() })
         }
+        composable(Routes.Reconcile) {
+            ReconcileScreen(onBack = { navController.popBackStack() })
+        }
         composable(Routes.Search) {
             SearchScreen(
                 onBack = { navController.popBackStack() },
@@ -88,6 +93,7 @@ fun AppNavHost() {
                 },
                 onAddTransaction = { navController.navigate(Routes.AddTransaction) },
                 onBulkImport = { navController.navigate(Routes.BulkImport) },
+                onReconcile = { navController.navigate(Routes.Reconcile) },
                 onSearch = { navController.navigate(Routes.Search) },
                 onFilter = {
                     navController.navigate(Routes.transactions(PeriodSelection.All, openFilter = true))
