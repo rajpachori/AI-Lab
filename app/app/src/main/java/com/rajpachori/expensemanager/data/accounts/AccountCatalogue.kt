@@ -17,11 +17,13 @@ data class Account(
     val bank: String,
     val kind: AccountKind,
     val last4: String,
+    val label: String? = null,
 ) {
     val key: String get() = "$bank|${kind.name}|$last4"
 
     val displayName: String
-        get() = if (kind == AccountKind.CREDIT_CARD) "$bank Card $last4" else "$bank $last4"
+        get() = label?.takeIf { it.isNotBlank() }
+            ?: if (kind == AccountKind.CREDIT_CARD) "$bank Card $last4" else "$bank $last4"
 }
 
 /** Bank aliases seen in SMS headers, statements and historic import sources. */
@@ -73,6 +75,7 @@ private data class StoredAccount(
     val bank: String,
     val kind: String,
     val last4: String,
+    val label: String? = null,
 )
 
 /** The confirmed `bank + type + last 4` catalogue. */
@@ -114,7 +117,12 @@ class AccountCatalogue(
     override fun accountFor(transaction: Transaction): Account? =
         com.rajpachori.expensemanager.data.accounts.accountFor(accounts, transaction)
 
-    fun confirm(bank: String, kind: AccountKind, last4: String): Account? {
+    fun confirm(
+        bank: String,
+        kind: AccountKind,
+        last4: String,
+        label: String? = null,
+    ): Account? {
         val normalizedBank = BankNames.normalize(bank) ?: return null
         val digits = last4.filter { it.isDigit() }
         if (digits.length !in 3..4) return null
@@ -125,10 +133,21 @@ class AccountCatalogue(
             bank = normalizedBank,
             kind = kind,
             last4 = digits,
+            label = label?.trim()?.takeIf { it.isNotBlank() },
         )
         accounts += account
         persist()
         return account
+    }
+
+    fun rename(id: String, label: String?): Boolean {
+        val index = accounts.indexOfFirst { it.id == id }
+        if (index < 0) return false
+        accounts[index] = accounts[index].copy(
+            label = label?.trim()?.takeIf { it.isNotBlank() },
+        )
+        persist()
+        return true
     }
 
     fun remove(id: String): Boolean {
@@ -148,6 +167,7 @@ class AccountCatalogue(
                         kind = runCatching { AccountKind.valueOf(it.kind) }
                             .getOrDefault(AccountKind.SAVINGS),
                         last4 = it.last4,
+                        label = it.label,
                     )
                 }
                 .toMutableList()
@@ -155,7 +175,9 @@ class AccountCatalogue(
     }
 
     private fun persist() {
-        val stored = accounts.map { StoredAccount(it.id, it.bank, it.kind.name, it.last4) }
+        val stored = accounts.map {
+            StoredAccount(it.id, it.bank, it.kind.name, it.last4, it.label)
+        }
         preferences.edit().putString(KEY, json.encodeToString(stored)).apply()
     }
 

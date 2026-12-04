@@ -10,6 +10,7 @@ import android.net.Uri
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
+import com.rajpachori.expensemanager.ui.accounts.AccountsScreen
 import com.rajpachori.expensemanager.ui.add.AddTransactionScreen
 import com.rajpachori.expensemanager.ui.bulk.BulkImportScreen
 import com.rajpachori.expensemanager.ui.detail.TransactionInfoScreen
@@ -26,6 +27,7 @@ private object Routes {
     const val AddTransaction = "add-transaction"
     const val BulkImport = "bulk-import"
     const val Reconcile = "reconcile"
+    const val Accounts = "accounts"
     const val Search = "search"
 
     /**
@@ -77,6 +79,9 @@ fun AppNavHost() {
         composable(Routes.Reconcile) {
             ReconcileScreen(onBack = { navController.popBackStack() })
         }
+        composable(Routes.Accounts) {
+            AccountsScreen(onBack = { navController.popBackStack() })
+        }
         composable(Routes.Search) {
             SearchScreen(
                 onBack = { navController.popBackStack() },
@@ -94,6 +99,7 @@ fun AppNavHost() {
                 onAddTransaction = { navController.navigate(Routes.AddTransaction) },
                 onBulkImport = { navController.navigate(Routes.BulkImport) },
                 onReconcile = { navController.navigate(Routes.Reconcile) },
+                onAccounts = { navController.navigate(Routes.Accounts) },
                 onSearch = { navController.navigate(Routes.Search) },
                 onFilter = {
                     navController.navigate(Routes.transactions(PeriodSelection.All, openFilter = true))

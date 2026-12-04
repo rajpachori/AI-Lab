@@ -22,13 +22,15 @@ data class SourceAccount(
         val Bank = SourceAccount("Bank account", Instrument.BANK, null)
 
         /** The label shown for a stored row on Transaction Info and in exports. */
-        fun of(transaction: Transaction): SourceAccount {
+        fun of(transaction: Transaction, displayLabel: String? = null): SourceAccount {
             val institution = transaction.institution
             if (institution != null) {
                 val card = if (transaction.instrument == Instrument.CREDIT_CARD) " Card" else ""
                 return SourceAccount(
-                    label = institution.name + card +
-                        (institution.accountSuffix?.let { " $it" } ?: ""),
+                    label = displayLabel?.takeIf { it.isNotBlank() } ?: (
+                        institution.name + card +
+                            (institution.accountSuffix?.let { " $it" } ?: "")
+                        ),
                     instrument = transaction.instrument,
                     institution = institution,
                 )

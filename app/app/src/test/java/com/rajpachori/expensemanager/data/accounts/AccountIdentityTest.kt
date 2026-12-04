@@ -135,4 +135,22 @@ class AccountIdentityTest {
 
         assertTrue(report.isClear)
     }
+
+    @Test
+    fun `custom account label overrides the default display name`() {
+        val account = Account(
+            "sbi", "SBI", AccountKind.SAVINGS, "1234", label = "SBI Salary",
+        )
+
+        assertEquals("SBI Salary", account.displayName)
+    }
+
+    @Test
+    fun `card source displays the word card`() {
+        val card = transaction()
+        val savings = transaction(last4 = "6479", instrument = Instrument.BANK)
+
+        assertEquals("HDFC Card 2205", com.rajpachori.expensemanager.data.SourceAccount.of(card).label)
+        assertEquals("HDFC 6479", com.rajpachori.expensemanager.data.SourceAccount.of(savings).label)
+    }
 }

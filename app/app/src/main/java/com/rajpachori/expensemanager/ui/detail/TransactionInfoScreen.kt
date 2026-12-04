@@ -453,7 +453,10 @@ private fun InstitutionRow(
     transaction: Transaction,
     onToggleDirection: (Boolean) -> Unit,
 ) {
-    val source = SourceAccount.of(transaction)
+    val source = SourceAccount.of(
+        transaction,
+        AppGraph.accounts.accountFor(transaction)?.displayName,
+    )
     val institutionLabel = source.label
 
     InfoCard(containerColor = ChipBlue) {
@@ -515,7 +518,12 @@ private fun EditTransactionSheet(
     var notes by remember(transaction.id) { mutableStateOf(transaction.notes) }
     var tag by remember(transaction.id) { mutableStateOf(transaction.tag) }
     var source by remember(transaction.id) {
-        mutableStateOf(SourceAccount.of(transaction))
+        mutableStateOf(
+            SourceAccount.of(
+                transaction,
+                AppGraph.accounts.accountFor(transaction)?.displayName,
+            ),
+        )
     }
     var sourceMenuOpen by remember { mutableStateOf(false) }
     var category by remember(transaction.id) { mutableStateOf(transaction.category) }

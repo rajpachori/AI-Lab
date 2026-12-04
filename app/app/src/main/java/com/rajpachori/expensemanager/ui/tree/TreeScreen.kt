@@ -126,6 +126,7 @@ fun TreeScreen(
     onAddTransaction: () -> Unit,
     onBulkImport: () -> Unit,
     onReconcile: () -> Unit,
+    onAccounts: () -> Unit,
     onSearch: () -> Unit,
     onFilter: () -> Unit,
     onShowTerms: () -> Unit,
@@ -372,6 +373,7 @@ fun TreeScreen(
                 onAdd = onAddTransaction,
                 onBulkImport = onBulkImport,
                 onReconcile = onReconcile,
+                onAccounts = onAccounts,
                 onShowTerms = onShowTerms,
             )
         },
@@ -1157,6 +1159,7 @@ private fun TreeTopBar(
     onAdd: () -> Unit,
     onBulkImport: () -> Unit,
     onReconcile: () -> Unit,
+    onAccounts: () -> Unit,
     onShowTerms: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -1218,6 +1221,13 @@ private fun TreeTopBar(
                             onClick = {
                                 menuOpen = false
                                 onReconcile()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Accounts", color = Ink) },
+                            onClick = {
+                                menuOpen = false
+                                onAccounts()
                             },
                         )
                         HorizontalDivider(color = DividerGrey)
@@ -1366,7 +1376,7 @@ private fun TreeContentPreview() {
     ExpenseManagerTheme {
         Scaffold(
             containerColor = CanvasBg,
-            topBar = { TreeTopBar({}, {}, {}, {}, {}, {}, {}, {}, {}) },
+            topBar = { TreeTopBar({}, {}, {}, {}, {}, {}, {}, {}, {}, {}) },
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 TreeContent(

@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,11 +48,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rajpachori.expensemanager.data.AppGraph
+import com.rajpachori.expensemanager.data.SourceAccount
 import com.rajpachori.expensemanager.data.accounts.Account
 import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.data.accounts.AccountState
@@ -73,6 +76,7 @@ import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.HeaderBackground
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
+import com.rajpachori.expensemanager.ui.format.formatInr
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
@@ -88,6 +92,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val monthLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
+private val rowDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
 
 private data class NewAccount(
     val bank: String,
@@ -191,11 +196,11 @@ fun ReconcileScreen(
         }
     }
 
-    fun assign(group: UnresolvedAccountGroup, account: Account) {
+    fun assign(rows: List<Transaction>, account: Account) {
         scope.launch {
             busy = true
             withContext(Dispatchers.IO) {
-                group.transactions.forEach { transaction ->
+                rows.forEach { transaction ->
                     val instrument = when {
                         transaction.instrument == Instrument.UNKNOWN ->
                             if (account.kind == AccountKind.CREDIT_CARD) {
@@ -220,19 +225,23 @@ fun ReconcileScreen(
         }
     }
 
-    fun addAndAssign(group: UnresolvedAccountGroup, kind: AccountKind?) {
+    fun addAndAssign(
+        rows: List<Transaction>,
+        group: UnresolvedAccountGroup,
+        kind: AccountKind?,
+    ) {
         val bank = group.bank ?: return
         val last4 = group.last4 ?: return
         val resolvedKind = kind ?: group.kind ?: return
         val account = AppGraph.accounts.confirm(bank, resolvedKind, last4) ?: return
-        assign(group, account)
+        assign(rows, account)
     }
 
-    fun assignCashOrWallet(group: UnresolvedAccountGroup, instrument: Instrument) {
+    fun assignCashOrWallet(rows: List<Transaction>, instrument: Instrument) {
         scope.launch {
             busy = true
             withContext(Dispatchers.IO) {
-                group.transactions.forEach { transaction ->
+                rows.forEach { transaction ->
                     AppGraph.transactions.patch(
                         transaction.id,
                         source = PaymentSource(instrument, null),
@@ -473,10 +482,10 @@ fun ReconcileScreen(
                     ResolveGroupCard(
                         group = group,
                         accounts = AppGraph.accounts.all(),
-                        onAssign = { account -> assign(group, account) },
-                        onAdd = { kind -> addAndAssign(group, kind) },
-                        onCash = { assignCashOrWallet(group, Instrument.CASH) },
-                        onWallet = { assignCashOrWallet(group, Instrument.WALLET) },
+                        onAssign = { rows, account -> assign(rows, account) },
+                        onAdd = { rows, kind -> addAndAssign(rows, group, kind) },
+                        onCash = { rows -> assignCashOrWallet(rows, Instrument.CASH) },
+                        onWallet = { rows -> assignCashOrWallet(rows, Instrument.WALLET) },
                     )
                 }
             }
@@ -568,15 +577,24 @@ fun ReconcileScreen(
 private fun ResolveGroupCard(
     group: UnresolvedAccountGroup,
     accounts: List<Account>,
-    onAssign: (Account) -> Unit,
-    onAdd: (AccountKind?) -> Unit,
-    onCash: () -> Unit,
-    onWallet: () -> Unit,
+    onAssign: (List<Transaction>, Account) -> Unit,
+    onAdd: (List<Transaction>, AccountKind?) -> Unit,
+    onCash: (List<Transaction>) -> Unit,
+    onWallet: (List<Transaction>) -> Unit,
 ) {
+    var selected by remember(group) {
+        mutableStateOf(group.transactions.map { it.id }.toSet())
+    }
+    val selectedRows = group.transactions.filter { it.id in selected }
     val candidates = accounts.filter { account ->
         (group.bank == null || account.bank == group.bank) &&
             (group.kind == null || account.kind == group.kind) &&
             (group.last4 == null || account.last4 == group.last4)
+    }
+    val typeLabel = when (group.kind) {
+        AccountKind.SAVINGS -> "savings"
+        AccountKind.CREDIT_CARD -> "card"
+        null -> "type unknown"
     }
     Surface(
         color = SurfaceCard,
@@ -592,7 +610,7 @@ private fun ResolveGroupCard(
                 group.last4?.let { append(" $it") }
             }
             Text(
-                text = "$label · ${group.transactions.size} rows",
+                text = "$label · $typeLabel · ${group.transactions.size} rows",
                 style = MaterialTheme.typography.titleSmall,
                 color = Ink,
                 fontWeight = FontWeight.SemiBold,
@@ -607,35 +625,110 @@ private fun ResolveGroupCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = InkMuted,
             )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                TextButton(
+                    onClick = { selected = group.transactions.map { it.id }.toSet() },
+                ) {
+                    Text("Select all", color = BrandBlue)
+                }
+                TextButton(onClick = { selected = emptySet() }) {
+                    Text("Clear", color = InkMuted)
+                }
+                Text(
+                    text = "${selectedRows.size} selected",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = InkMuted,
+                )
+            }
+
+            group.transactions.sortedBy { it.occurredAt }.forEach { transaction ->
+                val checked = transaction.id in selected
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = checked,
+                        onCheckedChange = { isChecked ->
+                            selected = if (isChecked) {
+                                selected + transaction.id
+                            } else {
+                                selected - transaction.id
+                            }
+                        },
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = rowDateFormat.format(
+                                transaction.occurredAt.atZone(AppZone).toLocalDate(),
+                            ) + " · " + transaction.merchant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Ink,
+                        )
+                        Text(
+                            text = "${formatInr(transaction.amountMinor)} · " +
+                                "${transaction.direction.accessibleLabel} · " +
+                                SourceAccount.of(
+                                    transaction,
+                                    AppGraph.accounts.accountFor(transaction)?.displayName,
+                                ).label,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = InkMuted,
+                        )
+                    }
+                }
+            }
+
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 candidates.forEach { account ->
-                    OutlinedButton(onClick = { onAssign(account) }) {
+                    OutlinedButton(
+                        onClick = { onAssign(selectedRows, account) },
+                        enabled = selectedRows.isNotEmpty(),
+                    ) {
                         Text(account.displayName, color = BrandBlue)
                     }
                 }
                 if (group.state == AccountState.UNKNOWN && group.bank != null && group.last4 != null) {
                     if (group.kind != null) {
-                        OutlinedButton(onClick = { onAdd(group.kind) }) {
+                        OutlinedButton(
+                            onClick = { onAdd(selectedRows, group.kind) },
+                            enabled = selectedRows.isNotEmpty(),
+                        ) {
                             Text(
                                 "Add ${if (group.kind == AccountKind.CREDIT_CARD) "card" else "account"}",
                                 color = BrandBlue,
                             )
                         }
                     } else {
-                        OutlinedButton(onClick = { onAdd(AccountKind.SAVINGS) }) {
+                        OutlinedButton(
+                            onClick = { onAdd(selectedRows, AccountKind.SAVINGS) },
+                            enabled = selectedRows.isNotEmpty(),
+                        ) {
                             Text("Add as savings", color = BrandBlue)
                         }
-                        OutlinedButton(onClick = { onAdd(AccountKind.CREDIT_CARD) }) {
+                        OutlinedButton(
+                            onClick = { onAdd(selectedRows, AccountKind.CREDIT_CARD) },
+                            enabled = selectedRows.isNotEmpty(),
+                        ) {
                             Text("Add as card", color = BrandBlue)
                         }
                     }
                 }
-                OutlinedButton(onClick = onCash) { Text("Cash", color = InkMuted) }
-                OutlinedButton(onClick = onWallet) { Text("Wallet", color = InkMuted) }
+                OutlinedButton(
+                    onClick = { onCash(selectedRows) },
+                    enabled = selectedRows.isNotEmpty(),
+                ) {
+                    Text("Cash", color = InkMuted)
+                }
+                OutlinedButton(
+                    onClick = { onWallet(selectedRows) },
+                    enabled = selectedRows.isNotEmpty(),
+                ) {
+                    Text("Wallet", color = InkMuted)
+                }
             }
             if (candidates.isEmpty() && group.state == AccountState.MISSING) {
                 Text(
-                    text = "No confirmed ${group.bank ?: "bank"} account yet. Add one from a statement first.",
+                    text = "No confirmed ${group.bank ?: "bank"} account yet. " +
+                        "Add it from Menu → Accounts, then run reconciliation again.",
                     style = MaterialTheme.typography.bodySmall,
                     color = ErrorRed,
                 )
