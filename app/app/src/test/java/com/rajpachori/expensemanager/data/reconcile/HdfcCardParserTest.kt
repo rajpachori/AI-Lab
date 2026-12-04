@@ -31,6 +31,7 @@ class HdfcCardParserTest {
         assertEquals(1_002L, statement.rows[1].amountMinor)
         assertEquals(Direction.NON_EXPENSE, statement.rows[2].direction)
         assertEquals("00000000001201020518950", statement.rows[2].reference)
+        assertTrue(statement.control?.ok == true)
     }
 
     @Test
@@ -48,5 +49,6 @@ class HdfcCardParserTest {
         assertEquals(Direction.NON_EXPENSE, row.direction)
         assertEquals("00000000000201019075856", row.reference)
         assertTrue(row.description.contains("CREDIT CARD PAYMENT"))
+        assertTrue(statement.control?.ok == true)
     }
 }

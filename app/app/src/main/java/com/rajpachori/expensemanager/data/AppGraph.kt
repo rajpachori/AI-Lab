@@ -1,6 +1,7 @@
 package com.rajpachori.expensemanager.data
 
 import android.content.Context
+import com.rajpachori.expensemanager.data.accounts.AccountCatalogue
 import com.rajpachori.expensemanager.data.backup.DriveBackupManager
 import com.rajpachori.expensemanager.data.imports.ImportCutoffStore
 import com.rajpachori.expensemanager.data.sms.DemoDataStore
@@ -39,6 +40,9 @@ object AppGraph {
     lateinit var categories: CategoryStore
         private set
 
+    lateinit var accounts: AccountCatalogue
+        private set
+
     lateinit var importCutoff: ImportCutoffStore
         private set
 
@@ -70,6 +74,7 @@ object AppGraph {
         }
 
         categories = CategoryStore(preferences)
+        accounts = AccountCatalogue(preferences)
         importCutoff = ImportCutoffStore(preferences)
         val scanStore = SmsScanStore(preferences)
         driveBackup = DriveBackupManager(context) { repository.snapshot() }

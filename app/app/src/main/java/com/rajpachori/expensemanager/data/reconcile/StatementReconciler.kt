@@ -1,6 +1,8 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.data.Categories
+import com.rajpachori.expensemanager.data.accounts.AccountDirectory
+import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Institution
@@ -28,6 +30,7 @@ data class StatementMatchResult(
  */
 class ReconcileSession(
     private val existing: List<Transaction>,
+    private val directory: AccountDirectory,
 ) {
     private val used = mutableSetOf<String>()
 
@@ -36,6 +39,24 @@ class ReconcileSession(
         from: YearMonth,
         to: YearMonth,
     ): StatementMatchResult {
+        val statementKind = if (statement.kind == StatementKind.HDFC_CARD) {
+            AccountKind.CREDIT_CARD
+        } else {
+            AccountKind.SAVINGS
+        }
+        val account = directory.find(statement.bank, statementKind, statement.accountLast4)
+            ?: return StatementMatchResult(
+                outcome = ReconcileOutcome(
+                    file = statement,
+                    parsedRows = 0,
+                    matched = 0,
+                    probable = 0,
+                    missing = 0,
+                    error = "Account ${statement.bank} ${statement.accountLast4} is not confirmed.",
+                ),
+                mismatches = emptyList(),
+            )
+
         val start = from.atDay(1)
         val end = to.atEndOfMonth()
         val rows = statement.rows
@@ -48,7 +69,11 @@ class ReconcileSession(
         val mismatches = mutableListOf<Transaction>()
 
         rows.forEach { row ->
-            val best = if (isCardPayment(row)) paymentCandidate(row) else bestCandidate(row)
+            val best = if (isCardPayment(row)) {
+                paymentCandidate(row, account.key)
+            } else {
+                bestCandidate(row, account.key)
+            }
             when {
                 best != null && best.score >= MATCH_SCORE && best.strong -> {
                     used += best.transaction.id
@@ -59,6 +84,7 @@ class ReconcileSession(
                     probable++
                     mismatches += toTransaction(
                         row,
+                        statement.bank,
                         "Possible match: ${best.transaction.merchant} on " +
                             "${best.transaction.occurredAt.atZone(AppZone).toLocalDate()} " +
                             "for ₹${best.transaction.amountMinor / 100.0}",
@@ -67,7 +93,7 @@ class ReconcileSession(
 
                 else -> {
                     missing++
-                    mismatches += toTransaction(row, noteFor(row))
+                    mismatches += toTransaction(row, statement.bank, noteFor(row))
                 }
             }
         }
@@ -91,9 +117,10 @@ class ReconcileSession(
         val probable: Boolean,
     )
 
-    private fun bestCandidate(row: StatementRow): Candidate? {
+    private fun bestCandidate(row: StatementRow, accountKey: String): Candidate? {
         val candidates = existing.asSequence()
             .filterNot { it.deleted || it.id in used }
+            .filter { directory.accountFor(it)?.key == accountKey }
             .filter { transaction ->
                 val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
                 abs(ChronoUnit.DAYS.between(row.date, date)) <= 7
@@ -110,16 +137,11 @@ class ReconcileSession(
      * and the same card. A savings-account debit for the same amount is a different
      * side of the transfer, so it must not hide a missing card-side row.
      */
-    private fun paymentCandidate(row: StatementRow): Candidate? {
+    private fun paymentCandidate(row: StatementRow, accountKey: String): Candidate? {
         val match = existing.asSequence()
             .filterNot { it.deleted || it.id in used }
+            .filter { directory.accountFor(it)?.key == accountKey }
             .filter { it.direction == Direction.NON_EXPENSE && it.amountMinor == row.amountMinor }
-            .filter { transaction ->
-                val sameCard = transaction.institution?.accountSuffix == row.accountLast4
-                val suffixlessCard = transaction.institution?.accountSuffix.isNullOrBlank() &&
-                    transaction.instrument == Instrument.CREDIT_CARD
-                sameCard || suffixlessCard
-            }
             .mapNotNull { transaction ->
                 val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
                 val days = abs(ChronoUnit.DAYS.between(row.date, date))
@@ -219,11 +241,11 @@ class ReconcileSession(
         .filter { it.length >= 2 && !it.all { c -> c.isDigit() } && it !in NOISE }
         .toSet()
 
-    private fun toTransaction(row: StatementRow, note: String): Transaction {
+    private fun toTransaction(row: StatementRow, bank: String, note: String): Transaction {
         val merchant = cleanMerchant(row)
         val institution = Institution(
-            id = "stmt_hdfc_${row.accountLast4}",
-            name = "HDFC",
+            id = "stmt_${bank.lowercase(Locale.ROOT)}_${row.accountLast4}",
+            name = bank,
             accountSuffix = row.accountLast4,
         )
         val detail = buildString {

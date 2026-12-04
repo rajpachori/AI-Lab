@@ -21,6 +21,13 @@ data class StatementRow(
     val reference: String?,
     val kind: StatementKind,
     val accountLast4: String,
+    val balanceMinor: Long? = null,
+)
+
+/** Independent parser check: did we read the whole statement? */
+data class StatementControl(
+    val ok: Boolean,
+    val detail: String,
 )
 
 data class ParsedStatement(
@@ -31,6 +38,8 @@ data class ParsedStatement(
     val periodEnd: LocalDate?,
     val rows: List<StatementRow>,
     val skipped: Int = 0,
+    val bank: String = "HDFC",
+    val control: StatementControl? = null,
 )
 
 data class ReconcileOutcome(

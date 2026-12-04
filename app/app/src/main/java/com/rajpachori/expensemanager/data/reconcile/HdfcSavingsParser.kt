@@ -27,6 +27,8 @@ object HdfcSavingsParser {
     private const val WITHDRAWAL_END = 0.74f
     private const val DEPOSIT_START = 0.76f
     private const val DEPOSIT_END = 0.85f
+    private const val BALANCE_START = 0.86f
+    private const val BALANCE_END = 0.99f
 
     private data class Draft(
         val date: LocalDate,
@@ -34,6 +36,7 @@ object HdfcSavingsParser {
         var reference: String,
         var withdrawal: Long?,
         var deposit: Long?,
+        var balance: Long?,
     )
 
     fun parse(fileName: String, pages: List<StatementPage>): ParsedStatement? {
@@ -72,6 +75,7 @@ object HdfcSavingsParser {
                         reference = wordsIn(line, page.width, REF_START, REF_END).replace(" ", ""),
                         withdrawal = amountIn(line, page.width, WITHDRAWAL_START, WITHDRAWAL_END),
                         deposit = amountIn(line, page.width, DEPOSIT_START, DEPOSIT_END),
+                        balance = amountIn(line, page.width, BALANCE_START, BALANCE_END),
                     )
                 } else {
                     val open = current ?: continue@lineLoop
@@ -96,6 +100,7 @@ object HdfcSavingsParser {
                 reference = draft.reference.ifBlank { null },
                 kind = StatementKind.HDFC_SAVINGS,
                 accountLast4 = last4,
+                balanceMinor = draft.balance,
             )
         }
 
@@ -107,7 +112,35 @@ object HdfcSavingsParser {
             periodEnd = periodEnd,
             rows = rows,
             skipped = skipped,
+            control = balanceControl(rows),
         )
+    }
+
+    /**
+     * Verifies the running balance chain. If a row was skipped or misread, one of the
+     * transitions will not equal the printed closing balance.
+     */
+    private fun balanceControl(rows: List<StatementRow>): StatementControl {
+        if (rows.isEmpty()) return StatementControl(false, "No transactions were read.")
+        val first = rows.first()
+        val firstBalance = first.balanceMinor
+            ?: return StatementControl(false, "Closing balance missing on ${first.date}.")
+        val opening = firstBalance -
+            (if (first.direction == Direction.NON_EXPENSE) first.amountMinor else 0L) +
+            (if (first.direction == Direction.EXPENSE) first.amountMinor else 0L)
+        var running = opening
+        rows.forEach { row ->
+            val balance = row.balanceMinor
+                ?: return StatementControl(false, "Closing balance missing on ${row.date}.")
+            val expected = running -
+                (if (row.direction == Direction.EXPENSE) row.amountMinor else 0L) +
+                (if (row.direction == Direction.NON_EXPENSE) row.amountMinor else 0L)
+            if (balance != expected) {
+                return StatementControl(false, "Balance chain breaks on ${row.date}.")
+            }
+            running = balance
+        }
+        return StatementControl(true, "${rows.size} rows reconciled to the closing balance.")
     }
 
     private fun groupLines(words: List<StatementWord>): List<List<StatementWord>> {

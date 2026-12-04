@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.15.3** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.16.0** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -397,6 +397,12 @@ so a different machine builds into `app/app/build/` as usual.
 - **0.15.3:** card payments now match only the same card (last 4) or a suffixless
   credit-card row. A savings-account debit for the same amount is a separate side of
   the transfer, so a missing card-side payment is correctly flagged. VersionCode is 32.
+- **0.16.0:** account identity gate and statement coverage. Every bank/card row must
+  map to a confirmed `bank + type + last 4`; cash/wallet stay outside reconciliation.
+  Matching is blocked until unresolved rows are assigned, new statement accounts are
+  confirmed, and a statement with a broken balance chain (savings) or unread
+  transaction line (card) cannot export a mismatch Excel. Results show coverage and
+  re-running the same statements after import confirms 100%. VersionCode is 33.
 
 ## Acceptance tests per session
 
@@ -441,6 +447,10 @@ so a different machine builds into `app/app/build/` as usual.
 | 2026-12-02 | Reconciliation needs text-based, unlocked PDFs; encrypted files are skipped with a message. International card sections and unusual layouts may need profile work | — |
 | 2026-12-02 | Matching thresholds may need tuning against real statements; probable matches are included in the Excel with a note rather than auto-added | — |
 | 2026-12-02 | PdfBox-Android and BouncyCastle grow the debug APK from ~14 MB to ~24 MB | — |
+| 2026-12-04 | Account identity currently supports HDFC savings and card; ICICI/SBI profiles still need samples (D64/D68) | — |
+| 2026-12-04 | After importing the mismatch Excel, coverage is checked by re-selecting the same statements and duration; the batch is not retained across navigation yet (D69) | — |
+| 2026-12-04 | Savings completeness uses the printed running balance; card completeness counts date|time lines rather than the statement’s header totals (D69) | — |
+| 2026-12-04 | The resolve screen assigns whole groups; a group containing rows from different accounts must be split manually in the transaction list first (D68) | — |
 | 2026-11-28 | Historic import always replaces the file range through the chosen month; there is no “add without replacing” mode (D50) | — |
 | 2026-11-27 | The launch loader says “Preparing your transactions”; the SMS scan then uses the centred “Importing bank SMS” card (D48) | — |
 | 2026-11-26 | Custom categories live in preferences/Auto Backup; manual/Drive transaction backups carry their names inside rows but not the catalogue itself (D29) | — |

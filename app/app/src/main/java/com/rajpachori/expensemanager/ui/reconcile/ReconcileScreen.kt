@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,12 +30,14 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -47,6 +52,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rajpachori.expensemanager.data.AppGraph
+import com.rajpachori.expensemanager.data.accounts.Account
+import com.rajpachori.expensemanager.data.accounts.AccountKind
+import com.rajpachori.expensemanager.data.accounts.AccountState
+import com.rajpachori.expensemanager.data.accounts.AccountGateReport
+import com.rajpachori.expensemanager.data.accounts.IdentityGate
+import com.rajpachori.expensemanager.data.accounts.UnresolvedAccountGroup
 import com.rajpachori.expensemanager.data.export.TransactionExports
 import com.rajpachori.expensemanager.data.export.XlsxWriter
 import com.rajpachori.expensemanager.data.reconcile.ParsedStatement
@@ -55,6 +66,9 @@ import com.rajpachori.expensemanager.data.reconcile.ReconcileOutcome
 import com.rajpachori.expensemanager.data.reconcile.ReconcileSession
 import com.rajpachori.expensemanager.data.reconcile.StatementDetector
 import com.rajpachori.expensemanager.model.AppZone
+import com.rajpachori.expensemanager.model.Institution
+import com.rajpachori.expensemanager.model.Instrument
+import com.rajpachori.expensemanager.model.PaymentSource
 import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.HeaderBackground
@@ -74,6 +88,15 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val monthLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
+
+private data class NewAccount(
+    val bank: String,
+    val kind: AccountKind,
+    val last4: String,
+) {
+    val display: String
+        get() = if (kind == AccountKind.CREDIT_CARD) "$bank Card $last4" else "$bank $last4"
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,8 +122,127 @@ fun ReconcileScreen(
     var outcomes by remember { mutableStateOf<List<ReconcileOutcome>>(emptyList()) }
     var mismatches by remember { mutableStateOf<List<Transaction>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var pendingStatements by remember { mutableStateOf<List<ParsedStatement>>(emptyList()) }
+    var pendingFailures by remember { mutableStateOf<List<ReconcileOutcome>>(emptyList()) }
+    var newAccounts by remember { mutableStateOf<List<NewAccount>?>(null) }
+    var gate by remember { mutableStateOf<AccountGateReport?>(null) }
 
     WhiteStatusBarIcons()
+
+    fun inDuration(transaction: Transaction): Boolean {
+        val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
+        return !date.isBefore(from.atDay(1)) && !date.isAfter(to.atEndOfMonth())
+    }
+
+    fun startMatching(statements: List<ParsedStatement>, failures: List<ReconcileOutcome>) {
+        scope.launch {
+            busy = true
+            val snapshot = AppGraph.transactions.snapshot()
+            val report = withContext(Dispatchers.IO) {
+                val session = ReconcileSession(snapshot, AppGraph.accounts)
+                val parsedOutcomes = failures.toMutableList()
+                val rows = mutableListOf<Transaction>()
+                statements.forEach { statement ->
+                    val result = session.reconcile(statement, from, to)
+                    parsedOutcomes += result.outcome
+                    rows += result.mismatches
+                }
+                parsedOutcomes to rows
+            }
+            outcomes = report.first
+            mismatches = report.second
+            pendingStatements = emptyList()
+            pendingFailures = emptyList()
+            gate = null
+            busy = false
+        }
+    }
+
+    fun checkGate(statements: List<ParsedStatement>, failures: List<ReconcileOutcome>) {
+        scope.launch {
+            busy = true
+            val rows = AppGraph.transactions.snapshot().filter { !it.deleted && inDuration(it) }
+            val report = IdentityGate.review(rows, AppGraph.accounts)
+            busy = false
+            gate = report
+            if (report.isClear) {
+                startMatching(statements, failures)
+            }
+        }
+    }
+
+    fun afterParsing(parsed: List<ParsedStatement>, failures: List<ReconcileOutcome>) {
+        val new = parsed.mapNotNull { statement ->
+            val kind = if (statement.kind == com.rajpachori.expensemanager.data.reconcile.StatementKind.HDFC_CARD) {
+                AccountKind.CREDIT_CARD
+            } else {
+                AccountKind.SAVINGS
+            }
+            val existing = AppGraph.accounts.find(statement.bank, kind, statement.accountLast4)
+            if (existing == null) NewAccount(statement.bank, kind, statement.accountLast4) else null
+        }.distinctBy { "${it.bank}|${it.kind.name}|${it.last4}" }
+
+        pendingStatements = parsed
+        pendingFailures = failures
+        if (new.isEmpty()) {
+            checkGate(parsed, failures)
+        } else {
+            newAccounts = new
+        }
+    }
+
+    fun assign(group: UnresolvedAccountGroup, account: Account) {
+        scope.launch {
+            busy = true
+            withContext(Dispatchers.IO) {
+                group.transactions.forEach { transaction ->
+                    val instrument = when {
+                        transaction.instrument == Instrument.UNKNOWN ->
+                            if (account.kind == AccountKind.CREDIT_CARD) {
+                                Instrument.CREDIT_CARD
+                            } else {
+                                Instrument.BANK
+                            }
+                        account.kind == AccountKind.CREDIT_CARD -> Instrument.CREDIT_CARD
+                        else -> transaction.instrument
+                    }
+                    AppGraph.transactions.patch(
+                        transaction.id,
+                        source = PaymentSource(
+                            instrument = instrument,
+                            institution = Institution(account.id, account.bank, account.last4),
+                        ),
+                    )
+                }
+            }
+            busy = false
+            checkGate(pendingStatements, pendingFailures)
+        }
+    }
+
+    fun addAndAssign(group: UnresolvedAccountGroup, kind: AccountKind?) {
+        val bank = group.bank ?: return
+        val last4 = group.last4 ?: return
+        val resolvedKind = kind ?: group.kind ?: return
+        val account = AppGraph.accounts.confirm(bank, resolvedKind, last4) ?: return
+        assign(group, account)
+    }
+
+    fun assignCashOrWallet(group: UnresolvedAccountGroup, instrument: Instrument) {
+        scope.launch {
+            busy = true
+            withContext(Dispatchers.IO) {
+                group.transactions.forEach { transaction ->
+                    AppGraph.transactions.patch(
+                        transaction.id,
+                        source = PaymentSource(instrument, null),
+                    )
+                }
+            }
+            busy = false
+            checkGate(pendingStatements, pendingFailures)
+        }
+    }
 
     val saveLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(TransactionExports.XLSX_MIME),
@@ -129,38 +271,89 @@ fun ReconcileScreen(
             error = null
             outcomes = emptyList()
             mismatches = emptyList()
-            val report = withContext(Dispatchers.IO) {
+            gate = null
+            newAccounts = null
+            val parsed = withContext(Dispatchers.IO) {
                 runCatching {
-                    val session = ReconcileSession(AppGraph.transactions.snapshot())
-                    val parsedOutcomes = mutableListOf<ReconcileOutcome>()
-                    val allMismatches = mutableListOf<Transaction>()
+                    val statements = mutableListOf<ParsedStatement>()
+                    val failures = mutableListOf<ReconcileOutcome>()
                     uris.forEach { uri ->
                         val name = displayName(context, uri)
                         try {
                             val pages = PdfStatementReader.read(context, uri)
                             val statement = StatementDetector.parse(name, pages)
                             if (statement == null) {
-                                parsedOutcomes += unsupported(name)
+                                failures += unsupported(name)
                             } else {
-                                val result = session.reconcile(statement, from, to)
-                                parsedOutcomes += result.outcome
-                                allMismatches += result.mismatches
+                                statements += statement
                             }
                         } catch (failure: Exception) {
-                            parsedOutcomes += failed(name, failure.message ?: "Could not read this PDF")
+                            failures += failed(name, failure.message ?: "Could not read this PDF")
                         }
                     }
-                    parsedOutcomes to allMismatches
+                    statements to failures
                 }
             }
-            report.onSuccess { (parsed, rows) ->
-                outcomes = parsed
-                mismatches = rows
+            parsed.onSuccess { (statements, failures) ->
+                if (statements.isEmpty()) {
+                    outcomes = failures
+                    error = "No supported statements were read."
+                } else {
+                    afterParsing(statements, failures)
+                }
             }.onFailure {
                 error = "Could not reconcile the selected files. Try again."
             }
             busy = false
         }
+    }
+
+    newAccounts?.let { accounts ->
+        AlertDialog(
+            onDismissRequest = {
+                newAccounts = null
+                pendingStatements = emptyList()
+                pendingFailures = emptyList()
+            },
+            title = { Text("Add new accounts?", color = Ink) },
+            text = {
+                Text(
+                    "These accounts were found in the statements. Confirm them so they " +
+                        "can be used for matching:\n\n" +
+                        accounts.joinToString("\n") { "• ${it.display}" },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkMuted,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        accounts.forEach {
+                            AppGraph.accounts.confirm(it.bank, it.kind, it.last4)
+                        }
+                        newAccounts = null
+                        checkGate(pendingStatements, pendingFailures)
+                    },
+                ) {
+                    Text("Add and continue", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        newAccounts = null
+                        pendingStatements = emptyList()
+                        pendingFailures = emptyList()
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Reconciliation cancelled")
+                        }
+                    },
+                ) {
+                    Text("Cancel", color = InkMuted)
+                }
+            },
+            containerColor = Color.White,
+        )
     }
 
     Scaffold(
@@ -205,8 +398,8 @@ fun ReconcileScreen(
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = "Only statement rows inside this range are matched. Select the savings " +
-                    "and card PDFs together; one mismatch Excel is produced for all of them.",
+                text = "Only statement rows inside this range are matched. Every bank/card " +
+                    "row must have a confirmed account before reconciliation can run.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = InkMuted,
             )
@@ -239,7 +432,7 @@ fun ReconcileScreen(
 
             Button(
                 onClick = { picker.launch(arrayOf("application/pdf")) },
-                enabled = !busy,
+                enabled = !busy && gate == null,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
             ) {
@@ -262,6 +455,32 @@ fun ReconcileScreen(
                 )
             }
 
+            val pendingGate = gate
+            if (pendingGate != null && !pendingGate.isClear) {
+                Text(
+                    text = "Resolve accounts before reconciling",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Ink,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "${pendingGate.unresolved} bank/card rows need an account. " +
+                        "Cash and wallet rows are outside reconciliation.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ErrorRed,
+                )
+                pendingGate.groups.forEach { group ->
+                    ResolveGroupCard(
+                        group = group,
+                        accounts = AppGraph.accounts.all(),
+                        onAssign = { account -> assign(group, account) },
+                        onAdd = { kind -> addAndAssign(group, kind) },
+                        onCash = { assignCashOrWallet(group, Instrument.CASH) },
+                        onWallet = { assignCashOrWallet(group, Instrument.WALLET) },
+                    )
+                }
+            }
+
             if (outcomes.isNotEmpty()) {
                 Text(
                     text = "Results",
@@ -270,6 +489,41 @@ fun ReconcileScreen(
                     fontWeight = FontWeight.SemiBold,
                 )
                 outcomes.forEach { outcome -> OutcomeCard(outcome) }
+
+                val statementRows = outcomes.filter { it.error == null }.sumOf { it.parsedRows }
+                val matchedRows = outcomes.sumOf { it.matched }
+                val probableRows = outcomes.sumOf { it.probable }
+                val missingRows = outcomes.sumOf { it.missing }
+                val incomplete = outcomes.any {
+                    it.error == null && it.file.control?.ok == false
+                }
+                if (statementRows > 0) {
+                    val percent = matchedRows * 100 / statementRows
+                    Text(
+                        text = "Coverage: $matchedRows / $statementRows statement rows " +
+                            "($percent%)",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (missingRows == 0 && probableRows == 0 && !incomplete) {
+                            Ink
+                        } else {
+                            ErrorRed
+                        },
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = when {
+                            incomplete -> "Statement not fully parsed. Fix the parser before exporting."
+                            missingRows == 0 && probableRows == 0 -> "Complete for this duration."
+                            else -> "$missingRows missing, $probableRows probable."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (missingRows == 0 && probableRows == 0 && !incomplete) {
+                            InkMuted
+                        } else {
+                            ErrorRed
+                        },
+                    )
+                }
 
                 Text(
                     text = if (mismatches.isEmpty()) {
@@ -289,6 +543,7 @@ fun ReconcileScreen(
                                     "_${to.format(DateTimeFormatter.ofPattern("yyyyMM"))}.xlsx",
                             )
                         },
+                        enabled = !incomplete,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
                     ) {
@@ -304,6 +559,87 @@ fun ReconcileScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = InkMuted,
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun ResolveGroupCard(
+    group: UnresolvedAccountGroup,
+    accounts: List<Account>,
+    onAssign: (Account) -> Unit,
+    onAdd: (AccountKind?) -> Unit,
+    onCash: () -> Unit,
+    onWallet: () -> Unit,
+) {
+    val candidates = accounts.filter { account ->
+        (group.bank == null || account.bank == group.bank) &&
+            (group.kind == null || account.kind == group.kind) &&
+            (group.last4 == null || account.last4 == group.last4)
+    }
+    Surface(
+        color = SurfaceCard,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            val label = buildString {
+                append(group.bank ?: "Unknown bank")
+                group.last4?.let { append(" $it") }
+            }
+            Text(
+                text = "$label · ${group.transactions.size} rows",
+                style = MaterialTheme.typography.titleSmall,
+                color = Ink,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = when (group.state) {
+                    AccountState.MISSING -> "Missing the last 4 digits"
+                    AccountState.UNKNOWN -> "This account is not in the catalogue"
+                    AccountState.AMBIGUOUS -> "More than one account matches"
+                    else -> ""
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = InkMuted,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                candidates.forEach { account ->
+                    OutlinedButton(onClick = { onAssign(account) }) {
+                        Text(account.displayName, color = BrandBlue)
+                    }
+                }
+                if (group.state == AccountState.UNKNOWN && group.bank != null && group.last4 != null) {
+                    if (group.kind != null) {
+                        OutlinedButton(onClick = { onAdd(group.kind) }) {
+                            Text(
+                                "Add ${if (group.kind == AccountKind.CREDIT_CARD) "card" else "account"}",
+                                color = BrandBlue,
+                            )
+                        }
+                    } else {
+                        OutlinedButton(onClick = { onAdd(AccountKind.SAVINGS) }) {
+                            Text("Add as savings", color = BrandBlue)
+                        }
+                        OutlinedButton(onClick = { onAdd(AccountKind.CREDIT_CARD) }) {
+                            Text("Add as card", color = BrandBlue)
+                        }
+                    }
+                }
+                OutlinedButton(onClick = onCash) { Text("Cash", color = InkMuted) }
+                OutlinedButton(onClick = onWallet) { Text("Wallet", color = InkMuted) }
+            }
+            if (candidates.isEmpty() && group.state == AccountState.MISSING) {
+                Text(
+                    text = "No confirmed ${group.bank ?: "bank"} account yet. Add one from a statement first.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ErrorRed,
+                )
+            }
         }
     }
 }
@@ -386,6 +722,15 @@ private fun OutcomeCard(outcome: ReconcileOutcome) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ink,
                 )
+                outcome.file.control?.let { control ->
+                    if (!control.ok) {
+                        Text(
+                            text = "Statement not fully parsed: ${control.detail}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ErrorRed,
+                        )
+                    }
+                }
             }
         }
     }

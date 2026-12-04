@@ -82,6 +82,28 @@ object HdfcCardParser {
             periodStart = periodStart,
             periodEnd = periodEnd,
             rows = rows,
+            control = cardControl(lines, rows),
         )
+    }
+
+    /**
+     * Every date|time line should have produced a row. If a line failed the amount
+     * pattern, the parsed count is lower and the statement is not fully covered.
+     */
+    private fun cardControl(
+        lines: List<String>,
+        rows: List<StatementRow>,
+    ): StatementControl {
+        val transactionLines = lines.count { linePattern.matches(it.trim()) }
+        if (transactionLines == 0) {
+            return StatementControl(false, "No transaction lines were found.")
+        }
+        if (rows.size != transactionLines) {
+            return StatementControl(
+                false,
+                "Read ${rows.size} of $transactionLines transaction lines.",
+            )
+        }
+        return StatementControl(true, "$transactionLines transaction lines read.")
     }
 }

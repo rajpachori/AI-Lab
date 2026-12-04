@@ -25,8 +25,9 @@ data class SourceAccount(
         fun of(transaction: Transaction): SourceAccount {
             val institution = transaction.institution
             if (institution != null) {
+                val card = if (transaction.instrument == Instrument.CREDIT_CARD) " Card" else ""
                 return SourceAccount(
-                    label = institution.name +
+                    label = institution.name + card +
                         (institution.accountSuffix?.let { " $it" } ?: ""),
                     instrument = transaction.instrument,
                     institution = institution,

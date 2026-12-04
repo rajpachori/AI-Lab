@@ -1,6 +1,9 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.data.Categories
+import com.rajpachori.expensemanager.data.accounts.Account
+import com.rajpachori.expensemanager.data.accounts.AccountKind
+import com.rajpachori.expensemanager.data.accounts.SimpleAccountDirectory
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Institution
@@ -16,6 +19,15 @@ import java.time.LocalTime
 import java.time.YearMonth
 
 class StatementReconcilerTest {
+
+    private val directory = SimpleAccountDirectory(
+        listOf(
+            Account("savings", "HDFC", AccountKind.SAVINGS, "6479"),
+            Account("card", "HDFC", AccountKind.CREDIT_CARD, "2205"),
+        ),
+    )
+
+    private fun session(existing: List<Transaction>) = ReconcileSession(existing, directory)
 
     private fun transaction(
         id: String,
@@ -77,7 +89,7 @@ class StatementReconcilerTest {
         val existing = listOf(
             transaction("a", LocalDate.of(2025, 11, 16), "Life Style International", 725_214),
         )
-        val session = ReconcileSession(existing)
+        val session = session(existing)
 
         val result = session.reconcile(
             statement(listOf(row(LocalDate.of(2025, 11, 16), "EMI LIFE STYLE INTERNATIONAL", 725_214))),
@@ -107,7 +119,7 @@ class StatementReconcilerTest {
             kind = StatementKind.HDFC_SAVINGS,
             accountLast4 = "6479",
         )
-        val session = ReconcileSession(existing)
+        val session = session(existing)
 
         val result = session.reconcile(
             ParsedStatement(
@@ -126,7 +138,7 @@ class StatementReconcilerTest {
         val existing = listOf(
             transaction("a", LocalDate.of(2025, 11, 16), "Life Style International", 725_214),
         )
-        val session = ReconcileSession(existing)
+        val session = session(existing)
 
         val result = session.reconcile(
             statement(listOf(row(LocalDate.of(2025, 11, 19), "EMI LIFE STYLE INTERNATIONAL", 725_214))),
@@ -140,7 +152,7 @@ class StatementReconcilerTest {
     }
 
     @Test
-    fun `card payment matches a suffixless app row on amount and date`() {
+    fun `suffixless row is not matched before account resolution`() {
         val existing = listOf(
             transaction(
                 "a",
@@ -151,7 +163,7 @@ class StatementReconcilerTest {
                 last4 = null,
             ),
         )
-        val session = ReconcileSession(existing)
+        val session = session(existing)
 
         val result = session.reconcile(
             ParsedStatement(
@@ -174,8 +186,8 @@ class StatementReconcilerTest {
             YearMonth.of(2026, 1),
         )
 
-        assertEquals(1, result.outcome.matched)
-        assertTrue(result.mismatches.isEmpty())
+        assertEquals(0, result.outcome.matched)
+        assertEquals(1, result.outcome.missing)
     }
 
     @Test
@@ -190,7 +202,7 @@ class StatementReconcilerTest {
                 last4 = "2205",
             ),
         )
-        val session = ReconcileSession(existing)
+        val session = session(existing)
 
         val result = session.reconcile(
             statement(
@@ -224,7 +236,7 @@ class StatementReconcilerTest {
                 instrument = Instrument.BANK,
             ),
         )
-        val session = ReconcileSession(existing)
+        val session = session(existing)
 
         val result = session.reconcile(
             statement(
@@ -259,7 +271,7 @@ class StatementReconcilerTest {
                 instrument = Instrument.BANK,
             ),
         )
-        val session = ReconcileSession(existing)
+        val session = session(existing)
 
         val result = session.reconcile(
             statement(
@@ -282,7 +294,7 @@ class StatementReconcilerTest {
 
     @Test
     fun `card payment is kept as non expense`() {
-        val session = ReconcileSession(emptyList())
+        val session = session(emptyList())
 
         val result = session.reconcile(
             statement(
@@ -310,7 +322,7 @@ class StatementReconcilerTest {
         val existing = listOf(
             transaction("a", LocalDate.of(2025, 11, 16), "Life Style International", 725_214),
         )
-        val session = ReconcileSession(existing)
+        val session = session(existing)
 
         val result = session.reconcile(
             statement(
@@ -329,7 +341,7 @@ class StatementReconcilerTest {
 
     @Test
     fun `rows outside the chosen duration are ignored`() {
-        val session = ReconcileSession(emptyList())
+        val session = session(emptyList())
 
         val result = session.reconcile(
             statement(listOf(row(LocalDate.of(2025, 10, 31), "OUTSIDE", 10_000))),

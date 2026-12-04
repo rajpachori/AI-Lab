@@ -259,6 +259,7 @@ class HistoricImporter(
         val instrument = when {
             lower.contains("credit") -> Instrument.CREDIT_CARD
             lower.contains("debit") -> Instrument.DEBIT_CARD
+            lower.contains("card") -> Instrument.CREDIT_CARD
             lower.contains("upi") -> Instrument.UPI
             lower.contains("wallet") || lower.contains("paytm") -> Instrument.WALLET
             lower.contains("net banking") || lower.contains("netbanking") -> Instrument.NETBANKING
