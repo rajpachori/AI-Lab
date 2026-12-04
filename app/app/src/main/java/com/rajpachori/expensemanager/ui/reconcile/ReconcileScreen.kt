@@ -678,7 +678,7 @@ private fun ResolveGroupCard(
                             color = InkMuted,
                         )
                         transaction.sourceSms?.body?.takeIf { it.isNotBlank() }?.let { body ->
-                            val open = smsOpen[transaction.id] == true
+                            val open = smsOpen[transaction.id] != false
                             TextButton(
                                 onClick = { smsOpen[transaction.id] = !open },
                                 contentPadding = PaddingValues(0.dp),

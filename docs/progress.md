@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.16.2** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.16.3** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -409,6 +409,8 @@ so a different machine builds into `app/app/build/` as usual.
   `HDFC Card 2205`. VersionCode is 34.
 - **0.16.2:** each resolve row with a source SMS has a **Show SMS / Hide SMS** toggle,
   collapsed by default, showing the sender and full message. VersionCode is 35.
+- **0.16.3:** resolve-row SMS text is expanded by default, with Hide SMS to collapse it.
+  VersionCode is 36.
 
 ## Acceptance tests per session
 
