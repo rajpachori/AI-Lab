@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +44,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -84,6 +86,7 @@ import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Spacing
 import com.rajpachori.expensemanager.ui.theme.SurfaceCard
+import com.rajpachori.expensemanager.ui.theme.SurfaceMuted
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -585,6 +588,7 @@ private fun ResolveGroupCard(
     var selected by remember(group) {
         mutableStateOf(group.transactions.map { it.id }.toSet())
     }
+    val smsOpen = remember(group) { mutableStateMapOf<String, Boolean>() }
     val selectedRows = group.transactions.filter { it.id in selected }
     val candidates = accounts.filter { account ->
         (group.bank == null || account.bank == group.bank) &&
@@ -673,6 +677,41 @@ private fun ResolveGroupCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = InkMuted,
                         )
+                        transaction.sourceSms?.body?.takeIf { it.isNotBlank() }?.let { body ->
+                            val open = smsOpen[transaction.id] == true
+                            TextButton(
+                                onClick = { smsOpen[transaction.id] = !open },
+                                contentPadding = PaddingValues(0.dp),
+                            ) {
+                                Text(
+                                    text = if (open) "Hide SMS" else "Show SMS",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = BrandBlue,
+                                )
+                            }
+                            if (open) {
+                                Surface(
+                                    color = SurfaceMuted,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = Spacing.sm),
+                                ) {
+                                    Column(modifier = Modifier.padding(Spacing.sm)) {
+                                        Text(
+                                            text = "SMS from ${transaction.sourceSms.sender}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = InkMuted,
+                                        )
+                                        Text(
+                                            text = body,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Ink,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
