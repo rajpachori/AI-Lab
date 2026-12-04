@@ -5,8 +5,8 @@ This build is a debug-signed, sideloaded APK. It is **not** a Play Store release
 
 ## Artefact
 
-`build-artifacts/expense-manager-debug.apk` (git-ignored, but it is inside the
-Drive-synced project folder so it is easy to copy to a phone).
+`build-artifacts/expense-manager-debug.apk` (git-ignored; kept in the project
+folder so it is easy to copy to a phone).
 
 Rebuild it with:
 
@@ -16,8 +16,8 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat :app:assembleDebug
 ```
 
-The APK lands in the redirected build directory; copy it to `build-artifacts/` if
-you want the Drive copy refreshed.
+The APK lands in the redirected build directory; copy it to `build-artifacts/` to
+refresh the copy kept in the project folder.
 
 ## Install over USB
 
@@ -30,7 +30,7 @@ you want the Drive copy refreshed.
 
 ```powershell
 adb devices
-adb install -r "C:\Users\rajpa\My Drive\Growth\Learning\Technology\AI\DeepSeek\build-artifacts\expense-manager-debug.apk"
+adb install -r "C:\OpenCode\Expense Manager\build-artifacts\expense-manager-debug.apk"
 ```
 
 If `adb install` is blocked, copy the APK to the phone and open it from Files,
