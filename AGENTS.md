@@ -83,7 +83,9 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
    limitations row when the change has a caveat.
 4. Run the build and tests above; fix until green.
 5. Refresh `build-artifacts/expense-manager-debug.apk`.
-6. Commit: `Release vX.Y.Z: <one-line summary>`.
+6. Commit: `Release vX.Y.Z: <one-line summary>`. The release guard
+   (`.opencode/plugins/release-guard.ts`) blocks this commit unless `versionName`
+   matches the message and both docs files contain the new entries above.
 7. **Push immediately:** `git push origin main`. Every release commit must be on
    `origin` — never left local.
 8. Verify `git status -sb` shows `## main...origin/main` with no divergence.
