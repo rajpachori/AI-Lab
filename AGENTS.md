@@ -117,3 +117,19 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
 - Remote: `origin` → `https://github.com/rajpachori/expense-manager` (private).
   Branch: `main`.
 - `gh` CLI is installed and authenticated (keyring), so pushes work without prompts.
+- `git push --force` is blocked by policy in `opencode.jsonc` — never force-push.
+  `git reset --hard` and `git clean` require explicit approval.
+
+## OpenCode tooling
+
+| Path | Purpose |
+| --- | --- |
+| `opencode.jsonc` | Watcher ignores for build/APK artefacts, signing-material denies, git-safety rules, `experimental.todo` |
+| `.opencode/plugins/release-guard.ts` | Blocks a `Release vX.Y.Z` commit that skips the ritual |
+| `.opencode/commands/state.md` | `/state` — version, last commit, remote sync, dirty files |
+| `.opencode/commands/verify.md` | `/verify` — tests plus debug build, report only |
+| `.opencode/commands/apk.md` | `/apk` — rebuild and refresh the sideload copy |
+| `.opencode/skills/` | `release`, `statement-profile`, `sms-fixture`, `reconcile-debug` |
+
+Signing material (`*.jks`, `*.keystore`, `key.properties`) is denied to both `read`
+and `edit`, matching the `.gitignore` rule that it never enters the repo.

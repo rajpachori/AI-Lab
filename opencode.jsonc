@@ -1,0 +1,38 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Keep the file watcher off the artefacts a release rewrites.
+  "watcher": {
+    "ignore": [
+      "build-artifacts/**",
+      "demo/**",
+      "**/build/**",
+      "**/.gradle/**",
+      "**/.kotlin/**",
+    ],
+  },
+
+  "permissions": [
+    // Signing material never enters the repo (see .gitignore), so never read or write it.
+    { "action": "read", "resource": "*.jks", "effect": "deny" },
+    { "action": "read", "resource": "*.keystore", "effect": "deny" },
+    { "action": "read", "resource": "key.properties", "effect": "deny" },
+    { "action": "edit", "resource": "*.jks", "effect": "deny" },
+    { "action": "edit", "resource": "*.keystore", "effect": "deny" },
+    { "action": "edit", "resource": "key.properties", "effect": "deny" },
+
+    // Irreversible commands need an explicit yes.
+    { "action": "shell", "resource": "git reset --hard*", "effect": "ask" },
+    { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "git push --force*", "effect": "ask" },
+  ],
+
+  "policies": [
+    // Force-push is never part of the release ritual, so it is blocked outright.
+    { "action": "tool.use", "resource": "shell:git push --force*", "effect": "deny" },
+  ],
+
+  "experimental": {
+    "todo": true,
+  },
+}
