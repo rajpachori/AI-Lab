@@ -1,0 +1,117 @@
+# Expense Manager — project instructions
+
+Native Android app (Kotlin + Jetpack Compose) for personal expense tracking in India.
+Data is local-only: no backend, no login, no Room. The ASP.NET Core backend described
+in `docs/architecture.md` is the long-term target (S11/S12) and is **deferred** — do
+not build it.
+
+## Read first
+
+| File | Why |
+| --- | --- |
+| `docs/requirements.md` | Screen-by-screen behaviour; section IDs such as `TREE-06`, `INFO-04`, `AC-10` |
+| `docs/decisions.md` | **Authoritative** answers (D01–D71). If a question is not answered there, ask — never invent a decision in code |
+| `docs/progress.md` | Session status, toolchain baseline, release notes, known gaps |
+| `docs/install.md` | Sideloading the debug APK |
+
+## Layout
+
+```text
+app/                        Gradle root (settings.gradle.kts, gradlew.bat)
+app/app/                    Android application module
+app/app/src/main/java/com/rajpachori/expensemanager/
+  data/                     SMS parsing, imports, reconcile, accounts, backup, export
+  ui/                       screens: tree, transactions, detail, reconcile, accounts
+  ui/theme/                 colour, type and spacing tokens
+app/app/src/test/java/...   JUnit 4 unit tests
+docs/                       requirements, decisions, progress, install
+build-artifacts/            sideload APK (git-ignored)
+```
+
+## Build and verify
+
+```powershell
+cd app
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug --console=plain
+```
+
+- Every unit test must pass (193 tests, 0 failures at v0.16.3).
+- Build output is redirected outside the repo by
+  `~/.gradle/init.d/local-build-dir.gradle` to
+  `%LOCALAPPDATA%\Temp\opencode\em-build`. Never commit `build/`, `.gradle/`,
+  `.kotlin/`, `build-artifacts/` or `demo/`.
+- Refresh the sideload copy:
+
+```powershell
+Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-debug.apk" `
+  "build-artifacts\expense-manager-debug.apk" -Force
+```
+
+- If Gradle cannot find a JDK:
+  `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"`.
+
+## Non-negotiable product rules
+
+- **India only:** `en-IN`, INR with Indian digit grouping, +91 phone input.
+- **No login gate** in this build; the app opens on the Tree.
+- **Direction is exactly two values:** Expense and Non Expense. `Income` is a
+  **category**, not a direction.
+- **Refunds** contribute nothing to any total.
+- **Palette:** canvas `#DBEAFE`, header gradient `#60A5FA → #3B82F6`, controls and
+  selected rows `#3B82F6`, Manrope font.
+- **Account identity:** every bank/card row must resolve to
+  `bank | SAVINGS or CREDIT_CARD | last4`. Unresolved rows **block** reconciliation.
+  Cash and wallet rows are outside reconciliation entirely.
+- **Statement completeness hard-blocks** the mismatch Excel: savings needs a valid
+  running-balance chain, cards need every `date|time` line parsed.
+- **Historic import** replaces the file range through the chosen month only; later
+  months are untouched.
+- **Bulk transactions** append; no month prompt or replacement. Warn and offer
+  skip/add when rows already exist.
+- Historic duplicate rows are intentional — do not dedupe (D52).
+- Mismatch Excel: ten columns, `CATEGORY = Uncategorized`, probable matches included
+  with a note, card payments and own-account transfers marked Non Expense.
+
+## Release ritual
+
+1. Bump `versionCode` (+1) and `versionName` in `app/app/build.gradle.kts`.
+2. `docs/decisions.md`: add a decisions-table row
+   (`| Dxx | question | decision | rationale |`) and a timeline row
+   (`| YYYY-MM-DD | summary. |`). Update "Last updated".
+3. `docs/progress.md`: update the **Current session** line and append
+   `- **X.Y.Z:** … VersionCode is N.` to the Feature round list. Add a Known
+   limitations row when the change has a caveat.
+4. Run the build and tests above; fix until green.
+5. Refresh `build-artifacts/expense-manager-debug.apk`.
+6. Commit: `Release vX.Y.Z: <one-line summary>`.
+7. **Push immediately:** `git push origin main`. Every release commit must be on
+   `origin` — never left local.
+8. Verify `git status -sb` shows `## main...origin/main` with no divergence.
+
+## Code conventions
+
+- Compose + Material 3; use tokens from `ui/theme`; no hard-coded colours or sizes.
+- Keep parsing/matching logic pure and in `data/` so it stays unit-testable; UI state
+  lives in ViewModels or composable state.
+- Persistence is kotlinx.serialization JSON. No Room/SQLite in this build.
+- Excel is written by `data/export/XlsxWriter.kt` (no POI); PDFs are read with
+  PdfBox-Android.
+- Match existing naming and style. Add or update unit tests for any parsing, matching,
+  account or date rule you touch.
+
+## Traps
+
+- Do **not** apply the `kotlin-android` plugin; AGP 9 has built-in Kotlin support.
+- Do **not** change a statement parser without a real sample PDF: savings must keep a
+  valid balance chain, cards must parse every transaction line.
+- Do **not** add deduplication to the historic importer, and do **not** add a month
+  prompt to Bulk transactions.
+- Do **not** let cash or wallet rows into reconciliation.
+- Timestamps always include the year.
+- A missing `last4` cannot be derived from an SMS; it must come from the bank.
+
+## Git
+
+- Remote: `origin` → `https://github.com/rajpachori/expense-manager` (private).
+  Branch: `main`.
+- `gh` CLI is installed and authenticated (keyring), so pushes work without prompts.
