@@ -16,17 +16,28 @@ not build it.
 
 ## Layout
 
+The git root is the **AI-Lab** umbrella directory; this project is one folder inside
+it, so repository paths carry an `OpenCode/Expense Manager/` prefix.
+
 ```text
-app/                        Gradle root (settings.gradle.kts, gradlew.bat)
-app/app/                    Android application module
-app/app/src/main/java/com/rajpachori/expensemanager/
-  data/                     SMS parsing, imports, reconcile, accounts, backup, export
-  ui/                       screens: tree, transactions, detail, reconcile, accounts
-  ui/theme/                 colour, type and spacing tokens
-app/app/src/test/java/...   JUnit 4 unit tests
-docs/                       requirements, decisions, progress, install
-build-artifacts/            sideload APK (git-ignored)
+C:\AI-Lab                            git root, private repo `AI-Lab`
+  OpenCode/Expense Manager/          this project — run every command from here
+    AGENTS.md                        project rules (this file)
+    opencode.jsonc                   OpenCode settings for this project
+    .opencode/                       OpenCode commands, plugins and skills
+    app/                             Gradle root (settings.gradle.kts, gradlew.bat)
+    app/app/                         Android application module
+    app/app/src/main/java/com/rajpachori/expensemanager/
+      data/                          SMS parsing, imports, reconcile, accounts, backup, export
+      ui/                            screens: tree, transactions, detail, reconcile, accounts
+      ui/theme/                      colour, type and spacing tokens
+    app/app/src/test/java/...        JUnit 4 unit tests
+    docs/                            requirements, decisions, progress, install
+    build-artifacts/                 sideload APK (git-ignored)
 ```
+
+Open an OpenCode session in `C:\AI-Lab\OpenCode\Expense Manager`, not in `C:\AI-Lab`,
+so this file and the project `.opencode/` directory are discovered.
 
 ## Build and verify
 
@@ -114,8 +125,8 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
 
 ## Git
 
-- Remote: `origin` → `https://github.com/rajpachori/expense-manager` (private).
-  Branch: `main`.
+- Remote: `origin` → `https://github.com/rajpachori/AI-Lab` (private umbrella repo).
+  Branch: `main`. The project is the `OpenCode/Expense Manager/` folder inside it.
 - `gh` CLI is installed and authenticated (keyring), so pushes work without prompts.
 - `git push --force` is blocked by policy in `opencode.jsonc` — never force-push.
   `git reset --hard` and `git clean` require explicit approval.

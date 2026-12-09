@@ -1,55 +1,29 @@
-# Expense Manager — Android
+# AI-Lab
 
-Personal expense tracking for India: transactions are extracted from bank SMS, classified,
-and presented as an expense tree (All → year → month), a transaction list, and a detail view.
+Umbrella repository for personal AI and Android experiments. Each project keeps its
+own instructions, OpenCode configuration and skills, so a session opened in a project
+folder sees only that project's rules.
 
-Four screens, India-only (`en-IN`, INR), single user, offline-first.
-
-## Repository layout
-
-```
-docs/        Source PRD, solution architecture, decision log, API contract, progress
-mockups/     The four reference screens the UI is measured against
-app/         Android client (Kotlin + Jetpack Compose) — created in S2
-server/      ASP.NET Core backend — Stage C only (S11), not present yet
+```text
+AI-Lab/
+└── OpenCode/
+    └── Expense Manager/     Native Android expense tracker (Kotlin + Compose)
 ```
 
-## Start here
+## Projects
 
-| Document | What it answers |
-|---|---|
-| [docs/requirements.md](docs/requirements.md) | What the product must do, screen by screen, with IDs (`TREE-06`, `INFO-04`) |
-| [docs/architecture.md](docs/architecture.md) | Intended system shape: client, service boundaries, data model |
-| [docs/decisions.md](docs/decisions.md) | **Answers to every open question.** Read before writing code |
-| [docs/api-contract.md](docs/api-contract.md) | Data shapes shared by the local repository and the future backend |
-| [docs/progress.md](docs/progress.md) | Where the build is, and what "done" means for the current session |
+| Path | What it is | Instructions |
+| --- | --- | --- |
+| `OpenCode/Expense Manager/` | India-only personal expense manager; local-only data, SMS import, PDF statement reconciliation | [`OpenCode/Expense Manager/AGENTS.md`](OpenCode/Expense%20Manager/AGENTS.md) |
 
-## Status
+## Working in a project
 
-Design complete, implementation starting at **S2**. See `docs/progress.md`.
-
-Deliberate v1 choices, recorded as decisions:
-
-- **Device-only.** Room on the phone, no backend, no SMS content leaves the device (`D10`).
-- **Corpus-driven SMS.** Parsers are real and tested against sample messages; the
-  `READ_SMS` source is added last (`S9`), because Play approval is a release gate, not a
-  build gate.
-- **Money as integer paise** (`D16`), formatted to INR at the UI edge.
-
-## Building
-
-Requires Android Studio (bundled JDK 21), Android SDK 35/36, and an emulator or device.
-The Gradle wrapper arrives with the project in S2:
+Open an OpenCode session in the project folder, not in `AI-Lab` itself:
 
 ```powershell
-./gradlew assembleDebug
-./gradlew installDebug
+cd "C:\AI-Lab\OpenCode\Expense Manager"
 ```
 
-## Working with an AI agent
+Build, test and release steps for Expense Manager live in that project's `AGENTS.md`.
 
-- One session per row in `docs/progress.md`; one screen or one concern per session.
-- Point the agent at file paths and requirement IDs — don't paste whole documents.
-- Ask for a plan, approve it, then let it code; finish every session with a build.
-- Pin dependency versions in `gradle/libs.versions.toml`; never let the model guess them.
-- If something is undecided, it goes in `docs/decisions.md`, not into the code.
+Artifacts (`build-artifacts/`, `demo/`, Gradle `build/`) are git-ignored at every depth.

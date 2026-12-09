@@ -30,7 +30,7 @@ refresh the copy kept in the project folder.
 
 ```powershell
 adb devices
-adb install -r "C:\OpenCode\Expense Manager\build-artifacts\expense-manager-debug.apk"
+adb install -r "C:\AI-Lab\OpenCode\Expense Manager\build-artifacts\expense-manager-debug.apk"
 ```
 
 If `adb install` is blocked, copy the APK to the phone and open it from Files,

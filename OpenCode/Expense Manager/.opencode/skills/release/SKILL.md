@@ -73,7 +73,7 @@ Get-ChildItem $dir -Filter *.xml | ForEach-Object {
 
 ```powershell
 Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-debug.apk" `
-  "C:\OpenCode\Expense Manager\build-artifacts\expense-manager-debug.apk" -Force
+  "build-artifacts\expense-manager-debug.apk" -Force
 ```
 
 ## 6. Commit, push, verify (mandatory)

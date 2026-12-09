@@ -411,6 +411,13 @@ so a different machine builds into `app/app/build/` as usual.
   collapsed by default, showing the sender and full message. VersionCode is 35.
 - **0.16.3:** resolve-row SMS text is expanded by default, with Hide SMS to collapse it.
   VersionCode is 36.
+- **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
+  to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
+  umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
+  paths changed — no app code. The Gradle init script, install docs, release skill and
+  resolve-command paths were updated, and the release guard now matches repo paths by
+  suffix because they carry the `OpenCode/Expense Manager/` prefix. Still v0.16.3,
+  VersionCode 36.
 
 ## Acceptance tests per session
 

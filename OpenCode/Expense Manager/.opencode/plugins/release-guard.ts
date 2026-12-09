@@ -33,6 +33,13 @@ function normalise(file: string) {
   return file.replaceAll("\\", "/").replace(/^\.\//, "")
 }
 
+// Git reports paths relative to the repository root, which is the AI-Lab umbrella
+// directory, so project files arrive as "OpenCode/Expense Manager/<file>". Match on
+// the suffix so the guard survives a change of parent folders.
+function sameFile(changedPath: string, projectPath: string) {
+  return changedPath === projectPath || changedPath.endsWith(`/${projectPath}`)
+}
+
 async function inspect(ctx: any, command: string): Promise<Guard | undefined> {
   const match = RELEASE_COMMIT.exec(command)
   if (!match || BYPASS.test(command)) return undefined
@@ -43,9 +50,11 @@ async function inspect(ctx: any, command: string): Promise<Guard | undefined> {
   try {
     const status = await ctx.vcs.status()
     const files: { file: string }[] = Array.isArray(status) ? status : (status?.data ?? [])
-    const changed = new Set(files.map((entry) => normalise(entry.file)))
+    const changed = files.map((entry) => normalise(entry.file))
     for (const file of REQUIRED_FILES) {
-      if (!changed.has(file)) problems.push(`${file} has no uncommitted change`)
+      if (!changed.some((path) => sameFile(path, file))) {
+        problems.push(`${file} has no uncommitted change`)
+      }
     }
 
     if (problems.length === 0) {
@@ -54,7 +63,7 @@ async function inspect(ctx: any, command: string): Promise<Guard | undefined> {
         ? diffResult
         : (diffResult?.data ?? [])
       const patchOf = (file: string) =>
-        diffs.find((entry: { file: string }) => normalise(entry.file) === file)?.patch ?? ""
+        diffs.find((entry: { file: string }) => sameFile(normalise(entry.file), file))?.patch ?? ""
 
       const versionName = new RegExp(
         `^\\+\\s*versionName\\s*=\\s*"${escapeRegExp(version)}"\\s*$`,
