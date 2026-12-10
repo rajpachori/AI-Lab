@@ -25,12 +25,26 @@
     { "action": "shell", "resource": "git reset --hard*", "effect": "ask" },
     { "action": "shell", "resource": "git clean *", "effect": "ask" },
     { "action": "shell", "resource": "git push --force*", "effect": "ask" },
+
+    // Jira read/write is allowed; deletion is not.
+    { "action": "atlassian_delete*", "resource": "*", "effect": "deny" },
   ],
 
   "policies": [
     // Force-push is never part of the release ritual, so it is blocked outright.
     { "action": "tool.use", "resource": "shell:git push --force*", "effect": "deny" },
   ],
+
+  "mcp": {
+    "servers": {
+      // Official Atlassian remote server: Jira + Confluence over OAuth 2.1.
+      // Sign in once with /mcps. Tools arrive as tools.atlassian.* in Code Mode.
+      "atlassian": {
+        "type": "remote",
+        "url": "https://mcp.atlassian.com/v2/mcp",
+      },
+    },
+  },
 
   "experimental": {
     "todo": true,

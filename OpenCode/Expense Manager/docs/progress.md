@@ -418,6 +418,11 @@ so a different machine builds into `app/app/build/` as usual.
   resolve-command paths were updated, and the release guard now matches repo paths by
   suffix because they carry the `OpenCode/Expense Manager/` prefix. Still v0.16.3,
   VersionCode 36.
+- **Jira intake (2026-12-10):** Jira Cloud is connected through the official Atlassian
+  MCP server, and `/ticket <KEY>` ingests an issue into `docs/requirements.md` with the
+  key recorded in `docs/jira-map.md`. The decision log still outranks Jira, and
+  deleting an issue is blocked by policy. No app code changed; still v0.16.3,
+  VersionCode 36.
 
 ## Acceptance tests per session
 

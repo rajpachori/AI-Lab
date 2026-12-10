@@ -1,7 +1,7 @@
 # Decision Log
 
 Source documents: [requirements.md](requirements.md), [architecture.md](architecture.md).
-Last updated: 2026-12-09.
+Last updated: 2026-12-10.
 
 ## Why this file exists
 
@@ -93,6 +93,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D70 | Resolve rows and Accounts screen | The resolve card lists every affected row with date, merchant, amount, direction and source, plus checkboxes for row-level assignment. The group header shows savings/card/type unknown. **Menu → Accounts** lists confirmed accounts and supports add, rename (display label) and remove; manual add needs bank, type and last 4. Card sources display as `HDFC Card 2205`. | Requested 2026-12-04: 16 SBI rows were blocked with no way to inspect them or see the catalogue. |
 | D71 | SMS preview while resolving | Each unresolved row with a source SMS shows the sender and full message **expanded by default**; a **Hide SMS** control collapses it. Rows without an SMS have no preview. | Requested 2026-12-04: the SMS should be visible without clicking every row. |
 | D72 | Repository and tooling location | The project lives at `C:\AI-Lab\OpenCode\Expense Manager` inside the private **AI-Lab** umbrella repository, whose git root is `C:\AI-Lab`. GitHub mirrors the same tree (`AI-Lab/OpenCode/Expense Manager/…`). Each project keeps its own `AGENTS.md`, `opencode.jsonc` and `.opencode/`, and build output still leaves the repo through `~/.gradle/init.d/local-build-dir.gradle`. | Requested 2026-12-09: one umbrella tree for several projects, identical locally and on GitHub. Per-project instructions stop one project's rules leaking into another. |
+| D73 | Jira as a requirement source | Jira Cloud feeds the PRD through the official Atlassian MCP server (`mcp.atlassian.com/v2/mcp`, OAuth 2.1). `/ticket <KEY>` fetches an issue, maps it to `LOG`/`TREE`/`TXN`/`INFO`/`SMS`/`AC` rows in `docs/requirements.md` without renumbering, and records the key in `docs/jira-map.md`. `docs/decisions.md` outranks Jira: a conflicting ticket stops the ingest and needs a decision. Commenting on an issue is allowed after verified work; transition, close, edit and delete are not automatic. | Requested 2026-12-10: requirements should arrive from the ticket rather than being retyped. The decision log stays the single authority so a ticket cannot quietly reverse product rules. |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -154,3 +155,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-12-04 | D71: show the source SMS on demand in each resolve row. |
 | 2026-12-04 | D71 revised: SMS text is expanded by default in the resolve list. |
 | 2026-12-09 | D72: project moved to `C:\AI-Lab\OpenCode\Expense Manager` inside the private AI-Lab umbrella repository, mirroring the same tree on GitHub. |
+| 2026-12-10 | D73: Jira Cloud is a requirement source through the Atlassian MCP server; `/ticket` ingests an issue into the PRD, and the decision log still outranks Jira. |

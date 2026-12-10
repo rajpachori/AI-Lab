@@ -10,9 +10,10 @@ not build it.
 | File | Why |
 | --- | --- |
 | `docs/requirements.md` | Screen-by-screen behaviour; section IDs such as `TREE-06`, `INFO-04`, `AC-10` |
-| `docs/decisions.md` | **Authoritative** answers (D01–D71). If a question is not answered there, ask — never invent a decision in code |
+| `docs/decisions.md` | **Authoritative** answers (D01–D73). If a question is not answered there, ask — never invent a decision in code |
 | `docs/progress.md` | Session status, toolchain baseline, release notes, known gaps |
 | `docs/install.md` | Sideloading the debug APK |
+| `docs/jira-map.md` | Jira key → requirement ID traceability |
 
 ## Layout
 
@@ -140,7 +141,22 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
 | `.opencode/commands/state.md` | `/state` — version, last commit, remote sync, dirty files |
 | `.opencode/commands/verify.md` | `/verify` — tests plus debug build, report only |
 | `.opencode/commands/apk.md` | `/apk` — rebuild and refresh the sideload copy |
-| `.opencode/skills/` | `release`, `statement-profile`, `sms-fixture`, `reconcile-debug` |
+| `.opencode/commands/ticket.md` | `/ticket <KEY>` — ingest a Jira issue into the PRD |
+| `.opencode/skills/` | `release`, `statement-profile`, `sms-fixture`, `reconcile-debug`, `jira-requirements` |
 
 Signing material (`*.jks`, `*.keystore`, `key.properties`) is denied to both `read`
 and `edit`, matching the `.gitignore` rule that it never enters the repo.
+
+## Jira
+
+Requirements can arrive from Jira Cloud through the official Atlassian MCP server
+(`mcp.atlassian.com/v2/mcp`, OAuth, configured in `opencode.jsonc`). Sign in once with
+`/mcps`; tools appear as `tools.atlassian.*` in Code Mode.
+
+- `/ticket <KEY>` pulls an issue into `docs/requirements.md` and records the key in
+  `docs/jira-map.md`. The skill behind it is `jira-requirements`.
+- **`docs/decisions.md` outranks Jira.** A ticket that contradicts a `Dxx` row stops
+  the ingest and needs a decision — never let an issue silently reverse a decision.
+- Reading and commenting are allowed. Transitioning, closing or editing a Jira issue
+  needs an explicit instruction, and deleting one is blocked by policy.
+- Never invent issue content when the server is not signed in.
