@@ -40,6 +40,7 @@ The feature level is modelled as **Epic** unless the project turns out to have a
 | F13 | Sync (S12) | 5 | Pending |
 | F14 | ICICI and SBI statement profiles | 7 | Pending, blocked on samples |
 | F15 | Play Store readiness | 4 | Pending |
+| F16 | Reconciliation session retention | 4 | Pending (D69/D70 gaps) |
 
 ## F01 — Foundation and design system
 
@@ -223,6 +224,19 @@ SMS permission is a restricted Play permission, so review approval gates any rel
 | F13 | Sync (S12) | LAB-78 |
 | F14 | ICICI and SBI statement profiles | LAB-84 |
 | F15 | Play Store readiness | LAB-92 |
+| F16 | Reconciliation session retention | LAB-97 |
+
+### F16 — Reconciliation session retention
+
+Closes the two 2026-12-04 gaps: the batch is not kept across navigation (D69), and
+opening Menu → Accounts discards the resolve session (D70).
+
+| Local | Story | Jira |
+| --- | --- | --- |
+| F16-S01 | The reconciliation batch survives navigating away and back | LAB-98 |
+| F16-S02 | Opening Accounts mid-reconcile does not discard the resolve session | LAB-99 |
+| F16-S03 | An unfinished batch survives app restart and process death | LAB-100 |
+| F16-S04 | Coverage can be rerun against the retained batch | LAB-101 |
 
 ## Still open
 
@@ -335,3 +349,8 @@ Space **LAB**, label `expense-manager` on every item.
 | F15-S02 | LAB-94 |
 | F15-S03 | LAB-95 |
 | F15-S04 | LAB-96 |
+| F16 (Epic) | LAB-97 |
+| F16-S01 | LAB-98 |
+| F16-S02 | LAB-99 |
+| F16-S03 | LAB-100 |
+| F16-S04 | LAB-101 |

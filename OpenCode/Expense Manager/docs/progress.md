@@ -432,6 +432,9 @@ so a different machine builds into `app/app/build/` as usual.
   space as 4 Epics and 21 Stories in To Do — backend API (S11), sync (S12), ICICI/SBI
   statement profiles and Play Store readiness — bringing space LAB to 96 items
   (71 Done, 25 To Do). No app code changed.
+- **Reconciliation retention (2026-12-10):** added F16 to the To Do backlog (4 stories)
+  for the D69/D70 gaps — the batch is lost on navigation and opening Accounts discards
+  the resolve session. Space LAB is now 101 items (71 Done, 30 To Do).
 
 ## Acceptance tests per session
 
