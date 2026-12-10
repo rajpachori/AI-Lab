@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.16.3** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.17.0** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -411,6 +411,13 @@ so a different machine builds into `app/app/build/` as usual.
   collapsed by default, showing the sender and full message. VersionCode is 35.
 - **0.16.3:** resolve-row SMS text is expanded by default, with Hide SMS to collapse it.
   VersionCode is 36.
+- **0.17.0:** SMS times are real and the reconcile batch survives a restart. A body with
+  no clock time keeps the message's arrival time, the SMS card shows `Received …`, a
+  one-time pass recovers the time for rows imported before that field existed, and a row
+  whose source never had a clock says "Time not in source". List rows show the year when
+  the list spans years. The reconciliation draft is mirrored to disk and offered back
+  after process death with Resume/Discard, and matching can be re-run from the retained
+  statements. VersionCode is 37.
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
@@ -550,6 +557,9 @@ not require admin changes (D75).
 | 2026-11-26 | Custom categories live in preferences/Auto Backup; manual/Drive transaction backups carry their names inside rows but not the catalogue itself (D29) | — |
 | 2026-11-26 | Merchant extraction covers common HDFC/ICICI templates but unusual bank wording may still fall back to Unknown merchant | — |
 | 2026-11-25 | Parse status is stored; a numeric confidence score is not (SMS-11 is a Should) | — |
+| 2026-12-10 | A draft older than 30 days, or one written by a newer build, is discarded on launch rather than restored (D81) | — |
+| 2026-12-10 | A restored draft re-parses nothing from the PDFs — only the stored statement rows are reused — and its duration is fixed until the run is discarded (D81) | — |
+| 2026-12-10 | Rows whose SMS has left the device inbox keep 00:00 and are labelled "Time not in source"; the receipt time cannot be recovered from a message that no longer exists (D79/D80) | — |
 
 ## How to resume in a fresh session
 
