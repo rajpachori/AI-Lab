@@ -146,7 +146,15 @@ fun ReconcileScreen(
     // add a missing account no longer throws the batch away (D76).
     LaunchedEffect(from, to, outcomes, mismatches, pendingStatements, pendingFailures, gate) {
         AppGraph.reconcileDraft.save(
-            ReconcileDraft(from, to, outcomes, mismatches, pendingStatements, pendingFailures, gate),
+            ReconcileDraft(
+                from = from,
+                to = to,
+                outcomes = outcomes,
+                mismatches = mismatches,
+                pendingStatements = pendingStatements,
+                pendingFailures = pendingFailures,
+                gate = gate,
+            ),
         )
     }
 

@@ -1,49 +1,99 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.data.accounts.AccountGateReport
+import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.model.Transaction
 import java.time.YearMonth
 
+/** How far the last run got, so a restored draft reopens on the right screen state. */
+enum class ReconcileStage {
+    /** Statements parsed; the account gate and matching have not finished. */
+    PARSED,
+
+    /** The identity gate found rows without an account and asked the user to resolve them. */
+    GATED,
+
+    /** Matching finished; results and mismatches are on screen. */
+    MATCHED,
+}
+
+/** An account found in a statement that the catalogue does not know yet. */
+data class PendingAccount(
+    val bank: String,
+    val kind: AccountKind,
+    val last4: String,
+) {
+    val key: String get() = "$bank|${kind.name}|$last4"
+
+    val display: String
+        get() = if (kind == AccountKind.CREDIT_CARD) "$bank Card $last4" else "$bank $last4"
+}
+
 /**
- * The last reconciliation run, kept in memory so leaving the screen does not discard it
- * (D76).
+ * The last reconciliation run, kept so leaving the screen does not discard it (D76) and so
+ * an unfinished batch survives process death (D81).
  *
  * Before this existed, opening **Menu → Accounts** to add a missing account destroyed the
  * parsed batch, the resolve session and the results, so the workaround was "add every
  * account before starting". The draft holds everything needed to come back and continue:
- * the duration, the outcomes, the rows still to resolve, and the statements required to
- * re-run matching after an assignment.
+ * the duration, the stage reached, the outcomes, the rows still to resolve, the accounts
+ * waiting to be confirmed, and the statements required to re-run matching.
  */
 data class ReconcileDraft(
     val from: YearMonth,
     val to: YearMonth,
-    val outcomes: List<ReconcileOutcome>,
-    val mismatches: List<Transaction>,
-    val pendingStatements: List<ParsedStatement>,
-    val pendingFailures: List<ReconcileOutcome>,
-    val gate: AccountGateReport?,
+    val stage: ReconcileStage = ReconcileStage.PARSED,
+    val outcomes: List<ReconcileOutcome> = emptyList(),
+    val mismatches: List<Transaction> = emptyList(),
+    val pendingStatements: List<ParsedStatement> = emptyList(),
+    val pendingFailures: List<ReconcileOutcome> = emptyList(),
+    val gate: AccountGateReport? = null,
+    val newAccounts: List<PendingAccount> = emptyList(),
 ) {
     val isEmpty: Boolean
         get() = outcomes.isEmpty() &&
             mismatches.isEmpty() &&
             pendingStatements.isEmpty() &&
             pendingFailures.isEmpty() &&
-            gate == null
+            gate == null &&
+            newAccounts.isEmpty()
+
+    /**
+     * The statements a re-run would match again (F16-S04). After a finished run they come
+     * from the outcomes, because a completed run used to clear `pendingStatements` and left
+     * nothing to re-match from.
+     */
+    val statementsForRerun: List<ParsedStatement>
+        get() = when (stage) {
+            ReconcileStage.MATCHED -> outcomes.filter { it.error == null }.map { it.file }
+            ReconcileStage.PARSED, ReconcileStage.GATED -> pendingStatements
+        }
 }
 
 /** Session-scoped holder for the draft; reset only when the run itself is discarded. */
 class ReconcileDraftStore {
+
     var draft: ReconcileDraft? = null
         private set
 
     val hasDraft: Boolean
         get() = draft != null
 
+    /** Called after every save so the caller can mirror the draft to disk (D81). */
+    var onSave: ((ReconcileDraft?) -> Unit)? = null
+
     fun save(draft: ReconcileDraft) {
         this.draft = if (draft.isEmpty) null else draft
+        onSave?.invoke(this.draft)
     }
 
     fun clear() {
         draft = null
+        onSave?.invoke(null)
+    }
+
+    /** Seeds the in-memory draft from storage without re-writing it. */
+    fun restore(restored: ReconcileDraft?) {
+        draft = restored
     }
 }
