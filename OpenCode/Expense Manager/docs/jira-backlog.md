@@ -1,6 +1,8 @@
 # Jira backlog — completed work
 
-Draft for review. Nothing here has been created in Jira yet.
+**Created.** Every item below exists in Jira space **LAB** (AI-Lab Team), labelled
+`expense-manager`, all 71 issues in **Done**. The crosswalk at the end maps each local
+ID to its `LAB-nn` key.
 
 Purpose: give the work already shipped a home in Jira, so the backlog matches the app
 before new features are added. Source material is `docs/progress.md` (34 releases,
@@ -161,10 +163,95 @@ batch because the work does not exist yet:
 | F13 | HTTP repository plus local cache replacing the JSON snapshot (S12) | Deferred |
 | F14 | SBI and ICICI statement profiles | Blocked on sample PDFs |
 
-## Open questions
+## Resolved
 
-1. Feature vs Epic as the top level — answered by listing the project's issue types.
-2. Project key and site.
-3. Required fields for the project (company-managed projects often demand Team,
-   Components or Priority).
-4. Which versions, if any, should become Jira versions/fixVersions.
+1. **Feature level is `Epic`** — space LAB offers Epic, Story, Bug, Task, Subtask. No
+   `Feature` work type (it needs Premium and the Advanced Roadmaps hierarchy).
+2. **Space** `LAB` — "AI-Lab Team", team-managed, key permanent.
+3. **Required fields** are only summary, work type, space and reporter. No custom
+   fields, so no field mapping to maintain.
+4. **No Jira versions** — the release number lives in each story's description instead.
+
+## Still open
+
+1. Whether the deferred items (F12–F14) should be created now as To Do, or left out
+   until they are scheduled.
+2. Board filter for the product view: `project = LAB AND labels = expense-manager`.
+
+## Jira crosswalk
+
+Space **LAB**, label `expense-manager` on every item.
+
+| Local | Jira |
+| --- | --- |
+| F01 (Epic) | LAB-1 |
+| F01-S01 | LAB-2 |
+| F01-S02 | LAB-3 |
+| F01-S03 | LAB-4 |
+| F01-S04 | LAB-5 |
+| F01-S05 | LAB-6 |
+| F02 (Epic) | LAB-7 |
+| F02-S01 | LAB-8 |
+| F02-S02 | LAB-9 |
+| F02-S03 | LAB-10 |
+| F02-S04 | LAB-11 |
+| F02-S05 | LAB-12 |
+| F02-S06 | LAB-13 |
+| F02-S07 | LAB-14 |
+| F02-S08 | LAB-15 |
+| F03 (Epic) | LAB-16 |
+| F03-S01 | LAB-17 |
+| F03-S02 | LAB-18 |
+| F03-S03 | LAB-19 |
+| F03-S04 | LAB-20 |
+| F03-S05 | LAB-21 |
+| F03-S06 | LAB-22 |
+| F04 (Epic) | LAB-23 |
+| F04-S01 | LAB-24 |
+| F04-S02 | LAB-25 |
+| F04-S03 | LAB-26 |
+| F04-S04 | LAB-27 |
+| F05 (Epic) | LAB-28 |
+| F05-S01 | LAB-29 |
+| F05-S02 | LAB-30 |
+| F05-S03 | LAB-31 |
+| F05-S04 | LAB-32 |
+| F06 (Epic) | LAB-33 |
+| F06-S01 | LAB-34 |
+| F06-S02 | LAB-35 |
+| F06-S03 | LAB-36 |
+| F07 (Epic) | LAB-37 |
+| F07-S01 | LAB-38 |
+| F07-S02 | LAB-39 |
+| F07-S03 | LAB-40 |
+| F07-S04 | LAB-41 |
+| F07-S05 | LAB-42 |
+| F07-S06 | LAB-43 |
+| F08 (Epic) | LAB-44 |
+| F08-S01 | LAB-45 |
+| F08-S02 | LAB-46 |
+| F08-S03 | LAB-47 |
+| F08-S04 | LAB-48 |
+| F08-S05 | LAB-49 |
+| F09 (Epic) | LAB-50 |
+| F09-S01 | LAB-51 |
+| F09-S02 | LAB-52 |
+| F09-S03 | LAB-53 |
+| F09-S04 | LAB-54 |
+| F09-S05 | LAB-55 |
+| F09-S06 | LAB-56 |
+| F10 (Epic) | LAB-57 |
+| F10-S01 | LAB-58 |
+| F10-S02 | LAB-59 |
+| F10-S03 | LAB-60 |
+| F10-S04 | LAB-61 |
+| F10-S05 | LAB-62 |
+| F10-S06 | LAB-63 |
+| F10-S07 | LAB-64 |
+| F11 (Epic) | LAB-65 |
+| F11-S01 | LAB-66 |
+| F11-S02 | LAB-67 |
+| F11-S03 | LAB-68 |
+| F11-S04 | LAB-69 |
+| F11-S05 | LAB-70 |
+| F11-S06 | LAB-71 |

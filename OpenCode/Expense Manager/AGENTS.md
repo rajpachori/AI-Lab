@@ -160,3 +160,12 @@ Requirements can arrive from Jira Cloud through the official Atlassian MCP serve
 - Reading and commenting are allowed. Transitioning, closing or editing a Jira issue
   needs an explicit instruction, and deleting one is blocked by policy.
 - Never invent issue content when the server is not signed in.
+
+**Container model (D74):** one space per **team**, not per product — `LAB`
+("AI-Lab Team"). The product is the label `expense-manager`; features are Epics with
+stories underneath; the product board is `project = LAB AND labels = expense-manager`.
+Issue numbers therefore stay continuous across products. Space LAB has work types
+Epic, Story, Bug, Task, Subtask — there is no `Feature` type.
+
+`docs/jira-backlog.md` holds the local-ID (`F07-S03`) to `LAB-nn` crosswalk and is the
+place to record new backlog items before they are created in Jira.

@@ -423,6 +423,11 @@ so a different machine builds into `app/app/build/` as usual.
   key recorded in `docs/jira-map.md`. The decision log still outranks Jira, and
   deleting an issue is blocked by policy. No app code changed; still v0.16.3,
   VersionCode 36.
+- **Jira backfill (2026-12-10):** the shipped work is recorded in Jira space `LAB`
+  ("AI-Lab Team") as 11 Epics and 60 Stories, all Done and labelled
+  `expense-manager`, with the local-ID crosswalk in `docs/jira-backlog.md`. The space
+  models the team rather than the product, so numbering stays continuous when the team
+  moves on (D74). No app code changed.
 
 ## Acceptance tests per session
 
