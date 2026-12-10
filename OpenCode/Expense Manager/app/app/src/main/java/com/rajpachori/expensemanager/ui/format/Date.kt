@@ -68,6 +68,26 @@ fun formatDateOnly(occurredAt: Instant, zone: java.time.ZoneId = AppZone): Strin
 }
 
 /**
+ * The header line on Transaction Info, including what the clock is worth (D83).
+ *
+ * - a body that carried a clock: the plain full timestamp;
+ * - a body with no clock whose message arrival time was stored: the same line with a
+ *   qualifier, because only the time-of-day came from the message (D78);
+ * - no clock and no known arrival (historic/bulk rows, or an SMS that has left the
+ *   device): the date alone, so the row never claims a time it never had (D80).
+ */
+fun formatTransactionTimestamp(
+    occurredAt: Instant,
+    timeMissing: Boolean,
+    receivedAtKnown: Boolean,
+    zone: java.time.ZoneId = AppZone,
+): String = when {
+    !timeMissing -> formatFullTimestamp(occurredAt, zone)
+    receivedAtKnown -> formatFullTimestamp(occurredAt, zone) + " · time from SMS"
+    else -> formatDateOnly(occurredAt, zone) + " · Time not in source"
+}
+
+/**
  * Manual 12-hour clock: `en-IN` formats the meridiem as lowercase "am", while the
  * mockups and Indian banking SMS both use "AM". Formatting it directly avoids
  * being at the mercy of locale data updates.

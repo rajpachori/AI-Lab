@@ -99,7 +99,9 @@ object TransactionCodec {
             deleted = transaction.deleted,
             timeMissing = transaction.timeMissing,
             smsSender = sms?.sender,
-            smsReceivedAtEpochMillis = sms?.receivedAt?.toEpochMilli(),
+            // A placeholder arrival is not written back, or the next load would read it as
+            // a real receipt time and start showing "Received …" for it (D83).
+            smsReceivedAtEpochMillis = sms?.receivedAt?.toEpochMilli()?.takeIf { sms.receivedAtKnown },
             smsBody = sms?.body,
             smsMessageId = sms?.messageId,
             smsReference = sms?.reference,
@@ -119,14 +121,18 @@ object TransactionCodec {
             )
         }
         val sourceSms = stored.smsSender?.let { sender ->
-            val receivedAt = stored.smsReceivedAtEpochMillis ?: stored.occurredAtEpochMillis
+            // Snapshots written before the receipt time was stored fall back to the row's
+            // own timestamp, which for a no-clock body is midnight. That is a placeholder,
+            // so it is flagged and never shown as the message's arrival (D83).
+            val storedReceivedAt = stored.smsReceivedAtEpochMillis
             SourceSms(
                 sender = sender,
-                receivedAt = Instant.ofEpochMilli(receivedAt),
+                receivedAt = Instant.ofEpochMilli(storedReceivedAt ?: stored.occurredAtEpochMillis),
                 body = stored.smsBody.orEmpty(),
                 messageId = stored.smsMessageId,
                 reference = stored.smsReference,
                 fingerprint = stored.smsFingerprint,
+                receivedAtKnown = storedReceivedAt != null,
             )
         }
         val occurredAt = Instant.ofEpochMilli(stored.occurredAtEpochMillis)

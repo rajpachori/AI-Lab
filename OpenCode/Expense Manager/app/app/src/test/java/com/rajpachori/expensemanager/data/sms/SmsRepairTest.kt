@@ -8,6 +8,7 @@ import com.rajpachori.expensemanager.model.Institution
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.SourceSms
 import com.rajpachori.expensemanager.model.Transaction
+import com.rajpachori.expensemanager.ui.format.formatTransactionTimestamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -164,6 +165,7 @@ class SmsRepairTest {
             receivedAt = LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant(),
             body = body,
             messageId = messageId,
+            receivedAtKnown = false,
         ),
     )
 
@@ -233,9 +235,52 @@ class SmsRepairTest {
     }
 
     @Test
-    fun `the inbox pass leaves rows that already carry a time alone`() {
-        val timed = legacyMidnightRow().copy(
+    fun `a row re-timed by an earlier build also gains its receipt time`() {
+        // v0.17.0 moved occurredAt to the arrival but left the source SMS pointing at the
+        // midnight placeholder, so Transaction Info hid a clock it had (D83).
+        val reTimed = legacyMidnightRow().copy(
+            occurredAt = LocalDateTime.of(2026, 11, 25, 18, 42).atZone(AppZone).toInstant(),
+        )
+
+        val repaired = SmsRepair.repairTimesFromInbox(listOf(reTimed), listOf(inboxMessage())).single()
+
+        assertEquals(reTimed.occurredAt, repaired.occurredAt)
+        assertEquals(true, repaired.sourceSms?.receivedAtKnown)
+        assertEquals(
+            LocalDateTime.of(2026, 11, 25, 18, 42, 10),
+            repaired.sourceSms?.receivedAt?.atZone(AppZone)?.toLocalDateTime(),
+        )
+    }
+
+    @Test
+    fun `a stored receipt time makes the recovered clock visible`() {
+        val repaired = SmsRepair.repairTimesFromInbox(
+            listOf(legacyMidnightRow()),
+            listOf(inboxMessage()),
+        ).single()
+
+        // The row still needs review because the body never said a time, but the clock it
+        // shows is the message's arrival and Transaction Info now says so (D83).
+        assertEquals(true, repaired.timeMissing)
+        assertEquals(
+            "Wed, 25th Nov 2026, 6:42 PM · time from SMS",
+            formatTransactionTimestamp(
+                occurredAt = repaired.occurredAt,
+                timeMissing = repaired.timeMissing,
+                receivedAtKnown = repaired.sourceSms?.receivedAtKnown == true,
+            ),
+        )
+    }
+
+    @Test
+    fun `rows whose receipt time is stored are left alone`() {
+        val timed = original.copy(
             occurredAt = LocalDateTime.of(2026, 11, 25, 12, 0).atZone(AppZone).toInstant(),
+            sourceSms = SourceSms(
+                sender = "VM-HDFCBN-S",
+                receivedAt = LocalDateTime.of(2026, 11, 25, 12, 0).atZone(AppZone).toInstant(),
+                body = amazonBody,
+            ),
         )
 
         assertSame(timed, SmsRepair.repairTimesFromInbox(listOf(timed), listOf(inboxMessage())).single())

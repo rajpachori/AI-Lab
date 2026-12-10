@@ -95,13 +95,17 @@ object SmsRepair {
     }
 
     /**
-     * One-time v0.17.0 repair for rows whose receipt time was never stored (D79).
+     * One-time repair for rows whose receipt time was never stored (D79).
      *
      * [repairMidnightTime] can only re-parse with the receipt time already on the row. A
      * snapshot written before that field existed loads it as `null`, so the row falls back
-     * to its own midnight timestamp and the repair has nothing better to use. The messages
+     * to its own timestamp and the repair has nothing better to use. The messages
      * themselves are still in the device inbox, so this pass looks each row up there and
      * re-parses with the real arrival time.
+     *
+     * The work list is `receivedAtKnown == false` — the loader sets it only when the
+     * snapshot had no receipt time at all — rather than "still at midnight", so a row
+     * re-timed by an earlier build but left with the placeholder arrival is repaired too.
      *
      * Pure: [inbox] is supplied by the caller. A row is only re-timed when a message is
      * found that arrived on the same day the body names — bank bodies repeat verbatim
@@ -119,9 +123,8 @@ object SmsRepair {
         return rows.map { transaction ->
             if (transaction.userEdited) return@map transaction
             val sms = transaction.sourceSms ?: return@map transaction
-            val local = localOf(transaction)
-            if (local.toLocalTime() != LocalTime.MIDNIGHT) return@map transaction
-            val rowDate = local.toLocalDate()
+            if (sms.receivedAtKnown) return@map transaction
+            val rowDate = localOf(transaction).toLocalDate()
 
             val known = sms.messageId?.let(byId::get)
                 ?.takeIf { receivedOn(it, rowDate) }
@@ -134,9 +137,17 @@ object SmsRepair {
             ) ?: return@map transaction
             val parsedLocal = parsed.occurredAt.atZone(AppZone)
             if (parsedLocal.toLocalDate() != rowDate) return@map transaction
-            if (parsedLocal.toLocalTime() == LocalTime.MIDNIGHT) return@map transaction
 
-            transaction.copy(occurredAt = parsed.occurredAt, timeMissing = parsed.timeMissing)
+            transaction.copy(
+                occurredAt = parsed.occurredAt,
+                timeMissing = parsed.timeMissing,
+                // Now that the arrival is a fact, the row can show it — and Transaction
+                // Info no longer has to hide the clock it recovered (D83).
+                sourceSms = sms.copy(
+                    receivedAt = candidate.receivedAt,
+                    receivedAtKnown = true,
+                ),
+            )
         }
     }
 

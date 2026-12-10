@@ -17,6 +17,12 @@ data class SourceSms(
     val messageId: String? = null,
     val reference: String? = null,
     val fingerprint: String? = null,
+    /**
+     * False when the arrival time was not stored and [receivedAt] was filled from the
+     * row's own timestamp while loading (D83). Such a value is a lower bound, not a
+     * fact, so it is never presented as "Received …" on Transaction Info.
+     */
+    val receivedAtKnown: Boolean = true,
 ) {
     /**
      * The single identity used for duplicate prevention (SMS-09, AC-10):

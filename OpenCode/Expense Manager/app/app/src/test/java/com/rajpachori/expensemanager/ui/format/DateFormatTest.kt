@@ -31,6 +31,33 @@ class DateFormatTest {
         assertEquals("Tue, 30th Jun 2026", formatDateOnly(at(2026, 6, 30)))
     }
 
+    // --- D83: what the clock on Transaction Info is worth ---
+
+    @Test
+    fun `an explicit clock needs no qualifier`() {
+        assertEquals(
+            "Tue, 30th Jun 2026, 11:02 AM",
+            formatTransactionTimestamp(at(2026, 6, 30), timeMissing = false, receivedAtKnown = true),
+        )
+    }
+
+    @Test
+    fun `a clock taken from the sms arrival is labelled, not hidden`() {
+        // The body carried only a date, so the time is the message's arrival (D78).
+        assertEquals(
+            "Tue, 30th Jun 2026, 11:02 AM · time from SMS",
+            formatTransactionTimestamp(at(2026, 6, 30), timeMissing = true, receivedAtKnown = true),
+        )
+    }
+
+    @Test
+    fun `no clock and no known arrival falls back to the date alone`() {
+        assertEquals(
+            "Tue, 30th Jun 2026 · Time not in source",
+            formatTransactionTimestamp(at(2026, 6, 30), timeMissing = true, receivedAtKnown = false),
+        )
+    }
+
     @Test
     fun `ordinal suffixes are correct`() {
         assertEquals("1st", ordinal(1))

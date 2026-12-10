@@ -103,4 +103,61 @@ class TransactionSnapshotTest {
         assertEquals(true, restored?.single()?.timeMissing)
         assertEquals(domain, restored?.single())
     }
+
+    // --- D83: whether the message arrival time is a fact or a placeholder ---
+
+    private fun smsRow(sentAtMillis: Long?, occurredAtMillis: Long) = stored("8", "cat_misc", "Miscellaneous", "misc")
+        .copy(
+            smsSender = "VM-HDFCBN-S",
+            smsBody = "Rs.1,200.00 debited from A/c XX5678 on 25 Nov 26 to Amazon.",
+            smsReceivedAtEpochMillis = sentAtMillis,
+            occurredAtEpochMillis = occurredAtMillis,
+        )
+
+    @Test
+    fun `a stored receipt time is presented as the message arrival`() {
+        val received = java.time.LocalDateTime.of(2026, 11, 25, 18, 42).atZone(AppZone).toInstant()
+
+        val domain = TransactionCodec.toDomain(
+            smsRow(received.toEpochMilli(), received.toEpochMilli()),
+        )
+
+        assertEquals(true, domain.sourceSms?.receivedAtKnown)
+        assertEquals(received, domain.sourceSms?.receivedAt)
+    }
+
+    @Test
+    fun `a snapshot without a receipt time does not invent one`() {
+        // Pre-D78 snapshots have no receipt time; the loader falls back to the row itself,
+        // which must not then be shown as "Received …" (D83).
+        val midnight = java.time.LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant()
+
+        val domain = TransactionCodec.toDomain(smsRow(null, midnight.toEpochMilli()))
+
+        assertEquals(false, domain.sourceSms?.receivedAtKnown)
+        assertEquals(midnight, domain.sourceSms?.receivedAt)
+    }
+
+    @Test
+    fun `the known receipt time survives a round trip`() {
+        val received = java.time.LocalDateTime.of(2026, 11, 25, 18, 42).atZone(AppZone).toInstant()
+        val domain = TransactionCodec.toDomain(smsRow(received.toEpochMilli(), received.toEpochMilli()))
+
+        val restored = TransactionCodec.decode(TransactionCodec.encode(listOf(domain)))
+
+        assertEquals(true, restored?.single()?.sourceSms?.receivedAtKnown)
+        assertEquals(domain, restored?.single())
+    }
+
+    @Test
+    fun `an unknown receipt time is not written back as if it were known`() {
+        val midnight = java.time.LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant()
+        val domain = TransactionCodec.toDomain(smsRow(null, midnight.toEpochMilli()))
+
+        // Saving the list for any other reason must not turn the placeholder into a fact.
+        val restored = TransactionCodec.decode(TransactionCodec.encode(listOf(domain)))
+
+        assertEquals(false, restored?.single()?.sourceSms?.receivedAtKnown)
+        assertEquals(domain, restored?.single())
+    }
 }

@@ -96,6 +96,8 @@ object AppGraph {
         // above to re-parse with, so those rows are still at midnight (D79). Read the inbox
         // once and recover the time from the message itself. Kept as a separate flag: if the
         // read fails (permission revoked) nothing is written and the next launch retries.
+        // v2: the pass now also stores the recovered receipt time, so rows re-timed by the
+        // first version can show their clock instead of "Time not in source" (D83).
         val inboxTimeRepaired = preferences.getBoolean(KEY_SMS_INBOX_TIME_REPAIR, false)
         val settled = if (inboxTimeRepaired) {
             repaired
@@ -165,5 +167,5 @@ object AppGraph {
 
     private const val KEY_SMS_SUFFIX_DATE_REPAIR = "sms_suffix_date_repair_v1"
     private const val KEY_SMS_MIDNIGHT_TIME_REPAIR = "sms_midnight_time_repair_v1"
-    private const val KEY_SMS_INBOX_TIME_REPAIR = "sms_inbox_time_repair_v1"
+    private const val KEY_SMS_INBOX_TIME_REPAIR = "sms_inbox_time_repair_v2"
 }

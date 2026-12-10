@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.17.0** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.17.1** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -418,6 +418,13 @@ so a different machine builds into `app/app/build/` as usual.
   the list spans years. The reconciliation draft is mirrored to disk and offered back
   after process death with Resume/Discard, and matching can be re-run from the retained
   statements. VersionCode is 37.
+- **0.17.1:** the time on Transaction Info matches its own SMS card. `timeMissing` only
+  means the body carried no clock, so the hero no longer answers "do we know the time?"
+  with it: a row whose arrival was recovered shows the clock with `· time from SMS`, a
+  row with no known arrival keeps the date-only "Time not in source", and `Received …`
+  is printed on the SMS card only when a receipt time was actually stored. The inbox pass
+  now also saves the receipt time it recovers, and runs once more (`v2`) so rows re-timed
+  by 0.17.0 stop hiding a clock they carry. 236 unit tests pass. VersionCode is 38.
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
@@ -560,6 +567,8 @@ not require admin changes (D75).
 | 2026-12-10 | A draft older than 30 days, or one written by a newer build, is discarded on launch rather than restored (D81) | — |
 | 2026-12-10 | A restored draft re-parses nothing from the PDFs — only the stored statement rows are reused — and its duration is fixed until the run is discarded (D81) | — |
 | 2026-12-10 | Rows whose SMS has left the device inbox keep 00:00 and are labelled "Time not in source"; the receipt time cannot be recovered from a message that no longer exists (D79/D80) | — |
+| 2026-12-10 | A row whose receipt time was never stored shows no `Received …` line on the SMS card, because the value would be its own timestamp read back; the body is still shown (D83) | — |
+| 2026-12-10 | The inbox time pass runs once per install (`sms_inbox_time_repair_v2`); a wrong result needs app data cleared, not a reinstall (D79/D83) | — |
 
 ## How to resume in a fresh session
 
