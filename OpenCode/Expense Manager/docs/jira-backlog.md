@@ -41,6 +41,7 @@ The feature level is modelled as **Epic** unless the project turns out to have a
 | F14 | ICICI and SBI statement profiles | 7 | Pending, blocked on samples |
 | F15 | Play Store readiness | 4 | Pending |
 | F16 | Reconciliation session retention | 4 | Pending (D69/D70 gaps) |
+| F17 | Statement completeness reporting | 4 | Pending, planned for v0.17.0 |
 
 ## F01 — Foundation and design system
 
@@ -225,6 +226,7 @@ SMS permission is a restricted Play permission, so review approval gates any rel
 | F14 | ICICI and SBI statement profiles | LAB-84 |
 | F15 | Play Store readiness | LAB-92 |
 | F16 | Reconciliation session retention | LAB-97 |
+| F17 | Statement completeness reporting | LAB-102 |
 
 ### F16 — Reconciliation session retention
 
@@ -237,6 +239,18 @@ opening Menu → Accounts discards the resolve session (D70).
 | F16-S02 | Opening Accounts mid-reconcile does not discard the resolve session | LAB-99 |
 | F16-S03 | An unfinished batch survives app restart and process death | LAB-100 |
 | F16-S04 | Coverage can be rerun against the retained batch | LAB-101 |
+
+### F17 — Statement completeness reporting
+
+Release target v0.17.0, labelled `v0.17.0` alongside F16. Explains a rejection
+instead of only blocking, and breaks coverage down per statement.
+
+| Local | Story | Jira |
+| --- | --- | --- |
+| F17-S01 | Each selected statement shows a completeness verdict before matching starts | LAB-103 |
+| F17-S02 | A rejected statement names the failed check and the offending row | LAB-104 |
+| F17-S03 | Results show a per-statement coverage breakdown | LAB-105 |
+| F17-S04 | Skipped and unsupported files are listed with a reason | LAB-106 |
 
 ## Still open
 
@@ -354,3 +368,8 @@ Space **LAB**, label `expense-manager` on every item.
 | F16-S02 | LAB-99 |
 | F16-S03 | LAB-100 |
 | F16-S04 | LAB-101 |
+| F17 (Epic) | LAB-102 |
+| F17-S01 | LAB-103 |
+| F17-S02 | LAB-104 |
+| F17-S03 | LAB-105 |
+| F17-S04 | LAB-106 |

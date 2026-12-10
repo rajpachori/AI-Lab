@@ -435,6 +435,21 @@ so a different machine builds into `app/app/build/` as usual.
 - **Reconciliation retention (2026-12-10):** added F16 to the To Do backlog (4 stories)
   for the D69/D70 gaps — the batch is lost on navigation and opening Accounts discards
   the resolve session. Space LAB is now 101 items (71 Done, 30 To Do).
+- **v0.17.0 scope (2026-12-10):** the release is F16 (session retention) plus F17
+  (statement completeness reporting: per-statement verdict, the failed check and row,
+  per-statement coverage, skipped files with a reason). Both epics and their 8 stories
+  carry the `v0.17.0` label (D75), so the release is one filter. Space LAB is now
+  106 items (71 Done, 35 To Do).
+
+## Roadmap
+
+| Release | Scope | Jira filter |
+| --- | --- | --- |
+| v0.17.0 | Reconciliation trust: session retention (F16) and completeness reporting (F17) | `project = LAB AND labels = v0.17.0` |
+| Later | Backend API (F12), Sync (F13), ICICI/SBI profiles (F14), Play Store readiness (F15) | `project = LAB AND labels = expense-manager AND status = "To Do"` |
+
+A release is defined by a `vX.Y.Z` label rather than a Jira version, so targeting does
+not require admin changes (D75).
 
 ## Acceptance tests per session
 
