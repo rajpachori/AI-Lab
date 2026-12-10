@@ -4,6 +4,7 @@ import android.content.Context
 import com.rajpachori.expensemanager.data.accounts.AccountCatalogue
 import com.rajpachori.expensemanager.data.backup.DriveBackupManager
 import com.rajpachori.expensemanager.data.imports.ImportCutoffStore
+import com.rajpachori.expensemanager.data.reconcile.ReconcileDraftStore
 import com.rajpachori.expensemanager.data.sms.DemoDataStore
 import com.rajpachori.expensemanager.data.sms.SmsImportCoordinator
 import com.rajpachori.expensemanager.data.sms.SmsImporter
@@ -45,6 +46,9 @@ object AppGraph {
 
     lateinit var importCutoff: ImportCutoffStore
         private set
+
+    /** Survives leaving the reconcile screen, so Menu → Accounts does not lose the batch (D76). */
+    val reconcileDraft = ReconcileDraftStore()
 
     val transactions: TransactionRepository
         get() = repository

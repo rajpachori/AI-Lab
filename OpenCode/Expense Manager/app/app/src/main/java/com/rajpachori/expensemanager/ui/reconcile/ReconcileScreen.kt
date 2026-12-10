@@ -43,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +68,7 @@ import com.rajpachori.expensemanager.data.export.TransactionExports
 import com.rajpachori.expensemanager.data.export.XlsxWriter
 import com.rajpachori.expensemanager.data.reconcile.ParsedStatement
 import com.rajpachori.expensemanager.data.reconcile.PdfStatementReader
+import com.rajpachori.expensemanager.data.reconcile.ReconcileDraft
 import com.rajpachori.expensemanager.data.reconcile.ReconcileOutcome
 import com.rajpachori.expensemanager.data.reconcile.ReconcileSession
 import com.rajpachori.expensemanager.data.reconcile.StatementDetector
@@ -124,16 +126,29 @@ fun ReconcileScreen(
             }
         }.reversed()
     }
-    var from by remember { mutableStateOf(now.minusMonths(1)) }
-    var to by remember { mutableStateOf(now.minusMonths(1)) }
+    val restored by remember { mutableStateOf(AppGraph.reconcileDraft.draft) }
+    var from by remember { mutableStateOf(restored?.from ?: now.minusMonths(1)) }
+    var to by remember { mutableStateOf(restored?.to ?: now.minusMonths(1)) }
     var busy by remember { mutableStateOf(false) }
-    var outcomes by remember { mutableStateOf<List<ReconcileOutcome>>(emptyList()) }
-    var mismatches by remember { mutableStateOf<List<Transaction>>(emptyList()) }
+    var outcomes by remember { mutableStateOf(restored?.outcomes ?: emptyList<ReconcileOutcome>()) }
+    var mismatches by remember { mutableStateOf(restored?.mismatches ?: emptyList<Transaction>()) }
     var error by remember { mutableStateOf<String?>(null) }
-    var pendingStatements by remember { mutableStateOf<List<ParsedStatement>>(emptyList()) }
-    var pendingFailures by remember { mutableStateOf<List<ReconcileOutcome>>(emptyList()) }
+    var pendingStatements by remember {
+        mutableStateOf(restored?.pendingStatements ?: emptyList<ParsedStatement>())
+    }
+    var pendingFailures by remember {
+        mutableStateOf(restored?.pendingFailures ?: emptyList<ReconcileOutcome>())
+    }
     var newAccounts by remember { mutableStateOf<List<NewAccount>?>(null) }
-    var gate by remember { mutableStateOf<AccountGateReport?>(null) }
+    var gate by remember { mutableStateOf(restored?.gate) }
+
+    // Keep the run available after the screen goes away, so opening Menu → Accounts to
+    // add a missing account no longer throws the batch away (D76).
+    LaunchedEffect(from, to, outcomes, mismatches, pendingStatements, pendingFailures, gate) {
+        AppGraph.reconcileDraft.save(
+            ReconcileDraft(from, to, outcomes, mismatches, pendingStatements, pendingFailures, gate),
+        )
+    }
 
     WhiteStatusBarIcons()
 
@@ -197,6 +212,16 @@ fun ReconcileScreen(
         } else {
             newAccounts = new
         }
+    }
+
+    fun clearResults() {
+        outcomes = emptyList()
+        mismatches = emptyList()
+        gate = null
+        pendingStatements = emptyList()
+        pendingFailures = emptyList()
+        newAccounts = null
+        AppGraph.reconcileDraft.clear()
     }
 
     fun assign(rows: List<Transaction>, account: Account) {
@@ -494,12 +519,21 @@ fun ReconcileScreen(
             }
 
             if (outcomes.isNotEmpty()) {
-                Text(
-                    text = "Results",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Ink,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Results",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Ink,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    TextButton(onClick = { clearResults() }) {
+                        Text("Clear", color = InkMuted)
+                    }
+                }
                 outcomes.forEach { outcome -> OutcomeCard(outcome) }
 
                 val statementRows = outcomes.filter { it.error == null }.sumOf { it.parsedRows }

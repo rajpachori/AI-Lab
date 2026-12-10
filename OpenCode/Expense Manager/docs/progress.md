@@ -448,6 +448,13 @@ so a different machine builds into `app/app/build/` as usual.
   real sample PDFs before work can start. Space LAB is now 107 items (71 Done,
   36 To Do), of which 17 are in v0.17.0.
 
+- **Reconcile draft retained (2026-12-10):** leaving the reconcile screen no longer
+  throws the batch away. `AppGraph.reconcileDraft` holds the duration, outcomes,
+  unresolved rows, the parsed statements needed to re-run matching and the gate report,
+  so Menu → Accounts → return resumes the same run; a Clear action on the results header
+  discards it (D76, F16-S01/S02). 196 unit tests pass; version still 0.16.3 and device
+  verification of the flow is still pending.
+
 ## Roadmap
 
 | Release | Scope | Jira filter |
