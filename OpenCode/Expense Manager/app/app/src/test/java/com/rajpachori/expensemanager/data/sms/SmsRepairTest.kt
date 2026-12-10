@@ -145,4 +145,110 @@ class SmsRepairTest {
 
         assertSame(edited, SmsRepair.repairSuffixAndDate(listOf(edited)).single())
     }
+
+    // --- D79: recovering the receipt time from the device inbox ---
+
+    private val amazonBody = "Rs.85.00 debited from A/c XX5678 on 25 Nov 26 to Amazon."
+
+    /** The pre-D78 shape: the receipt time was never stored, so it falls back to midnight. */
+    private fun legacyMidnightRow(
+        messageId: String? = "sms_42",
+        sender: String = "VM-HDFCBN-S",
+        body: String = amazonBody,
+        edited: Boolean = false,
+    ) = original.copy(
+        occurredAt = LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant(),
+        userEdited = edited,
+        sourceSms = SourceSms(
+            sender = sender,
+            receivedAt = LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant(),
+            body = body,
+            messageId = messageId,
+        ),
+    )
+
+    private fun inboxMessage(
+        id: String = "sms_42",
+        sender: String = "VM-HDFCBN-S",
+        body: String = amazonBody,
+        at: LocalDateTime = LocalDateTime.of(2026, 11, 25, 18, 42, 10),
+    ) = SmsMessage(
+        id = id,
+        sender = sender,
+        body = body,
+        receivedAt = at.atZone(AppZone).toInstant(),
+    )
+
+    @Test
+    fun `a row with no stored receipt time is re-timed from the inbox`() {
+        val repaired = SmsRepair.repairTimesFromInbox(
+            listOf(legacyMidnightRow()),
+            listOf(inboxMessage()),
+        ).single()
+
+        assertEquals(
+            LocalDateTime.of(2026, 11, 25, 18, 42),
+            repaired.occurredAt.atZone(AppZone).toLocalDateTime(),
+        )
+        assertEquals(original.amountMinor, repaired.amountMinor)
+        assertEquals(original.merchant, repaired.merchant)
+    }
+
+    @Test
+    fun `rows without a stored message id are matched on sender and body`() {
+        val repaired = SmsRepair.repairTimesFromInbox(
+            listOf(legacyMidnightRow(messageId = null)),
+            listOf(inboxMessage()),
+        ).single()
+
+        assertEquals(LocalDateTime.of(2026, 11, 25, 18, 42), repaired.occurredAt.atZone(AppZone).toLocalDateTime())
+    }
+
+    @Test
+    fun `a repeated message body is not borrowed from another day`() {
+        // The same body arrives every month; only the November one belongs to this row.
+        val row = legacyMidnightRow(messageId = null)
+        val october = inboxMessage(
+            id = "sms_41",
+            at = LocalDateTime.of(2026, 10, 25, 9, 5),
+        )
+
+        val repaired = SmsRepair.repairTimesFromInbox(listOf(row), listOf(october)).single()
+
+        assertSame(row, repaired)
+    }
+
+    @Test
+    fun `a row whose message has left the inbox keeps its timestamp`() {
+        val row = legacyMidnightRow()
+        val unrelated = inboxMessage(
+            id = "sms_99",
+            body = "Rs.250.00 debited from A/c XX5678 on 27 Nov 26 to Swiggy.",
+            at = LocalDateTime.of(2026, 11, 27, 13, 10),
+        )
+
+        val repaired = SmsRepair.repairTimesFromInbox(listOf(row), listOf(unrelated)).single()
+
+        assertSame(row, repaired)
+    }
+
+    @Test
+    fun `the inbox pass leaves rows that already carry a time alone`() {
+        val timed = legacyMidnightRow().copy(
+            occurredAt = LocalDateTime.of(2026, 11, 25, 12, 0).atZone(AppZone).toInstant(),
+        )
+
+        assertSame(timed, SmsRepair.repairTimesFromInbox(listOf(timed), listOf(inboxMessage())).single())
+    }
+
+    @Test
+    fun `user edited and manual rows are never re-timed from the inbox`() {
+        val edited = legacyMidnightRow(edited = true)
+        val manual = original.copy(deleted = false, sourceSms = null)
+
+        val repaired = SmsRepair.repairTimesFromInbox(listOf(edited, manual), listOf(inboxMessage()))
+
+        assertSame(edited, repaired[0])
+        assertSame(manual, repaired[1])
+    }
 }

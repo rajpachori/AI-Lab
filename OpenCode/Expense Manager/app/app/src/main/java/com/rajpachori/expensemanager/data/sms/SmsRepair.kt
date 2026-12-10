@@ -2,7 +2,10 @@ package com.rajpachori.expensemanager.data.sms
 
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Transaction
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
+import java.util.Locale
 
 /**
  * Rows imported by older parser versions can say "Unknown merchant" or carry a
@@ -15,15 +18,8 @@ object SmsRepair {
 
     fun repairImportedFields(rows: List<Transaction>): List<Transaction> = rows.map { transaction ->
         if (transaction.userEdited) return@map transaction
-        val sms = transaction.sourceSms ?: return@map transaction
-        val parsed = SmsParser.parse(
-            SmsMessage(
-                id = sms.messageId ?: transaction.id,
-                sender = sms.sender,
-                body = sms.body,
-                receivedAt = sms.receivedAt,
-            ),
-        ) ?: return@map transaction
+        val message = messageOf(transaction) ?: return@map transaction
+        val parsed = SmsParser.parse(message) ?: return@map transaction
 
         if (parsed.merchant == SmsParser.UnknownMerchant) {
             transaction
@@ -54,15 +50,8 @@ object SmsRepair {
      */
     fun repairSuffixAndDate(rows: List<Transaction>): List<Transaction> = rows.map { transaction ->
         if (transaction.userEdited) return@map transaction
-        val sms = transaction.sourceSms ?: return@map transaction
-        val parsed = SmsParser.parse(
-            SmsMessage(
-                id = sms.messageId ?: transaction.id,
-                sender = sms.sender,
-                body = sms.body,
-                receivedAt = sms.receivedAt,
-            ),
-        ) ?: return@map transaction
+        val message = messageOf(transaction) ?: return@map transaction
+        val parsed = SmsParser.parse(message) ?: return@map transaction
 
         val suffix = parsed.institution?.accountSuffix?.takeIf { it.isNotBlank() }
         val institution = when {
@@ -91,23 +80,83 @@ object SmsRepair {
      */
     fun repairMidnightTime(rows: List<Transaction>): List<Transaction> = rows.map { transaction ->
         if (transaction.userEdited) return@map transaction
-        val sms = transaction.sourceSms ?: return@map transaction
-        val local = transaction.occurredAt.atZone(AppZone)
+        val message = messageOf(transaction) ?: return@map transaction
+        val local = localOf(transaction)
         if (local.toLocalTime() != LocalTime.MIDNIGHT) return@map transaction
 
-        val parsed = SmsParser.parse(
-            SmsMessage(
-                id = sms.messageId ?: transaction.id,
-                sender = sms.sender,
-                body = sms.body,
-                receivedAt = sms.receivedAt,
-            ),
-        ) ?: return@map transaction
-
+        val parsed = SmsParser.parse(message) ?: return@map transaction
         val parsedLocal = parsed.occurredAt.atZone(AppZone)
         if (parsedLocal.toLocalDate() != local.toLocalDate()) return@map transaction
         if (parsedLocal.toLocalTime() == LocalTime.MIDNIGHT) return@map transaction
 
         transaction.copy(occurredAt = parsed.occurredAt)
     }
+
+    /**
+     * One-time v0.17.0 repair for rows whose receipt time was never stored (D79).
+     *
+     * [repairMidnightTime] can only re-parse with the receipt time already on the row. A
+     * snapshot written before that field existed loads it as `null`, so the row falls back
+     * to its own midnight timestamp and the repair has nothing better to use. The messages
+     * themselves are still in the device inbox, so this pass looks each row up there and
+     * re-parses with the real arrival time.
+     *
+     * Pure: [inbox] is supplied by the caller. A row is only re-timed when a message is
+     * found that arrived on the same day the body names — bank bodies repeat verbatim
+     * (monthly rent, for instance), and matching on text alone would borrow the wrong
+     * time. Rows with no match, no source SMS, or a user edit keep their timestamp.
+     */
+    fun repairTimesFromInbox(
+        rows: List<Transaction>,
+        inbox: List<SmsMessage>,
+    ): List<Transaction> {
+        if (inbox.isEmpty()) return rows
+        val byId = inbox.associateBy { it.id }
+        val byBody = inbox.groupBy { bodyKey(it.sender, it.body) }
+
+        return rows.map { transaction ->
+            if (transaction.userEdited) return@map transaction
+            val sms = transaction.sourceSms ?: return@map transaction
+            val local = localOf(transaction)
+            if (local.toLocalTime() != LocalTime.MIDNIGHT) return@map transaction
+            val rowDate = local.toLocalDate()
+
+            val known = sms.messageId?.let(byId::get)
+                ?.takeIf { receivedOn(it, rowDate) }
+            val candidate = known ?: byBody[bodyKey(sms.sender, sms.body)]
+                ?.firstOrNull { receivedOn(it, rowDate) }
+                ?: return@map transaction
+
+            val parsed = SmsParser.parse(
+                messageOf(transaction, receivedAt = candidate.receivedAt) ?: return@map transaction,
+            ) ?: return@map transaction
+            val parsedLocal = parsed.occurredAt.atZone(AppZone)
+            if (parsedLocal.toLocalDate() != rowDate) return@map transaction
+            if (parsedLocal.toLocalTime() == LocalTime.MIDNIGHT) return@map transaction
+
+            transaction.copy(occurredAt = parsed.occurredAt)
+        }
+    }
+
+    /** Rebuilds the source message, optionally with a receipt time from the inbox. */
+    private fun messageOf(
+        transaction: Transaction,
+        receivedAt: Instant? = null,
+    ): SmsMessage? {
+        val sms = transaction.sourceSms ?: return null
+        return SmsMessage(
+            id = sms.messageId ?: transaction.id,
+            sender = sms.sender,
+            body = sms.body,
+            receivedAt = receivedAt ?: sms.receivedAt,
+        )
+    }
+
+    private fun localOf(transaction: Transaction) = transaction.occurredAt.atZone(AppZone)
+
+    private fun receivedOn(message: SmsMessage, date: LocalDate): Boolean =
+        message.receivedAt.atZone(AppZone).toLocalDate() == date
+
+    private fun bodyKey(sender: String, body: String): String =
+        sender.uppercase(Locale.ROOT) + "|" + body
 }

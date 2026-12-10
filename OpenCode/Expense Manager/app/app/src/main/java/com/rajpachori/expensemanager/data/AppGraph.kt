@@ -8,6 +8,7 @@ import com.rajpachori.expensemanager.data.reconcile.ReconcileDraftStore
 import com.rajpachori.expensemanager.data.sms.DemoDataStore
 import com.rajpachori.expensemanager.data.sms.SmsImportCoordinator
 import com.rajpachori.expensemanager.data.sms.SmsImporter
+import com.rajpachori.expensemanager.data.sms.SmsInboxReader
 import com.rajpachori.expensemanager.data.sms.SmsRepair
 import com.rajpachori.expensemanager.data.sms.SmsScanStore
 import com.rajpachori.expensemanager.data.storage.TransactionFileStorage
@@ -86,13 +87,32 @@ object AppGraph {
             preferences.edit().putBoolean(KEY_SMS_MIDNIGHT_TIME_REPAIR, true).apply()
         }
 
+        // A snapshot written before the receipt time was stored has nothing for the repair
+        // above to re-parse with, so those rows are still at midnight (D79). Read the inbox
+        // once and recover the time from the message itself. Kept as a separate flag: if the
+        // read fails (permission revoked) nothing is written and the next launch retries.
+        val inboxTimeRepaired = preferences.getBoolean(KEY_SMS_INBOX_TIME_REPAIR, false)
+        val settled = if (inboxTimeRepaired) {
+            repaired
+        } else {
+            val inbox = runCatching { SmsInboxReader.readInbox(context) }.getOrNull()
+            if (inbox == null) {
+                repaired
+            } else {
+                val recovered = SmsRepair.repairTimesFromInbox(repaired, inbox)
+                if (recovered != repaired) storage.save(recovered)
+                preferences.edit().putBoolean(KEY_SMS_INBOX_TIME_REPAIR, true).apply()
+                recovered
+            }
+        }
+
         categories = CategoryStore(preferences)
         accounts = AccountCatalogue(preferences)
         importCutoff = ImportCutoffStore(preferences)
         val scanStore = SmsScanStore(preferences)
         driveBackup = DriveBackupManager(context) { repository.snapshot() }
         repository = FakeTransactionRepository(
-            initial = repaired,
+            initial = settled,
             onChanged = { rows ->
                 storage.save(rows)
                 driveBackup.scheduleWrite()
@@ -130,4 +150,5 @@ object AppGraph {
 
     private const val KEY_SMS_SUFFIX_DATE_REPAIR = "sms_suffix_date_repair_v1"
     private const val KEY_SMS_MIDNIGHT_TIME_REPAIR = "sms_midnight_time_repair_v1"
+    private const val KEY_SMS_INBOX_TIME_REPAIR = "sms_inbox_time_repair_v1"
 }
