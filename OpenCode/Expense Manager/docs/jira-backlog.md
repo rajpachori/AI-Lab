@@ -267,6 +267,22 @@ instead of only blocking, and breaks coverage down per statement.
    soft-deleted rows. These are documented in `docs/progress.md` under Known gaps /
    debt and need a product decision on whether each is wanted at all.
 
+## Defects found while testing
+
+Raised 2026-12-10 during the v0.17.0 device testing. Both are in the release, both To Do.
+
+| Local | Defect | Under | Jira |
+| --- | --- | --- | --- |
+| F04-B01 | Transaction rows in Search and All Transactions omit the year | F04 list/search | LAB-108 |
+| F02-B01 | SMS-captured transactions default to 12:00 AM instead of a real time | F02 SMS parsing | LAB-109 |
+
+`F04-B01` is a formatting rule: `formatRowDate` uses `d MMM`, which is right for a
+month- or year-scoped list and wrong for All Transactions and Search.
+
+`F02-B01` needs a decision before code: when a bank body carries no clock time, the row
+should use the SMS received time-of-day rather than midnight. The fallback also feeds
+duplicate detection (D61), which compares date and time to the minute.
+
 ## Jira crosswalk
 
 Space **LAB**, label `expense-manager` on every item.
@@ -380,3 +396,5 @@ Space **LAB**, label `expense-manager` on every item.
 | F17-S03 | LAB-105 |
 | F17-S04 | LAB-106 |
 | F12-S06 | LAB-107 |
+| F04-B01 | LAB-108 |
+| F02-B01 | LAB-109 |

@@ -454,6 +454,11 @@ so a different machine builds into `app/app/build/` as usual.
   so Menu → Accounts → return resumes the same run; a Clear action on the results header
   discards it (D76, F16-S01/S02). 196 unit tests pass; version still 0.16.3 and device
   verification of the flow is still pending.
+- **F16-S01/S02 verified (2026-12-10):** device check confirmed the batch and resolve
+  session survive leaving to Accounts and returning. Both stories are Done in LAB.
+- **Defects raised (2026-12-10):** F04-B01 (`LAB-108`) list rows omit the year on Search
+  and All Transactions; F02-B01 (`LAB-109`) SMS rows default to 12:00 AM. Both are in
+  v0.17.0 and To Do; the second needs a decision on the received-time fallback first.
 
 ## Roadmap
 
