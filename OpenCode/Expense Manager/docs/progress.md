@@ -440,13 +440,24 @@ so a different machine builds into `app/app/build/` as usual.
   per-statement coverage, skipped files with a reason). Both epics and their 8 stories
   carry the `v0.17.0` label (D75), so the release is one filter. Space LAB is now
   106 items (71 Done, 35 To Do).
+- **Release sequencing (2026-12-10):** v0.18.0 is Play Store readiness (F15) on its own,
+  because distribution does not depend on the backend and the SMS-permission review is
+  the project's biggest unknown. v0.19.0 pairs Backend API (F12) with Sync (F13) and
+  opens with F12-S06, an architecture decision story. ICICI/SBI profiles (F14) stay
+  unscheduled until samples arrive. Space LAB is now 107 items (71 Done, 36 To Do).
 
 ## Roadmap
 
 | Release | Scope | Jira filter |
 | --- | --- | --- |
 | v0.17.0 | Reconciliation trust: session retention (F16) and completeness reporting (F17) | `project = LAB AND labels = v0.17.0` |
-| Later | Backend API (F12), Sync (F13), ICICI/SBI profiles (F14), Play Store readiness (F15) | `project = LAB AND labels = expense-manager AND status = "To Do"` |
+| v0.18.0 | Play Store readiness (F15) — signed bundle, READ_SMS justification, privacy copy, restore check | `project = LAB AND labels = v0.18.0` |
+| v0.19.0 | Backend API (F12) and Sync (F13), opening with the architecture decision story | `project = LAB AND labels = v0.19.0` |
+| Unscheduled | ICICI/SBI statement profiles (F14) — blocked on real sample PDFs | `project = LAB AND labels = expense-manager AND status = "To Do"` |
+
+Why Play Store ships before the backend: distribution does not depend on S11/S12, and the
+SMS-permission review is the project's largest unknown, so it should be tested on a small
+release rather than discovered after a sync stack exists.
 
 A release is defined by a `vX.Y.Z` label rather than a Jira version, so targeting does
 not require admin changes (D75).

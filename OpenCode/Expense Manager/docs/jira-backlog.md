@@ -36,12 +36,12 @@ The feature level is modelled as **Epic** unless the project turns out to have a
 | F09 | Persistence, backup and restore | 6 | 0.2.0–0.3.0, 0.14.0, D28, D60, D62 |
 | F10 | Statement reconciliation | 7 | 0.15.0–0.15.3, D64–D67 |
 | F11 | Accounts and identity gate | 6 | 0.15.2, 0.16.0–0.16.3, D66, D68, D70, D71 |
-| F12 | Backend API (S11) | 5 | Pending |
-| F13 | Sync (S12) | 5 | Pending |
+| F12 | Backend API (S11) | 6 | Pending, v0.19.0 |
+| F13 | Sync (S12) | 5 | Pending, v0.19.0 |
 | F14 | ICICI and SBI statement profiles | 7 | Pending, blocked on samples |
-| F15 | Play Store readiness | 4 | Pending |
-| F16 | Reconciliation session retention | 4 | Pending (D69/D70 gaps) |
-| F17 | Statement completeness reporting | 4 | Pending, planned for v0.17.0 |
+| F15 | Play Store readiness | 4 | Pending, v0.18.0 |
+| F16 | Reconciliation session retention | 4 | Pending, v0.17.0 |
+| F17 | Statement completeness reporting | 4 | Pending, v0.17.0 |
 
 ## F01 — Foundation and design system
 
@@ -181,6 +181,10 @@ so the roadmap is visible without pretending any of it is done.
 | F12-S03 | Persist transactions server-side with the app's model | LAB-75 |
 | F12-S04 | Contract tests cover every endpoint the app calls | LAB-76 |
 | F12-S05 | Local run and deployment configuration | LAB-77 |
+| F12-S06 | Decide backend architecture: hosting, database, auth and cost | LAB-107 |
+
+`F12-S06` is sequenced first despite its number: implementation should not start until
+those choices are recorded as decisions.
 
 ### F13 — Sync (S12)
 
@@ -219,14 +223,14 @@ SMS permission is a restricted Play permission, so review approval gates any rel
 
 ### Pending epics
 
-| Local | Epic | Jira |
-| --- | --- | --- |
-| F12 | Backend API (S11) | LAB-72 |
-| F13 | Sync (S12) | LAB-78 |
-| F14 | ICICI and SBI statement profiles | LAB-84 |
-| F15 | Play Store readiness | LAB-92 |
-| F16 | Reconciliation session retention | LAB-97 |
-| F17 | Statement completeness reporting | LAB-102 |
+| Local | Epic | Jira | Release |
+| --- | --- | --- | --- |
+| F12 | Backend API (S11) | LAB-72 | v0.19.0 |
+| F13 | Sync (S12) | LAB-78 | v0.19.0 |
+| F14 | ICICI and SBI statement profiles | LAB-84 | unscheduled |
+| F15 | Play Store readiness | LAB-92 | v0.18.0 |
+| F16 | Reconciliation session retention | LAB-97 | v0.17.0 |
+| F17 | Statement completeness reporting | LAB-102 | v0.17.0 |
 
 ### F16 — Reconciliation session retention
 
@@ -373,3 +377,4 @@ Space **LAB**, label `expense-manager` on every item.
 | F17-S02 | LAB-104 |
 | F17-S03 | LAB-105 |
 | F17-S04 | LAB-106 |
+| F12-S06 | LAB-107 |
