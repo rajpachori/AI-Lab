@@ -1,57 +1,98 @@
 package com.rajpachori.expensemanager.data.reconcile
 
+import com.rajpachori.expensemanager.data.Fixtures
 import com.rajpachori.expensemanager.data.accounts.AccountGateReport
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
+import com.rajpachori.expensemanager.data.accounts.AccountState
+import com.rajpachori.expensemanager.data.accounts.UnresolvedAccountGroup
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.YearMonth
 
 class ReconcileDraftTest {
 
-    private fun draft(gate: AccountGateReport? = null) = ReconcileDraft(
-        from = YearMonth.of(2026, 1),
-        to = YearMonth.of(2026, 1),
-        outcomes = emptyList(),
-        mismatches = emptyList(),
-        pendingStatements = emptyList(),
-        pendingFailures = emptyList(),
-        gate = gate,
+    private val first = Fixtures.transactions[0]
+    private val second = Fixtures.transactions[1]
+
+    private fun group(vararg rows: com.rajpachori.expensemanager.model.Transaction) =
+        UnresolvedAccountGroup(
+            bank = "SBI",
+            kind = null,
+            last4 = null,
+            state = AccountState.MISSING,
+            transactions = rows.toList(),
+        )
+
+    private fun draft(
+        mismatches: List<com.rajpachori.expensemanager.model.Transaction> = listOf(first),
+        groups: List<UnresolvedAccountGroup> = listOf(group(first, second)),
+    ) = ReconcileDraft(
+        from = YearMonth.of(2026, 11),
+        to = YearMonth.of(2026, 11),
+        gate = AccountGateReport(exact = 1, cashOrWallet = 0, groups = groups),
+        mismatches = mismatches,
     )
 
     @Test
-    fun `a run with nothing in it is not retained`() {
-        assertTrue(draft().isEmpty)
+    fun `pruning drops mismatches for deleted transactions`() {
+        val pruned = draft().pruned(setOf(first.id))
 
+        assertEquals(listOf(first.id), pruned.mismatches.map { it.id })
+    }
+
+    @Test
+    fun `pruning keeps only the rows that still exist in a gate group`() {
+        val pruned = draft().pruned(setOf(second.id))
+
+        assertEquals(listOf(second.id), pruned.gate?.groups?.single()?.transactions?.map { it.id })
+    }
+
+    @Test
+    fun `a group whose rows all disappeared is removed`() {
+        val pruned = draft(groups = listOf(group(first), group(second))).pruned(setOf(second.id))
+
+        assertEquals(1, pruned.gate?.groups?.size)
+        assertEquals("SBI", pruned.gate?.groups?.single()?.bank)
+    }
+
+    @Test
+    fun `an account gate with no surviving rows is cleared`() {
+        val pruned = draft(mismatches = emptyList()).pruned(emptySet())
+
+        assertNull(pruned.gate)
+    }
+
+    @Test
+    fun `an empty draft is never stored`() {
+        var written: ReconcileDraft? = draft()
         val store = ReconcileDraftStore()
-        store.save(draft())
+        store.onSave = { written = it }
 
-        assertFalse(store.hasDraft)
+        store.save(ReconcileDraft(from = YearMonth.of(2026, 11), to = YearMonth.of(2026, 11)))
+
         assertNull(store.draft)
+        assertNull(written)
     }
 
     @Test
-    fun `a run waiting on account resolution is retained`() {
-        val pending = draft(AccountGateReport(exact = 4, cashOrWallet = 1, groups = emptyList()))
-
+    fun `the restored run is claimed once`() {
         val store = ReconcileDraftStore()
-        store.save(pending)
+        store.restore(draft())
 
-        assertTrue(store.hasDraft)
-        assertNotNull(store.draft)
-        assertFalse(store.draft!!.isEmpty)
+        assertEquals(1, store.takePendingRestore()?.mismatches?.size)
+        assertNull(store.takePendingRestore())
     }
 
     @Test
-    fun `clearing forgets the run`() {
+    fun `clearing the run also clears the stored copy`() {
+        var written: ReconcileDraft? = draft()
         val store = ReconcileDraftStore()
-        store.save(draft(AccountGateReport(exact = 0, cashOrWallet = 0, groups = emptyList())))
-        assertTrue(store.hasDraft)
+        store.onSave = { written = it }
+        store.save(draft())
 
         store.clear()
 
-        assertFalse(store.hasDraft)
         assertNull(store.draft)
+        assertNull(written)
     }
 }

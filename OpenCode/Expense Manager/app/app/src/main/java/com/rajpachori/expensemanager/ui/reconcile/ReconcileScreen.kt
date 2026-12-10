@@ -68,9 +68,11 @@ import com.rajpachori.expensemanager.data.export.TransactionExports
 import com.rajpachori.expensemanager.data.export.XlsxWriter
 import com.rajpachori.expensemanager.data.reconcile.ParsedStatement
 import com.rajpachori.expensemanager.data.reconcile.PdfStatementReader
+import com.rajpachori.expensemanager.data.reconcile.PendingAccount
 import com.rajpachori.expensemanager.data.reconcile.ReconcileDraft
 import com.rajpachori.expensemanager.data.reconcile.ReconcileOutcome
 import com.rajpachori.expensemanager.data.reconcile.ReconcileSession
+import com.rajpachori.expensemanager.data.reconcile.ReconcileStage
 import com.rajpachori.expensemanager.data.reconcile.StatementDetector
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Institution
@@ -99,15 +101,6 @@ import java.util.Locale
 private val monthLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
 private val rowDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
 
-private data class NewAccount(
-    val bank: String,
-    val kind: AccountKind,
-    val last4: String,
-) {
-    val display: String
-        get() = if (kind == AccountKind.CREDIT_CARD) "$bank Card $last4" else "$bank $last4"
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReconcileScreen(
@@ -127,9 +120,12 @@ fun ReconcileScreen(
         }.reversed()
     }
     val restored by remember { mutableStateOf(AppGraph.reconcileDraft.draft) }
+    // A run found on disk at launch is offered, not forced: the user may have moved on (D81).
+    var pendingRestore by remember { mutableStateOf(AppGraph.reconcileDraft.pendingRestore) }
     var from by remember { mutableStateOf(restored?.from ?: now.minusMonths(1)) }
     var to by remember { mutableStateOf(restored?.to ?: now.minusMonths(1)) }
     var busy by remember { mutableStateOf(false) }
+    var stage by remember { mutableStateOf<ReconcileStage?>(restored?.stage) }
     var outcomes by remember { mutableStateOf(restored?.outcomes ?: emptyList<ReconcileOutcome>()) }
     var mismatches by remember { mutableStateOf(restored?.mismatches ?: emptyList<Transaction>()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -139,21 +135,26 @@ fun ReconcileScreen(
     var pendingFailures by remember {
         mutableStateOf(restored?.pendingFailures ?: emptyList<ReconcileOutcome>())
     }
-    var newAccounts by remember { mutableStateOf<List<NewAccount>?>(null) }
+    var newAccounts by remember { mutableStateOf(restored?.newAccounts) }
     var gate by remember { mutableStateOf(restored?.gate) }
 
     // Keep the run available after the screen goes away, so opening Menu → Accounts to
-    // add a missing account no longer throws the batch away (D76).
-    LaunchedEffect(from, to, outcomes, mismatches, pendingStatements, pendingFailures, gate) {
+    // add a missing account no longer throws the batch away (D76), and so a crash mid-run
+    // can be resumed (D81). A restored run is not overwritten until the user answers the
+    // banner, or an untouched launch would delete the very draft it is offering.
+    LaunchedEffect(from, to, stage, outcomes, mismatches, pendingStatements, pendingFailures, gate, newAccounts) {
+        if (stage == null && pendingRestore != null) return@LaunchedEffect
         AppGraph.reconcileDraft.save(
             ReconcileDraft(
                 from = from,
                 to = to,
+                stage = stage ?: ReconcileStage.PARSED,
                 outcomes = outcomes,
                 mismatches = mismatches,
                 pendingStatements = pendingStatements,
                 pendingFailures = pendingFailures,
                 gate = gate,
+                newAccounts = newAccounts.orEmpty(),
             ),
         )
     }
@@ -182,9 +183,10 @@ fun ReconcileScreen(
             }
             outcomes = report.first
             mismatches = report.second
-            pendingStatements = emptyList()
-            pendingFailures = emptyList()
+            // The statements stay for a re-run, which is what F16-S04 needs; the failures
+            // stay so a re-run reports them again instead of silently dropping them.
             gate = null
+            stage = ReconcileStage.MATCHED
             busy = false
         }
     }
@@ -198,6 +200,8 @@ fun ReconcileScreen(
             gate = report
             if (report.isClear) {
                 startMatching(statements, failures)
+            } else {
+                stage = ReconcileStage.GATED
             }
         }
     }
@@ -210,11 +214,12 @@ fun ReconcileScreen(
                 AccountKind.SAVINGS
             }
             val existing = AppGraph.accounts.find(statement.bank, kind, statement.accountLast4)
-            if (existing == null) NewAccount(statement.bank, kind, statement.accountLast4) else null
-        }.distinctBy { "${it.bank}|${it.kind.name}|${it.last4}" }
+            if (existing == null) PendingAccount(statement.bank, kind, statement.accountLast4) else null
+        }.distinctBy { it.key }
 
         pendingStatements = parsed
         pendingFailures = failures
+        stage = ReconcileStage.PARSED
         if (new.isEmpty()) {
             checkGate(parsed, failures)
         } else {
@@ -229,6 +234,7 @@ fun ReconcileScreen(
         pendingStatements = emptyList()
         pendingFailures = emptyList()
         newAccounts = null
+        stage = null
         AppGraph.reconcileDraft.clear()
     }
 
@@ -318,6 +324,9 @@ fun ReconcileScreen(
             mismatches = emptyList()
             gate = null
             newAccounts = null
+            pendingStatements = emptyList()
+            pendingFailures = emptyList()
+            stage = null
             val parsed = withContext(Dispatchers.IO) {
                 runCatching {
                     val statements = mutableListOf<ParsedStatement>()
@@ -359,6 +368,7 @@ fun ReconcileScreen(
                 newAccounts = null
                 pendingStatements = emptyList()
                 pendingFailures = emptyList()
+                stage = null
             },
             title = { Text("Add new accounts?", color = Ink) },
             text = {
@@ -389,6 +399,7 @@ fun ReconcileScreen(
                         newAccounts = null
                         pendingStatements = emptyList()
                         pendingFailures = emptyList()
+                        stage = null
                         scope.launch {
                             snackbarHostState.showSnackbar("Reconciliation cancelled")
                         }
@@ -436,6 +447,35 @@ fun ReconcileScreen(
                 .padding(Spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
+            val unfinished = pendingRestore
+            if (unfinished != null) {
+                ResumeBanner(
+                    draft = unfinished,
+                    onResume = {
+                        val run = AppGraph.reconcileDraft.takePendingRestore() ?: return@ResumeBanner
+                        pendingRestore = null
+                        from = run.from
+                        to = run.to
+                        outcomes = emptyList()
+                        mismatches = emptyList()
+                        gate = null
+                        error = null
+                        pendingStatements = run.statementsForRerun
+                        pendingFailures = run.pendingFailures
+                        newAccounts = run.newAccounts.takeIf { it.isNotEmpty() }
+                        stage = if (run.newAccounts.isEmpty()) run.stage else ReconcileStage.PARSED
+                        if (run.newAccounts.isEmpty()) {
+                            checkGate(run.statementsForRerun, run.pendingFailures)
+                        }
+                    },
+                    onDiscard = {
+                        AppGraph.reconcileDraft.takePendingRestore()
+                        pendingRestore = null
+                        clearResults()
+                    },
+                )
+            }
+
             Text(
                 text = "Choose the duration first",
                 style = MaterialTheme.typography.titleMedium,
@@ -542,6 +582,18 @@ fun ReconcileScreen(
                         Text("Clear", color = InkMuted)
                     }
                 }
+                if (pendingStatements.isNotEmpty()) {
+                    // The statements are retained after matching, so coverage can be re-run
+                    // against the same batch instead of picking the PDFs again (F16-S04).
+                    OutlinedButton(
+                        onClick = { checkGate(pendingStatements, pendingFailures) },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandBlue),
+                    ) {
+                        Text("Rerun matching", fontWeight = FontWeight.SemiBold)
+                    }
+                }
                 outcomes.forEach { outcome -> OutcomeCard(outcome) }
 
                 val statementRows = outcomes.filter { it.error == null }.sumOf { it.parsedRows }
@@ -613,6 +665,57 @@ fun ReconcileScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = InkMuted,
             )
+        }
+    }
+}
+
+/**
+ * Offers a run recovered from disk after process death (D81). Shown instead of the stale
+ * results, because the transaction set may have changed while the app was closed.
+ */
+@Composable
+private fun ResumeBanner(
+    draft: ReconcileDraft,
+    onResume: () -> Unit,
+    onDiscard: () -> Unit,
+) {
+    val statements = draft.statementsForRerun
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = SurfaceMuted,
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Text(
+                text = "Unfinished reconciliation",
+                style = MaterialTheme.typography.titleMedium,
+                color = Ink,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = buildString {
+                    append(monthLabel.format(draft.from))
+                    if (draft.from != draft.to) append(" – ").append(monthLabel.format(draft.to))
+                    append(" · ")
+                    append(if (statements.size == 1) "1 statement" else "${statements.size} statements")
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = InkMuted,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Button(
+                    onClick = onResume,
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                ) {
+                    Text("Resume", fontWeight = FontWeight.SemiBold)
+                }
+                TextButton(onClick = onDiscard) {
+                    Text("Discard", color = InkMuted)
+                }
+            }
         }
     }
 }

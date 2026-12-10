@@ -470,6 +470,13 @@ so a different machine builds into `app/app/build/` as usual.
   marks a row whose source had no clock, and Transaction Info says
   "Time not in source" instead of `12:00 AM`; the SMS card now shows `Received …`.
   213 unit tests pass; device check of the re-timed rows still pending.
+- **Reconcile draft survives process death (2026-12-10):** the draft is mirrored to
+  `files/reconcile-draft.json` through a versioned codec and an atomic write, on a single
+  IO thread. On launch it is pruned against the live transaction ids and offered by a
+  banner with **Resume** or **Discard**; resume re-runs the identity gate and matching from
+  the retained statement rows, so coverage can be re-run without picking the PDFs again
+  (D81, F16-S03/S04). A draft older than 30 days or written by a newer build is dropped.
+  227 unit tests pass; device check of resume after force-stop still pending.
 
 ## Roadmap
 

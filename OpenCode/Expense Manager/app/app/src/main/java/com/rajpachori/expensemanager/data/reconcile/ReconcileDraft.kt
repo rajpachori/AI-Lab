@@ -68,12 +68,32 @@ data class ReconcileDraft(
             ReconcileStage.MATCHED -> outcomes.filter { it.error == null }.map { it.file }
             ReconcileStage.PARSED, ReconcileStage.GATED -> pendingStatements
         }
+
+    /**
+     * Drops rows that no longer exist, so a restored draft never offers a mismatch for a
+     * transaction the user deleted in the meantime. An empty group disappears with them.
+     */
+    fun pruned(existingIds: Set<String>): ReconcileDraft {
+        val keptRows = mismatches.filter { it.id in existingIds }
+        val prunedGate = gate?.let { report ->
+            val groups = report.groups.mapNotNull { group ->
+                val kept = group.transactions.filter { it.id in existingIds }
+                if (kept.isEmpty()) null else group.copy(transactions = kept)
+            }
+            if (groups.isEmpty()) null else report.copy(groups = groups)
+        }
+        return copy(mismatches = keptRows, gate = prunedGate)
+    }
 }
 
 /** Session-scoped holder for the draft; reset only when the run itself is discarded. */
 class ReconcileDraftStore {
 
     var draft: ReconcileDraft? = null
+        private set
+
+    /** A run found on disk at launch, waiting for the user to resume or discard it (D81). */
+    var pendingRestore: ReconcileDraft? = null
         private set
 
     val hasDraft: Boolean
@@ -92,8 +112,15 @@ class ReconcileDraftStore {
         onSave?.invoke(null)
     }
 
-    /** Seeds the in-memory draft from storage without re-writing it. */
+    /** Seeds the pending slot from storage without writing anything back. */
     fun restore(restored: ReconcileDraft?) {
-        draft = restored
+        pendingRestore = restored
+    }
+
+    /** Claims the restored run, so the banner does not come back this session. */
+    fun takePendingRestore(): ReconcileDraft? {
+        val restored = pendingRestore
+        pendingRestore = null
+        return restored
     }
 }

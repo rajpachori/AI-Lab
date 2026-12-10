@@ -11,7 +11,13 @@ import com.rajpachori.expensemanager.data.sms.SmsImporter
 import com.rajpachori.expensemanager.data.sms.SmsInboxReader
 import com.rajpachori.expensemanager.data.sms.SmsRepair
 import com.rajpachori.expensemanager.data.sms.SmsScanStore
+import com.rajpachori.expensemanager.data.storage.ReconcileDraftFileStorage
 import com.rajpachori.expensemanager.data.storage.TransactionFileStorage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.io.File
 
 /**
@@ -50,7 +56,6 @@ object AppGraph {
 
     /** Survives leaving the reconcile screen, so Menu → Accounts does not lose the batch (D76). */
     val reconcileDraft = ReconcileDraftStore()
-
     val transactions: TransactionRepository
         get() = repository
 
@@ -129,6 +134,16 @@ object AppGraph {
             smsImportFrom = { importCutoff.smsImportFrom },
             scanState = scanStore,
         )
+
+        // A reconciliation left unfinished when the process died (D81). Rows that no longer
+        // exist are dropped so the restored batch cannot offer a deleted transaction, and the
+        // write is serialised on a single IO thread so two quick saves cannot land out of order.
+        val draftStorage = ReconcileDraftFileStorage(File(context.filesDir, "reconcile-draft.json"))
+        val draftWriter = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+        val existingIds = runBlocking { repository.snapshot() }.map { it.id }.toSet()
+        reconcileDraft.restore(draftStorage.load()?.pruned(existingIds))
+        reconcileDraft.onSave = { draft -> draftWriter.launch { draftStorage.save(draft) } }
+
         isReady = true
     }
 
