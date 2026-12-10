@@ -428,6 +428,10 @@ so a different machine builds into `app/app/build/` as usual.
   `expense-manager`, with the local-ID crosswalk in `docs/jira-backlog.md`. The space
   models the team rather than the product, so numbering stays continuous when the team
   moves on (D74). No app code changed.
+- **Jira pending backlog (2026-12-10):** the unstarted work is recorded in the same
+  space as 4 Epics and 21 Stories in To Do — backend API (S11), sync (S12), ICICI/SBI
+  statement profiles and Play Store readiness — bringing space LAB to 96 items
+  (71 Done, 25 To Do). No app code changed.
 
 ## Acceptance tests per session
 

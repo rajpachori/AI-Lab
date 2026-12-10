@@ -36,6 +36,10 @@ The feature level is modelled as **Epic** unless the project turns out to have a
 | F09 | Persistence, backup and restore | 6 | 0.2.0–0.3.0, 0.14.0, D28, D60, D62 |
 | F10 | Statement reconciliation | 7 | 0.15.0–0.15.3, D64–D67 |
 | F11 | Accounts and identity gate | 6 | 0.15.2, 0.16.0–0.16.3, D66, D68, D70, D71 |
+| F12 | Backend API (S11) | 5 | Pending |
+| F13 | Sync (S12) | 5 | Pending |
+| F14 | ICICI and SBI statement profiles | 7 | Pending, blocked on samples |
+| F15 | Play Store readiness | 4 | Pending |
 
 ## F01 — Foundation and design system
 
@@ -152,17 +156,6 @@ The feature level is modelled as **Epic** unless the project turns out to have a
 | F11-S05 | Each resolve row shows its source SMS, expanded by default, collapsible on demand | 0.16.2, 0.16.3 |
 | F11-S06 | Card sources display as `HDFC Card 2205` | 0.16.1 |
 
-## Deferred — not part of this import
-
-Recorded here so the roadmap is visible, but these are **not** created in the first
-batch because the work does not exist yet:
-
-| Local | Item | State |
-| --- | --- | --- |
-| F12 | ASP.NET Core backend implementing `docs/api-contract.md` (S11) | Deferred |
-| F13 | HTTP repository plus local cache replacing the JSON snapshot (S12) | Deferred |
-| F14 | SBI and ICICI statement profiles | Blocked on sample PDFs |
-
 ## Resolved
 
 1. **Feature level is `Epic`** — space LAB offers Epic, Story, Bug, Task, Subtask. No
@@ -172,11 +165,73 @@ batch because the work does not exist yet:
    fields, so no field mapping to maintain.
 4. **No Jira versions** — the release number lives in each story's description instead.
 
+## Pending — created as To Do
+
+These are the unstarted items, created in space LAB on 2026-12-10 and left in **To Do**
+so the roadmap is visible without pretending any of it is done.
+
+### F12 — Backend API (S11)
+
+| Local | Story | Jira |
+| --- | --- | --- |
+| F12-S01 | Implement the API contract endpoints from `docs/api-contract.md` | LAB-73 |
+| F12-S02 | Issue real OTPs and JWT sessions over the login flow | LAB-74 |
+| F12-S03 | Persist transactions server-side with the app's model | LAB-75 |
+| F12-S04 | Contract tests cover every endpoint the app calls | LAB-76 |
+| F12-S05 | Local run and deployment configuration | LAB-77 |
+
+### F13 — Sync (S12)
+
+| Local | Story | Jira |
+| --- | --- | --- |
+| F13-S01 | HTTP repository implementing `TransactionRepository` against the backend | LAB-79 |
+| F13-S02 | Local cache replacing the JSON snapshot | LAB-80 |
+| F13-S03 | Offline-first sync with retry and conflict resolution | LAB-81 |
+| F13-S04 | One-time migration from the JSON snapshot | LAB-82 |
+| F13-S05 | Surface sync state in the UI | LAB-83 |
+
+### F14 — ICICI and SBI statement profiles
+
+Blocked on real sample PDFs. HDFC savings and card are the only profiles today.
+
+| Local | Story | Jira |
+| --- | --- | --- |
+| F14-S01 | ICICI savings profile with a running-balance completeness check | LAB-85 |
+| F14-S02 | ICICI credit-card profile covering every transaction line | LAB-86 |
+| F14-S03 | SBI savings profile with a running-balance completeness check | LAB-87 |
+| F14-S04 | SBI credit-card profile covering every transaction line | LAB-88 |
+| F14-S05 | Anonymised fixtures and parser tests per profile | LAB-89 |
+| F14-S06 | Extend the identity gate and account catalogue to the new banks | LAB-90 |
+| F14-S07 | Wire the new profiles into the statement picker and reconciliation | LAB-91 |
+
+### F15 — Play Store readiness
+
+SMS permission is a restricted Play permission, so review approval gates any release.
+
+| Local | Story | Jira |
+| --- | --- | --- |
+| F15-S01 | Declare and justify READ_SMS in the Play Console | LAB-93 |
+| F15-S02 | Produce a signed release build and Play-compatible bundle | LAB-94 |
+| F15-S03 | Publish privacy policy and terms copy linked from the app | LAB-95 |
+| F15-S04 | Verify backup restore on a clean install | LAB-96 |
+
+### Pending epics
+
+| Local | Epic | Jira |
+| --- | --- | --- |
+| F12 | Backend API (S11) | LAB-72 |
+| F13 | Sync (S12) | LAB-78 |
+| F14 | ICICI and SBI statement profiles | LAB-84 |
+| F15 | Play Store readiness | LAB-92 |
+
 ## Still open
 
-1. Whether the deferred items (F12–F14) should be created now as To Do, or left out
-   until they are scheduled.
-2. Board filter for the product view: `project = LAB AND labels = expense-manager`.
+1. Board filter for the product view: `project = LAB AND labels = expense-manager`
+   (returns 96 items: 71 Done, 25 To Do).
+2. Known-gap items not yet turned into tickets — for example per-column export
+   selection, an import preview with column remapping, and restore/undo for
+   soft-deleted rows. These are documented in `docs/progress.md` under Known gaps /
+   debt and need a product decision on whether each is wanted at all.
 
 ## Jira crosswalk
 
@@ -255,3 +310,28 @@ Space **LAB**, label `expense-manager` on every item.
 | F11-S04 | LAB-69 |
 | F11-S05 | LAB-70 |
 | F11-S06 | LAB-71 |
+| F12 (Epic) | LAB-72 |
+| F12-S01 | LAB-73 |
+| F12-S02 | LAB-74 |
+| F12-S03 | LAB-75 |
+| F12-S04 | LAB-76 |
+| F12-S05 | LAB-77 |
+| F13 (Epic) | LAB-78 |
+| F13-S01 | LAB-79 |
+| F13-S02 | LAB-80 |
+| F13-S03 | LAB-81 |
+| F13-S04 | LAB-82 |
+| F13-S05 | LAB-83 |
+| F14 (Epic) | LAB-84 |
+| F14-S01 | LAB-85 |
+| F14-S02 | LAB-86 |
+| F14-S03 | LAB-87 |
+| F14-S04 | LAB-88 |
+| F14-S05 | LAB-89 |
+| F14-S06 | LAB-90 |
+| F14-S07 | LAB-91 |
+| F15 (Epic) | LAB-92 |
+| F15-S01 | LAB-93 |
+| F15-S02 | LAB-94 |
+| F15-S03 | LAB-95 |
+| F15-S04 | LAB-96 |
