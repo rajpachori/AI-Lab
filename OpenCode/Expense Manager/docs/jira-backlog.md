@@ -1,0 +1,170 @@
+# Jira backlog — completed work
+
+Draft for review. Nothing here has been created in Jira yet.
+
+Purpose: give the work already shipped a home in Jira, so the backlog matches the app
+before new features are added. Source material is `docs/progress.md` (34 releases,
+0.1.2 → 0.16.3), `docs/decisions.md` (D01–D73) and `docs/requirements.md`.
+
+Stories are written as delivered behaviour, not as changelog entries, so the board
+reads as a product backlog rather than a commit log. Every story shipped, so all of
+them land as **Done** with the release that carried them.
+
+## Numbering
+
+`F01`…`F11` are features; `F01-S01`… are stories. These local IDs are stable and are
+recorded against the Jira key once issues exist, so this file stays useful after the
+import.
+
+The feature level is modelled as **Epic** unless the project turns out to have a
+**Feature** issue type (Premium/Advanced Roadmaps). Decided after sign-in.
+
+## Features
+
+| Local | Feature | Stories | Covered by |
+| --- | --- | --- | --- |
+| F01 | Foundation and design system | 5 | S1–S3, 0.8.0–0.9.1, 0.10.0 |
+| F02 | SMS ingestion and parsing | 8 | S9, 0.1.4–0.6.0, 0.15.2 |
+| F03 | Home tree and totals | 6 | S6, 0.3.0–0.4.0, 0.8.0, 0.9.0 |
+| F04 | Transaction list, search and filter | 4 | S7, 0.5.0 |
+| F05 | Transaction detail and editing | 4 | S8, 0.3.0, D43, D55 |
+| F06 | Manual add and bulk entry | 3 | 0.4.0, D34, D61 |
+| F07 | Historic import | 6 | 0.8.1, 0.11.0–0.12.0, 0.14.1, D50–D54 |
+| F08 | Exports | 5 | 0.5.0, 0.7.0, D42, D69 |
+| F09 | Persistence, backup and restore | 6 | 0.2.0–0.3.0, 0.14.0, D28, D60, D62 |
+| F10 | Statement reconciliation | 7 | 0.15.0–0.15.3, D64–D67 |
+| F11 | Accounts and identity gate | 6 | 0.15.2, 0.16.0–0.16.3, D66, D68, D70, D71 |
+
+## F01 — Foundation and design system
+
+| Local | Story | Shipped |
+| --- | --- | --- |
+| F01-S01 | App builds as a native Kotlin/Compose Android project and runs on a device | S2 |
+| F01-S02 | Colour, type and spacing exist as theme tokens rather than hard-coded values | S3 |
+| F01-S03 | Shared components — gradient header, chips, money text, total ring — render from the tokens | S3, 0.8.0 |
+| F01-S04 | Approved palette applied: `#DBEAFE` canvas, `#60A5FA → #3B82F6` header, Manrope type | 0.9.0, 0.9.1 |
+| F01-S05 | Startup never blocks the first frame; loaders are centred and the app opens immediately | 0.10.0 |
+
+## F02 — SMS ingestion and parsing
+
+| Local | Story | Shipped |
+| --- | --- | --- |
+| F02-S01 | Bank SMS is read from the device inbox with a permission disclosure and sender filter | S9, S10 |
+| F02-S02 | Inbox scanning starts at 1 January 2024 and drops orphaned provider rows | 0.1.4, 0.1.5 |
+| F02-S03 | Supported institution templates parse into transactions with amount, merchant, date and direction | S9 |
+| F02-S04 | Incremental scans resume from a watermark with a five-minute overlap | D57 |
+| F02-S05 | Direction is position-aware, so "debited … X credited" stays an expense | 0.4.0 |
+| F02-S06 | Merchant extraction reads labels, `Info:` sections, UPI handles and aggregator prefixes | 0.3.0, 0.6.0 |
+| F02-S07 | Timestamps always carry the year, including `dd/MMM/yyyy` sources | D58, D65 |
+| F02-S08 | Startup repair re-parses non-edited rows while preserving user edits, amounts and deletions | 0.3.1, 0.4.0, 0.15.2 |
+
+## F03 — Home tree and totals
+
+| Local | Story | Shipped |
+| --- | --- | --- |
+| F03-S01 | Home shows All → year → month with expand and collapse | S6 |
+| F03-S02 | Each level shows an aggregate total for its period | S6 |
+| F03-S03 | A Years/Categories toggle adds all-time category totals with an All/year/month selector | 0.3.0, 0.4.0 |
+| F03-S04 | Refunds contribute nothing to any total | 0.13.0 |
+| F03-S05 | Home totals are rounded and symbol-free | D43 |
+| F03-S06 | Trends bar chart and category donut visualise the same data | 0.8.0 |
+
+## F04 — Transaction list, search and filter
+
+| Local | Story | Shipped |
+| --- | --- | --- |
+| F04-S01 | Selecting a period opens a list with header, rows and an empty state | S7 |
+| F04-S02 | Global search matches merchant, description, category, notes, amount and date | 0.5.0 |
+| F04-S03 | Filtering supports direction, category, inclusive date range, amount range and needs-review | 0.5.0 |
+| F04-S04 | A "Filtered — N" banner makes the active filter visible, and exports follow it | 0.5.0 |
+
+## F05 — Transaction detail and editing
+
+| Local | Story | Shipped |
+| --- | --- | --- |
+| F05-S01 | Detail shows the summary card, institution row, notes and the read-only source SMS | S8 |
+| F05-S02 | Direction offers exactly two values, Expense and Non Expense | 0.13.0 |
+| F05-S03 | Source, date-time and tag are editable, not just derived from the SMS | D41, 0.7.0 |
+| F05-S04 | A category can be created from the edit sheet and is selected automatically | 0.3.0 |
+
+## F06 — Manual add and bulk entry
+
+| Local | Story | Shipped |
+| --- | --- | --- |
+| F06-S01 | A transaction can be added by hand with amount, merchant, category, direction and notes | 0.4.0 |
+| F06-S02 | Add is reachable from the tree and the list toolbar | 0.5.0 |
+| F06-S03 | Bulk entry appends rows, warns when rows already exist, and never prompts for a month | D61 |
+
+## F07 — Historic import
+
+| Local | Story | Shipped |
+| --- | --- | --- |
+| F07-S01 | CSV and XLSX files import with `PLACE`/`DESC` and `ACCOUNT` header detection | 0.8.1 |
+| F07-S02 | Choosing a month/year cutoff replaces the file range through that month and leaves later months alone | 0.11.0 |
+| F07-S03 | A numeric `DATE` column is reconciled with `MONTH` so rows land in the right period | 0.12.0 |
+| F07-S04 | The workbook's 27 categories replace the seeded twelve, with renames applied | D54 |
+| F07-S05 | Re-importing removes phantom rows left before the file range by the old misparse | 0.14.1 |
+| F07-S06 | Historic duplicate rows are preserved by design | D52 |
+
+## F08 — Exports
+
+| Local | Story | Shipped |
+| --- | --- | --- |
+| F08-S01 | Visible rows copy to the clipboard as TSV | 0.5.0 |
+| F08-S02 | Filtered rows export to Excel through the system picker | 0.5.0 |
+| F08-S03 | Filtered rows export to PDF through the system picker | 0.5.0 |
+| F08-S04 | Copy, Excel and PDF share the same ten columns | 0.7.0 |
+| F08-S05 | The reconciliation mismatch workbook uses ten columns, `CATEGORY = Uncategorized`, and marks probable matches in a note | D69 |
+
+## F09 — Persistence, backup and restore
+
+| Local | Story | Shipped |
+| --- | --- | --- |
+| F09-S01 | Data persists to an atomic local JSON snapshot that survives restarts | 0.2.0 |
+| F09-S02 | Android Auto Backup covers the snapshot and preferences | 0.2.1 |
+| F09-S03 | A linked SAF/Drive document is written after every import, edit and delete, with a debounce | 0.2.2 |
+| F09-S04 | The linked file is a live `.xlsx` mirror of all rows | 0.14.0 |
+| F09-S05 | Export/import backup is available, with a hidden JSON restore as a safety net | 0.2.1, D62 |
+| F09-S06 | The backup prompt appears once on first load and is excluded from Auto Backup | 0.3.0 |
+
+## F10 — Statement reconciliation
+
+| Local | Story | Shipped |
+| --- | --- | --- |
+| F10-S01 | A duration is chosen, several PDFs selected, and one combined mismatch workbook produced | 0.15.0 |
+| F10-S02 | HDFC savings statements parse only with a valid running-balance chain | 0.15.0 |
+| F10-S03 | HDFC card statements parse only when every `date\|time` line is accounted for | 0.15.0 |
+| F10-S04 | Card payments match an existing Non Expense row of the same amount within two days | 0.15.1 |
+| F10-S05 | A card payment matches only the same card, or a suffixless credit-card row | 0.15.3 |
+| F10-S06 | Statement incompleteness hard-blocks the mismatch workbook | D69 |
+| F10-S07 | Results report coverage, and re-running the same statements confirms 100% | D69 |
+
+## F11 — Accounts and identity gate
+
+| Local | Story | Shipped |
+| --- | --- | --- |
+| F11-S01 | A one-time repair copies account suffixes and parsed timestamps into existing SMS rows | 0.15.2 |
+| F11-S02 | The account catalogue supports add, rename and remove; manual add needs bank, type and last 4 | 0.16.1 |
+| F11-S03 | Every bank or card row resolves to `bank \| kind \| last4`; unresolved rows block matching | 0.16.0 |
+| F11-S04 | The resolve screen lists each affected row with a checkbox and a type label | 0.16.1 |
+| F11-S05 | Each resolve row shows its source SMS, expanded by default, collapsible on demand | 0.16.2, 0.16.3 |
+| F11-S06 | Card sources display as `HDFC Card 2205` | 0.16.1 |
+
+## Deferred — not part of this import
+
+Recorded here so the roadmap is visible, but these are **not** created in the first
+batch because the work does not exist yet:
+
+| Local | Item | State |
+| --- | --- | --- |
+| F12 | ASP.NET Core backend implementing `docs/api-contract.md` (S11) | Deferred |
+| F13 | HTTP repository plus local cache replacing the JSON snapshot (S12) | Deferred |
+| F14 | SBI and ICICI statement profiles | Blocked on sample PDFs |
+
+## Open questions
+
+1. Feature vs Epic as the top level — answered by listing the project's issue types.
+2. Project key and site.
+3. Required fields for the project (company-managed projects often demand Team,
+   Components or Priority).
+4. Which versions, if any, should become Jira versions/fixVersions.
