@@ -443,17 +443,21 @@ so a different machine builds into `app/app/build/` as usual.
 - **Release sequencing (2026-12-10):** v0.18.0 is Play Store readiness (F15) on its own,
   because distribution does not depend on the backend and the SMS-permission review is
   the project's biggest unknown. v0.19.0 pairs Backend API (F12) with Sync (F13) and
-  opens with F12-S06, an architecture decision story. ICICI/SBI profiles (F14) stay
-  unscheduled until samples arrive. Space LAB is now 107 items (71 Done, 36 To Do).
+  opens with F12-S06, an architecture decision story. ICICI/SBI profiles (F14) join
+  v0.17.0, since they unblock the pending SBI reconciliation, but their parsers need
+  real sample PDFs before work can start. Space LAB is now 107 items (71 Done,
+  36 To Do), of which 17 are in v0.17.0.
 
 ## Roadmap
 
 | Release | Scope | Jira filter |
 | --- | --- | --- |
-| v0.17.0 | Reconciliation trust: session retention (F16) and completeness reporting (F17) | `project = LAB AND labels = v0.17.0` |
+| v0.17.0 | Reconciliation: session retention (F16), completeness reporting (F17), ICICI/SBI profiles (F14) | `project = LAB AND labels = v0.17.0` |
 | v0.18.0 | Play Store readiness (F15) — signed bundle, READ_SMS justification, privacy copy, restore check | `project = LAB AND labels = v0.18.0` |
 | v0.19.0 | Backend API (F12) and Sync (F13), opening with the architecture decision story | `project = LAB AND labels = v0.19.0` |
-| Unscheduled | ICICI/SBI statement profiles (F14) — blocked on real sample PDFs | `project = LAB AND labels = expense-manager AND status = "To Do"` |
+
+F14 is in v0.17.0 but its parsers cannot start until real SBI and ICICI sample PDFs
+exist; F16 and F17 are not blocked and can proceed first.
 
 Why Play Store ships before the backend: distribution does not depend on S11/S12, and the
 SMS-permission review is the project's largest unknown, so it should be tested on a small
