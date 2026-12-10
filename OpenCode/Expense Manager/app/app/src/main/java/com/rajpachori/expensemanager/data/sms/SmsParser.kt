@@ -250,6 +250,7 @@ object SmsParser {
             occurredAt = timestamp.occurredAt,
             notes = "",
             parseStatus = if (needsReview) ParseStatus.NEEDS_REVIEW else ParseStatus.PARSED,
+            timeMissing = timestamp.timeMissing,
             sourceSms = SourceSms(
                 sender = message.sender,
                 receivedAt = message.receivedAt,

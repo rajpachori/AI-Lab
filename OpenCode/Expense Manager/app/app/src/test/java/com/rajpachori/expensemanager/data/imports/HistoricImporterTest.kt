@@ -65,11 +65,24 @@ class HistoricImporterTest {
             LocalDateTime.of(2015, 8, 1, 10, 15),
             row.occurredAt.atZone(AppZone).toLocalDateTime(),
         )
+        assertEquals(false, row.timeMissing)
     }
 
     @Test
-    fun `expense no becomes non expense`() = runBlocking {
+    fun `a row with no time column is flagged instead of claiming midnight`() = runBlocking {
         val repository = FakeTransactionRepository(emptyList())
+        importer(repository).importTable(
+            table("01-08-2015,,Aug 2015,Old Store,250,Cash,Yes,Insurance,,Policy"),
+        )
+
+        val row = repository.transactions(Scope.ALL).single()
+
+        assertEquals(LocalDateTime.of(2015, 8, 1, 0, 0), row.occurredAt.atZone(AppZone).toLocalDateTime())
+        assertEquals(true, row.timeMissing)
+    }
+
+    @Test
+    fun `expense no becomes non expense`() = runBlocking {        val repository = FakeTransactionRepository(emptyList())
 
         importer(repository).importTable(
             table(

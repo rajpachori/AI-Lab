@@ -115,8 +115,9 @@ class HistoricImporter(
             }
             if (cutoffDate != null && parsedDate.date.isAfter(cutoffDate)) return@forEach
 
-            val time = parseTime(value(row, columns.time)) ?: parsedDate.time ?: LocalTime.MIDNIGHT
-            val occurredAt = parsedDate.date.atTime(time).atZone(AppZone).toInstant()
+            val explicitTime = parseTime(value(row, columns.time)) ?: parsedDate.time
+            val occurredAt = parsedDate.date.atTime(explicitTime ?: LocalTime.MIDNIGHT)
+                .atZone(AppZone).toInstant()
             val source = parseSource(value(row, columns.source))
             val expenseFlag = value(row, columns.expense)
             val category = resolveCategory(value(row, columns.category))
@@ -138,6 +139,7 @@ class HistoricImporter(
                 } else {
                     ParseStatus.PARSED
                 },
+                timeMissing = explicitTime == null,
             )
         }
 

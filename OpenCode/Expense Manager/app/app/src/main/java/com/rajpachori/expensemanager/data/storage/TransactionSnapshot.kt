@@ -1,5 +1,6 @@
 package com.rajpachori.expensemanager.data.storage
 
+import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.data.Categories
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
@@ -11,6 +12,7 @@ import com.rajpachori.expensemanager.model.Transaction
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.Instant
+import java.time.LocalTime
 
 /**
  * The on-disk (and later Drive) representation. It stores soft-deleted rows too:
@@ -38,6 +40,11 @@ data class StoredTransaction(
     val parseStatus: String = "PARSED",
     val userEdited: Boolean = false,
     val deleted: Boolean = false,
+    /**
+     * Null in snapshots written before D80; those rows are inferred from their
+     * timestamp on read, then written explicitly by the next save.
+     */
+    val timeMissing: Boolean? = null,
     val smsSender: String? = null,
     val smsReceivedAtEpochMillis: Long? = null,
     val smsBody: String? = null,
@@ -90,6 +97,7 @@ object TransactionCodec {
             parseStatus = transaction.parseStatus.name,
             userEdited = transaction.userEdited,
             deleted = transaction.deleted,
+            timeMissing = transaction.timeMissing,
             smsSender = sms?.sender,
             smsReceivedAtEpochMillis = sms?.receivedAt?.toEpochMilli(),
             smsBody = sms?.body,
@@ -121,6 +129,7 @@ object TransactionCodec {
                 fingerprint = stored.smsFingerprint,
             )
         }
+        val occurredAt = Instant.ofEpochMilli(stored.occurredAtEpochMillis)
         return Transaction(
             id = stored.id,
             merchant = stored.merchant,
@@ -131,10 +140,12 @@ object TransactionCodec {
             instrument = enumOrDefault(stored.instrument, Instrument.UNKNOWN),
             category = category,
             institution = institution,
-            occurredAt = Instant.ofEpochMilli(stored.occurredAtEpochMillis),
+            occurredAt = occurredAt,
             notes = stored.notes,
             tag = stored.tag,
             parseStatus = enumOrDefault(stored.parseStatus, ParseStatus.PARSED),
+            timeMissing = stored.timeMissing
+                ?: (occurredAt.atZone(AppZone).toLocalTime() == LocalTime.MIDNIGHT),
             sourceSms = sourceSms,
             userEdited = stored.userEdited,
             deleted = stored.deleted,

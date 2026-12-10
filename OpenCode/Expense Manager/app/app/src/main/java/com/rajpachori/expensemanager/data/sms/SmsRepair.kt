@@ -62,9 +62,11 @@ object SmsRepair {
         val updated = transaction.copy(
             institution = institution,
             occurredAt = parsed.occurredAt,
+            timeMissing = parsed.timeMissing,
         )
         if (updated.institution == transaction.institution &&
-            updated.occurredAt == transaction.occurredAt
+            updated.occurredAt == transaction.occurredAt &&
+            updated.timeMissing == transaction.timeMissing
         ) {
             transaction
         } else {
@@ -89,7 +91,7 @@ object SmsRepair {
         if (parsedLocal.toLocalDate() != local.toLocalDate()) return@map transaction
         if (parsedLocal.toLocalTime() == LocalTime.MIDNIGHT) return@map transaction
 
-        transaction.copy(occurredAt = parsed.occurredAt)
+        transaction.copy(occurredAt = parsed.occurredAt, timeMissing = parsed.timeMissing)
     }
 
     /**
@@ -134,7 +136,7 @@ object SmsRepair {
             if (parsedLocal.toLocalDate() != rowDate) return@map transaction
             if (parsedLocal.toLocalTime() == LocalTime.MIDNIGHT) return@map transaction
 
-            transaction.copy(occurredAt = parsed.occurredAt)
+            transaction.copy(occurredAt = parsed.occurredAt, timeMissing = parsed.timeMissing)
         }
     }
 

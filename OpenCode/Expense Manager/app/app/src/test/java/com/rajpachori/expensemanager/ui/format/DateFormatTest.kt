@@ -15,7 +15,6 @@ class DateFormatTest {
         assertEquals("30 Jun", formatRowDate(at(2026, 6, 30)))
         assertEquals("29 Jun", formatRowDate(at(2026, 6, 29)))
     }
-
     @Test
     fun `row date includes the year when the list spans years`() {
         assertEquals("30 Jun 2026", formatRowDate(at(2026, 6, 30), includeYear = true))
@@ -25,6 +24,11 @@ class DateFormatTest {
     @Test
     fun `full timestamp includes the year`() {
         assertEquals("Tue, 30th Jun 2026, 11:02 AM", formatFullTimestamp(at(2026, 6, 30)))
+    }
+
+    @Test
+    fun `date only drops the clock for rows whose source had no time`() {
+        assertEquals("Tue, 30th Jun 2026", formatDateOnly(at(2026, 6, 30)))
     }
 
     @Test

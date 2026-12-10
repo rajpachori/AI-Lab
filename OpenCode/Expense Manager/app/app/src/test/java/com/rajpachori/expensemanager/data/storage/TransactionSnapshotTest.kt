@@ -1,6 +1,7 @@
 package com.rajpachori.expensemanager.data.storage
 
 import com.rajpachori.expensemanager.data.Categories
+import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Instrument
 import org.junit.Assert.assertEquals
@@ -56,5 +57,50 @@ class TransactionSnapshotTest {
             Direction.EXPENSE,
             TransactionCodec.toDomain(base.copy(direction = "EXPENSE")).direction,
         )
+    }
+
+    // --- D80: rows whose source carried no clock time ---
+
+    @Test    fun `a snapshot written before d80 infers a missing time from midnight`() {
+        val row = stored("5", "cat_misc", "Miscellaneous", "misc")
+        val midnight = java.time.LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant()
+        val noon = java.time.LocalDateTime.of(2026, 11, 25, 12, 0).atZone(AppZone).toInstant()
+
+        assertEquals(
+            true,
+            TransactionCodec.toDomain(row.copy(occurredAtEpochMillis = midnight.toEpochMilli())).timeMissing,
+        )
+        assertEquals(
+            false,
+            TransactionCodec.toDomain(row.copy(occurredAtEpochMillis = noon.toEpochMilli())).timeMissing,
+        )
+    }
+
+    @Test
+    fun `an explicit flag wins over the timestamp`() {
+        val row = stored("6", "cat_misc", "Miscellaneous", "misc")
+        val midnight = java.time.LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant()
+
+        // A message that really did say 00:00 stays a known time.
+        assertEquals(
+            false,
+            TransactionCodec.toDomain(
+                row.copy(occurredAtEpochMillis = midnight.toEpochMilli(), timeMissing = false),
+            ).timeMissing,
+        )
+    }
+
+    @Test
+    fun `the missing time flag survives a round trip`() {
+        val row = stored("7", "cat_misc", "Miscellaneous", "misc")
+        val late = java.time.LocalDateTime.of(2026, 11, 25, 21, 14).atZone(AppZone).toInstant()
+
+        val domain = TransactionCodec.toDomain(
+            row.copy(occurredAtEpochMillis = late.toEpochMilli(), timeMissing = true),
+        )
+        val restored = TransactionCodec.decode(TransactionCodec.encode(listOf(domain)))
+
+        assertEquals(true, restored?.single()?.timeMissing)
+        assertEquals(domain, restored?.single())
     }
 }

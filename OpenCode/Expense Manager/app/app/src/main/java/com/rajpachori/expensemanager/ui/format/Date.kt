@@ -51,6 +51,23 @@ fun formatFullTimestamp(occurredAt: Instant, zone: java.time.ZoneId = AppZone): 
 }
 
 /**
+ * The same line without the clock: "Tue, 18th Dec 2025". Used when the source carried
+ * no time, so the row does not claim a time it never had (D80).
+ */
+fun formatDateOnly(occurredAt: Instant, zone: java.time.ZoneId = AppZone): String {
+    val local = occurredAt.atZone(zone)
+    return buildString {
+        append(weekdayFormat.format(local))
+        append(", ")
+        append(ordinal(local.dayOfMonth))
+        append(' ')
+        append(monthFormat.format(local))
+        append(' ')
+        append(local.year)
+    }
+}
+
+/**
  * Manual 12-hour clock: `en-IN` formats the meridiem as lowercase "am", while the
  * mockups and Indian banking SMS both use "AM". Formatting it directly avoids
  * being at the mercy of locale data updates.

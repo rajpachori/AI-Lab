@@ -84,6 +84,7 @@ import com.rajpachori.expensemanager.ui.components.MoreVertIcon
 import com.rajpachori.expensemanager.ui.components.NoteIcon
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.theme.HeaderControl
+import com.rajpachori.expensemanager.ui.format.formatDateOnly
 import com.rajpachori.expensemanager.ui.format.formatFullTimestamp
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
 import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
@@ -309,16 +310,25 @@ private fun TransactionContent(
                     color = InkMuted,
                 )
             } else {
-                Surface(
-                    shape = RoundedCornerShape(Radius.sm),
-                    color = SurfaceMuted,
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    // The message's arrival time is what the row falls back to when the
+                    // body carries no clock, so it has to be visible to be checkable (D79).
                     Text(
-                        text = sms.body,
+                        text = "Received ${formatFullTimestamp(sms.receivedAt)}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Ink,
-                        modifier = Modifier.padding(Spacing.md),
+                        color = InkMuted,
                     )
+                    Surface(
+                        shape = RoundedCornerShape(Radius.sm),
+                        color = SurfaceMuted,
+                    ) {
+                        Text(
+                            text = sms.body,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Ink,
+                            modifier = Modifier.padding(Spacing.md),
+                        )
+                    }
                 }
             }
         }
@@ -399,7 +409,11 @@ private fun HeroCard(
 
             Spacer(Modifier.height(Spacing.lg))
             Text(
-                text = formatFullTimestamp(transaction.occurredAt),
+                text = if (transaction.timeMissing) {
+                    "${formatDateOnly(transaction.occurredAt)} · Time not in source"
+                } else {
+                    formatFullTimestamp(transaction.occurredAt)
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.9f),
             )

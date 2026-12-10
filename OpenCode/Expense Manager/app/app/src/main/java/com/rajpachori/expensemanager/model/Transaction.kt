@@ -22,6 +22,11 @@ data class Transaction(
     val notes: String = "",
     val tag: String = "",
     val parseStatus: ParseStatus = ParseStatus.PARSED,
+    /**
+     * True when the source carried no clock time and `occurredAt` time-of-day is a
+     * placeholder rather than a parsed fact (D80). The date is still real.
+     */
+    val timeMissing: Boolean = false,
     val sourceSms: SourceSms? = null,
     val userEdited: Boolean = false,
     val deleted: Boolean = false,

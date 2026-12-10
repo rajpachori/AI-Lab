@@ -463,7 +463,13 @@ so a different machine builds into `app/app/build/` as usual.
   `30 Jun 2026`, while month/year lists keep `30 Jun`. D78 — a body with no clock time
   uses the SMS receipt time (seconds dropped) instead of midnight, and a one-time
   startup repair re-times existing midnight rows that have a source SMS and no user
-  edits. 201 unit tests pass; device check of both still pending.
+  edits. D79 — a snapshot written before D78 stored no receipt time, so those rows were
+  left at midnight; a second one-time pass reads the device inbox and re-times them from
+  the message's own arrival, matching on message id or sender+body **and** the same
+  arrival day so a repeated body is never borrowed. D80 — `Transaction.timeMissing`
+  marks a row whose source had no clock, and Transaction Info says
+  "Time not in source" instead of `12:00 AM`; the SMS card now shows `Received …`.
+  213 unit tests pass; device check of the re-timed rows still pending.
 
 ## Roadmap
 
