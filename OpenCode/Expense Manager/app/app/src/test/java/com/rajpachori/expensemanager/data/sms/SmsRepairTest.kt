@@ -56,6 +56,60 @@ class SmsRepairTest {
         assertSame(original, repaired)
     }
 
+    @Test
+    fun `midnight rows are re-timed from the message receipt time`() {
+        val row = original.copy(
+            occurredAt = LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant(),
+            userEdited = false,
+            sourceSms = SourceSms(
+                sender = "VM-HDFCBN-S",
+                receivedAt = LocalDateTime.of(2026, 11, 25, 18, 42, 10).atZone(AppZone).toInstant(),
+                body = "Rs.1,200.00 debited from A/c XX5678 on 25 Nov 26 to Amazon.",
+            ),
+        )
+
+        val repaired = SmsRepair.repairMidnightTime(listOf(row)).single()
+
+        assertEquals(
+            LocalDateTime.of(2026, 11, 25, 18, 42),
+            repaired.occurredAt.atZone(AppZone).toLocalDateTime(),
+        )
+    }
+
+    @Test
+    fun `rows that already carry a time are untouched`() {
+        val row = original.copy(
+            occurredAt = LocalDateTime.of(2026, 11, 25, 12, 0).atZone(AppZone).toInstant(),
+            userEdited = false,
+            sourceSms = SourceSms(
+                sender = "VM-HDFCBN-S",
+                receivedAt = LocalDateTime.of(2026, 11, 25, 18, 42).atZone(AppZone).toInstant(),
+                body = "Rs.1,200.00 debited from A/c XX5678 on 25 Nov 26 to Amazon.",
+            ),
+        )
+
+        val repaired = SmsRepair.repairMidnightTime(listOf(row)).single()
+
+        assertSame(row, repaired)
+    }
+
+    @Test
+    fun `user edited midnight rows are not re-timed`() {
+        val row = original.copy(
+            occurredAt = LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant(),
+            userEdited = true,
+            sourceSms = SourceSms(
+                sender = "VM-HDFCBN-S",
+                receivedAt = LocalDateTime.of(2026, 11, 25, 18, 42).atZone(AppZone).toInstant(),
+                body = "Rs.1,200.00 debited from A/c XX5678 on 25 Nov 26 to Amazon.",
+            ),
+        )
+
+        val repaired = SmsRepair.repairMidnightTime(listOf(row)).single()
+
+        assertSame(row, repaired)
+    }
+
     private fun paymentRow(edited: Boolean = false) = Transaction(
         id = "payment",
         merchant = "HDFC Bank Cardmember",

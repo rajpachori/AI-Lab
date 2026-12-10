@@ -12,13 +12,24 @@ private val InLocale = Locale("en", "IN")
 private val weekdayFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE", InLocale)
 private val monthFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM", InLocale)
 private val dayMonthFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", InLocale)
+private val dayMonthYearFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", InLocale)
 
 /**
- * Compact date used in list rows and the tree: "30 Jun".
- * The year is omitted because the period is already visible in the header.
+ * Compact date used in list rows and the tree: "30 Jun", or "30 Jun 2026" when
+ * [includeYear] is set.
+ *
+ * A month- or year-scoped list shows the period in its header, so repeating the year is
+ * noise. All Transactions and Search span years, and two rows from different years used
+ * to look identical (F04-B01, D77).
  */
-fun formatRowDate(occurredAt: Instant, zone: java.time.ZoneId = AppZone): String =
-    dayMonthFormat.format(occurredAt.atZone(zone))
+fun formatRowDate(
+    occurredAt: Instant,
+    includeYear: Boolean = false,
+    zone: java.time.ZoneId = AppZone,
+): String {
+    val local = occurredAt.atZone(zone)
+    return (if (includeYear) dayMonthYearFormat else dayMonthFormat).format(local)
+}
 
 /**
  * Header line on Transaction Info and the Add date preview (D56):

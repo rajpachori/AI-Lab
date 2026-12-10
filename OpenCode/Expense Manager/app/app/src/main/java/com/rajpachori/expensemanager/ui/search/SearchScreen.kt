@@ -214,7 +214,7 @@ private fun SearchResults(
                             Color.Unspecified
                         },
                         amountMinor = transaction.amountMinor,
-                        dateLabel = formatRowDate(transaction.occurredAt),
+                        dateLabel = formatRowDate(transaction.occurredAt, includeYear = true),
                         direction = transaction.direction,
                         leading = { CategoryBadge(transaction.category) },
                         onClick = { onOpenTransaction(transaction.id) },

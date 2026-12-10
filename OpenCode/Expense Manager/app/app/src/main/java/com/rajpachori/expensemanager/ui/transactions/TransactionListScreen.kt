@@ -167,6 +167,7 @@ fun TransactionListScreen(
                     totalMinor = state.summary?.totalMinor ?: 0L,
                     rows = state.rows,
                     filterActive = filterActive,
+                    showYear = state.period.scope == Scope.ALL,
                     onClearFilter = viewModel::clearFilter,
                     onOpenTransaction = onOpenTransaction,
                 )
@@ -433,6 +434,7 @@ private fun TransactionListContent(
     totalMinor: Long,
     rows: List<Transaction>,
     filterActive: Boolean,
+    showYear: Boolean,
     onClearFilter: () -> Unit,
     onOpenTransaction: (String) -> Unit,
 ) {
@@ -507,7 +509,7 @@ private fun TransactionListContent(
                         Color.Unspecified
                     },
                     amountMinor = transaction.amountMinor,
-                    dateLabel = formatRowDate(transaction.occurredAt),
+                    dateLabel = formatRowDate(transaction.occurredAt, includeYear = showYear),
                     direction = transaction.direction,
                     leading = { CategoryBadge(transaction.category) },
                     onClick = { onOpenTransaction(transaction.id) },

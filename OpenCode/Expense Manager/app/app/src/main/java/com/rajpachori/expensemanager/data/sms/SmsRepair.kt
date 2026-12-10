@@ -1,6 +1,8 @@
 package com.rajpachori.expensemanager.data.sms
 
+import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Transaction
+import java.time.LocalTime
 
 /**
  * Rows imported by older parser versions can say "Unknown merchant" or carry a
@@ -79,5 +81,33 @@ object SmsRepair {
         } else {
             updated
         }
+    }
+
+    /**
+     * One-time v0.17.0 repair for rows imported while a message with no clock time became
+     * 00:00 (D78). Only the timestamp changes, and only when the row still sits exactly at
+     * midnight and the date is unchanged. Amounts, merchants, notes, categories and edits
+     * are untouched; user-edited rows and rows without a source SMS are skipped.
+     */
+    fun repairMidnightTime(rows: List<Transaction>): List<Transaction> = rows.map { transaction ->
+        if (transaction.userEdited) return@map transaction
+        val sms = transaction.sourceSms ?: return@map transaction
+        val local = transaction.occurredAt.atZone(AppZone)
+        if (local.toLocalTime() != LocalTime.MIDNIGHT) return@map transaction
+
+        val parsed = SmsParser.parse(
+            SmsMessage(
+                id = sms.messageId ?: transaction.id,
+                sender = sms.sender,
+                body = sms.body,
+                receivedAt = sms.receivedAt,
+            ),
+        ) ?: return@map transaction
+
+        val parsedLocal = parsed.occurredAt.atZone(AppZone)
+        if (parsedLocal.toLocalDate() != local.toLocalDate()) return@map transaction
+        if (parsedLocal.toLocalTime() == LocalTime.MIDNIGHT) return@map transaction
+
+        transaction.copy(occurredAt = parsed.occurredAt)
     }
 }

@@ -77,13 +77,22 @@ object AppGraph {
             preferences.edit().putBoolean(KEY_SMS_SUFFIX_DATE_REPAIR, true).apply()
         }
 
+        // Rows imported before D78 sit at midnight even though the message arrived at a
+        // real time. Repair once, then keep the flag so a restart is cheap.
+        val midnightRepaired = preferences.getBoolean(KEY_SMS_MIDNIGHT_TIME_REPAIR, false)
+        val repaired = if (midnightRepaired) initial else SmsRepair.repairMidnightTime(initial)
+        if (repaired != initial) storage.save(repaired)
+        if (!midnightRepaired) {
+            preferences.edit().putBoolean(KEY_SMS_MIDNIGHT_TIME_REPAIR, true).apply()
+        }
+
         categories = CategoryStore(preferences)
         accounts = AccountCatalogue(preferences)
         importCutoff = ImportCutoffStore(preferences)
         val scanStore = SmsScanStore(preferences)
         driveBackup = DriveBackupManager(context) { repository.snapshot() }
         repository = FakeTransactionRepository(
-            initial = initial,
+            initial = repaired,
             onChanged = { rows ->
                 storage.save(rows)
                 driveBackup.scheduleWrite()
@@ -120,4 +129,5 @@ object AppGraph {
     }
 
     private const val KEY_SMS_SUFFIX_DATE_REPAIR = "sms_suffix_date_repair_v1"
+    private const val KEY_SMS_MIDNIGHT_TIME_REPAIR = "sms_midnight_time_repair_v1"
 }

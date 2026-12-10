@@ -23,9 +23,10 @@ import java.util.Locale
  * Rule-based SMS parser for the eight v1 institutions (D08).
  *
  * It only ever reads fields that are present: a missing merchant becomes
- * "Unknown merchant", a missing time becomes 00:00, and either one downgrades the
- * row to [ParseStatus.NEEDS_REVIEW]. Nothing is guessed from unrelated text
- * (SMS-05, AC-11).
+ * "Unknown merchant", and a body with no clock time keeps the message's own received
+ * time-of-day instead of midnight (D78). A missing merchant or clock time still
+ * downgrades the row to [ParseStatus.NEEDS_REVIEW]. Nothing is guessed from unrelated
+ * text (SMS-05, AC-11).
  */
 object SmsParser {
 
@@ -552,7 +553,10 @@ object SmsParser {
         }
 
         val time = if (hour.isBlank()) {
-            LocalTime.MIDNIGHT
+            // A bank body often carries only a date. The message's own arrival time is
+            // far closer to the truth than midnight, and it keeps same-day rows ordered
+            // (D78). The row still goes to Needs Review because the body had no clock.
+            receivedLocal.toLocalTime().withSecond(0).withNano(0)
         } else {
             val parsedHour = hour.toIntOrNull() ?: return ParsedTimestamp(receivedAt, true, false)
             val parsedMinute = minute.toIntOrNull() ?: 0

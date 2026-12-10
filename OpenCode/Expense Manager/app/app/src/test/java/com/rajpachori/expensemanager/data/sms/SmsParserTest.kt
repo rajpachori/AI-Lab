@@ -239,7 +239,24 @@ class SmsParserTest {
         assertEquals(120_000L, transaction.amountMinor)
         assertEquals("Amazon", transaction.merchant)
         assertEquals("cat_shopping", transaction.category.id)
-        assertEquals(LocalDateTime.of(2026, 11, 25, 0, 0), localDateTime(transaction.occurredAt))
+        // The body has no clock, so the message's own receipt time is used (D78).
+        assertEquals(LocalDateTime.of(2026, 11, 25, 18, 0), localDateTime(transaction.occurredAt))
+        assertEquals(ParseStatus.NEEDS_REVIEW, transaction.parseStatus)
+    }
+
+    @Test
+    fun `a body without a clock time keeps the message receipt time`() {
+        val message = SmsMessage(
+            id = "sms_receipt_time",
+            sender = "VM-HDFCBN-S",
+            body = "Rs.85.00 debited from A/c XX5678 on 02 Dec 26 to Swiggy.",
+            receivedAt = LocalDateTime.of(2026, 12, 2, 21, 14, 37).atZone(AppZone).toInstant(),
+        )
+
+        val transaction = SmsParser.parse(message) ?: error("expected parse")
+
+        // Seconds are dropped so same-day rows read and match cleanly.
+        assertEquals(LocalDateTime.of(2026, 12, 2, 21, 14), localDateTime(transaction.occurredAt))
         assertEquals(ParseStatus.NEEDS_REVIEW, transaction.parseStatus)
     }
 

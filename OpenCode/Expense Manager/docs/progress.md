@@ -459,6 +459,11 @@ so a different machine builds into `app/app/build/` as usual.
 - **Defects raised (2026-12-10):** F04-B01 (`LAB-108`) list rows omit the year on Search
   and All Transactions; F02-B01 (`LAB-109`) SMS rows default to 12:00 AM. Both are in
   v0.17.0 and To Do; the second needs a decision on the received-time fallback first.
+- **Defects fixed (2026-12-10):** D77 — All Transactions and Search rows now read
+  `30 Jun 2026`, while month/year lists keep `30 Jun`. D78 — a body with no clock time
+  uses the SMS receipt time (seconds dropped) instead of midnight, and a one-time
+  startup repair re-times existing midnight rows that have a source SMS and no user
+  edits. 201 unit tests pass; device check of both still pending.
 
 ## Roadmap
 

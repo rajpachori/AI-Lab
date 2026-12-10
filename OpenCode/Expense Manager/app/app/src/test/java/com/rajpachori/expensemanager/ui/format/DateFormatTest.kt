@@ -17,6 +17,12 @@ class DateFormatTest {
     }
 
     @Test
+    fun `row date includes the year when the list spans years`() {
+        assertEquals("30 Jun 2026", formatRowDate(at(2026, 6, 30), includeYear = true))
+        assertEquals("31 Dec 2025", formatRowDate(at(2025, 12, 31), includeYear = true))
+    }
+
+    @Test
     fun `full timestamp includes the year`() {
         assertEquals("Tue, 30th Jun 2026, 11:02 AM", formatFullTimestamp(at(2026, 6, 30)))
     }
