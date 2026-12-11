@@ -86,16 +86,34 @@ fun formatTransactionTimestamp(
 ): String {
     if (!timeMissing) return formatFullTimestamp(occurredAt, zone)
 
+    val clock = effectiveClock(occurredAt, timeMissing, arrivalAt, zone)
+        ?: return formatDateOnly(occurredAt, zone) + " · Time not in source"
+    return formatFullTimestamp(occurredAt.atZone(zone).with(clock).toInstant(), zone)
+}
+
+/**
+ * The clock the app shows for a row, or null when it shows none (D89).
+ *
+ * This is the single source of truth behind both the Transaction Info header and the
+ * export's TIME column, so a file cannot disagree with the screen:
+ *
+ * - a body that carried a clock keeps it;
+ * - a clockless body that has already been aligned to its arrival keeps that time;
+ * - a clockless body still at the midnight placeholder borrows the arrival's time-of-day
+ *   while the date stays the body's own (D78);
+ * - with neither, there is no clock and callers must say so rather than print midnight.
+ */
+fun effectiveClock(
+    occurredAt: Instant,
+    timeMissing: Boolean,
+    arrivalAt: Instant? = null,
+    zone: java.time.ZoneId = AppZone,
+): LocalTime? {
     val local = occurredAt.atZone(zone)
-    val isPlaceholder = local.toLocalTime() == LocalTime.MIDNIGHT
-    if (!isPlaceholder) return formatFullTimestamp(occurredAt, zone)
-
-    if (arrivalAt == null) return formatDateOnly(occurredAt, zone) + " · Time not in source"
-
-    // Midnight is the signature the old parser left for a clockless body, so the arrival
-    // supplies the time-of-day while the body keeps the date (D78).
-    val arrivalTime = arrivalAt.atZone(zone).toLocalTime().withSecond(0).withNano(0)
-    return formatFullTimestamp(local.with(arrivalTime).toInstant(), zone)
+    if (!timeMissing) return local.toLocalTime()
+    if (local.toLocalTime() != LocalTime.MIDNIGHT) return local.toLocalTime()
+    if (arrivalAt == null) return null
+    return arrivalAt.atZone(zone).toLocalTime().withSecond(0).withNano(0)
 }
 
 /**

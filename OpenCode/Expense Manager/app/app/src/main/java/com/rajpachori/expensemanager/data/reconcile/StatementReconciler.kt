@@ -282,6 +282,9 @@ class ReconcileSession(
             institution = institution,
             occurredAt = row.date.atTime(row.time ?: LocalTime.MIDNIGHT)
                 .atZone(AppZone).toInstant(),
+            // A savings statement prints no clock on most lines. Claiming midnight would
+            // put a fabricated time in the mismatch Excel (D89).
+            timeMissing = row.time == null,
             notes = detail,
             tag = "",
             parseStatus = ParseStatus.NEEDS_REVIEW,

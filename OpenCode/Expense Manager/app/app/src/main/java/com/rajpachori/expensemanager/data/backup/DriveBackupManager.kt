@@ -36,6 +36,8 @@ data class DriveBackupState(
 class DriveBackupManager(
     context: Context,
     private val snapshotProvider: suspend () -> List<Transaction>,
+    /** The account name each row is written under (D88); null falls back to the instrument. */
+    private val accountLabel: (Transaction) -> String? = { null },
 ) {
     private val appContext = context.applicationContext
     private val preferences =
@@ -142,7 +144,7 @@ class DriveBackupManager(
         val uri = savedUri() ?: return false
         return runCatching {
             val rows = snapshotProvider().filterNot { it.deleted }
-            val bytes = XlsxWriter.write(rows, includeTotal = false)
+            val bytes = XlsxWriter.write(rows, includeTotal = false, accountLabel = accountLabel)
             val stream = runCatching {
                 appContext.contentResolver.openOutputStream(uri, "wt")
             }.getOrNull() ?: appContext.contentResolver.openOutputStream(uri, "w")

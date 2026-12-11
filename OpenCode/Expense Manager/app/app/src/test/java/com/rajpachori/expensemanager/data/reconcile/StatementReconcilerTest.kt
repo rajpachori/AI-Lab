@@ -4,6 +4,7 @@ import com.rajpachori.expensemanager.data.Categories
 import com.rajpachori.expensemanager.data.accounts.Account
 import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.data.accounts.SimpleAccountDirectory
+import com.rajpachori.expensemanager.data.export.TransactionExports
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Institution
@@ -708,5 +709,63 @@ class StatementReconcilerTest {
         )
 
         assertEquals(0, result.outcome.matched)
+    }
+
+    /**
+     * A savings statement prints no clock on most lines. The mismatch row must record that,
+     * or the export claims `12:00 AM` for a time nobody knows (D89).
+     */
+    @Test
+    fun `a statement row with no time is marked as time missing`() {
+        val result = ReconcileSession(emptyList(), icici).reconcile(
+            ParsedStatement(
+                fileName = "icici-savings.pdf",
+                kind = StatementKind.ICICI_SAVINGS,
+                accountLast4 = "4870",
+                periodStart = LocalDate.of(2026, 1, 1),
+                periodEnd = LocalDate.of(2026, 1, 31),
+                rows = listOf(
+                    iciciRow(
+                        LocalDate.of(2026, 1, 5),
+                        "MMT/IMPS/1234",
+                        45_300,
+                        kind = StatementKind.ICICI_SAVINGS,
+                        last4 = "4870",
+                    ),
+                ),
+            ),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        val mismatch = result.mismatches.single()
+        assertTrue(mismatch.timeMissing)
+        assertEquals("", TransactionExports.time(mismatch))
+    }
+
+    @Test
+    fun `a statement row with a time keeps it`() {
+        val result = ReconcileSession(emptyList(), icici).reconcile(
+            ParsedStatement(
+                fileName = "icici-card.pdf",
+                kind = StatementKind.ICICI_CARD,
+                accountLast4 = "8002",
+                periodStart = LocalDate.of(2026, 1, 1),
+                periodEnd = LocalDate.of(2026, 1, 31),
+                rows = listOf(
+                    iciciRow(
+                        LocalDate.of(2026, 1, 5),
+                        "AMAZON",
+                        45_300,
+                    ).copy(time = LocalTime.of(16, 55)),
+                ),
+            ),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        val mismatch = result.mismatches.single()
+        assertEquals(false, mismatch.timeMissing)
+        assertEquals("4:55 PM", TransactionExports.time(mismatch))
     }
 }

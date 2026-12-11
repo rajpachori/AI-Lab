@@ -34,7 +34,7 @@ object BulkImportMatcher {
             minute = local.minute,
             merchant = transaction.merchant.trim().lowercase(Locale.ROOT),
             amountMinor = transaction.amountMinor,
-            source = SourceAccount.of(transaction).label.trim().lowercase(Locale.ROOT),
+            source = SourceAccount.keyOf(transaction),
         )
     }
 

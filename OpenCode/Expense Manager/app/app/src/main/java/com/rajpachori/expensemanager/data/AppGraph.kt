@@ -13,6 +13,7 @@ import com.rajpachori.expensemanager.data.sms.SmsRepair
 import com.rajpachori.expensemanager.data.sms.SmsScanStore
 import com.rajpachori.expensemanager.data.storage.ReconcileDraftFileStorage
 import com.rajpachori.expensemanager.data.storage.TransactionFileStorage
+import com.rajpachori.expensemanager.model.Transaction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -124,7 +125,11 @@ object AppGraph {
         accounts = AccountCatalogue(preferences)
         importCutoff = ImportCutoffStore(preferences)
         val scanStore = SmsScanStore(preferences)
-        driveBackup = DriveBackupManager(context) { repository.snapshot() }
+        driveBackup = DriveBackupManager(
+            context = context,
+            snapshotProvider = { repository.snapshot() },
+            accountLabel = { transaction -> accounts.accountFor(transaction)?.displayName },
+        )
         repository = FakeTransactionRepository(
             initial = aligned,
             onChanged = { rows ->
@@ -159,6 +164,16 @@ object AppGraph {
     /** A manual restore is real data, so the seeded mockups must not return later. */
     fun markDemoCleared() {
         demoDataStore.markDemoCleared()
+    }
+
+    /**
+     * The account name an export, backup or source picker shows for a row (D88), or null
+     * when no confirmed account claims it. Keeping this in one place is what stops one
+     * account from being printed under two labels.
+     */
+    fun accountLabel(transaction: Transaction): String? {
+        if (!isReady) return null
+        return accounts.accountFor(transaction)?.displayName
     }
 
     /**

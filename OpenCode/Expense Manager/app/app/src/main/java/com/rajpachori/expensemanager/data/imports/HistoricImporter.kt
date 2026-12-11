@@ -197,7 +197,7 @@ class HistoricImporter(
             amountMinor = transaction.amountMinor,
             hour = local.hour,
             minute = local.minute,
-            source = SourceAccount.of(transaction).label.trim().lowercase(Locale.ROOT),
+            source = SourceAccount.keyOf(transaction),
         )
     }
 

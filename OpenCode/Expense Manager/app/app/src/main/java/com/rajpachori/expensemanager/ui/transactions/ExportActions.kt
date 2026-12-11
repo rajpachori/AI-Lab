@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.data.export.PdfExporter
 import com.rajpachori.expensemanager.data.export.TransactionExports
 import com.rajpachori.expensemanager.data.export.XlsxWriter
@@ -36,6 +37,7 @@ fun rememberTransactionExportActions(
 ): TransactionExportActions {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val accountLabel: TransactionExports.AccountLabel = { row -> AppGraph.accountLabel(row) }
 
     fun write(
         uri: Uri?,
@@ -59,13 +61,15 @@ fun rememberTransactionExportActions(
     val excelLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(TransactionExports.XLSX_MIME),
     ) { uri ->
-        write(uri, "Excel file saved") { rows -> XlsxWriter.write(rows) }
+        write(uri, "Excel file saved") { rows ->
+            XlsxWriter.write(rows, accountLabel = accountLabel)
+        }
     }
     val pdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(TransactionExports.PDF_MIME),
     ) { uri ->
         write(uri, "PDF file saved") { rows ->
-            PdfExporter.write(rows, subtitleProvider())
+            PdfExporter.write(rows, subtitleProvider(), accountLabel = accountLabel)
         }
     }
 
@@ -77,7 +81,7 @@ fun rememberTransactionExportActions(
             } else {
                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                 clipboard?.setPrimaryClip(
-                    ClipData.newPlainText("Transactions", TransactionExports.tsv(rows)),
+                    ClipData.newPlainText("Transactions", TransactionExports.tsv(rows, accountLabel)),
                 )
                 onMessage(
                     if (rows.size == 1) "Copied 1 transaction" else "Copied ${rows.size} transactions",

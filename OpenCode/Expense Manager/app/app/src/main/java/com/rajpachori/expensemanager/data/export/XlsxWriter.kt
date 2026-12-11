@@ -54,8 +54,12 @@ object XlsxWriter {
         "<xf numFmtId=\"4\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyNumberFormat=\"1\"/>" +
         "</cellXfs></styleSheet>"
 
-    fun write(rows: List<Transaction>, includeTotal: Boolean = true): ByteArray {
-        val sheet = buildSheet(rows, includeTotal)
+    fun write(
+        rows: List<Transaction>,
+        includeTotal: Boolean = true,
+        accountLabel: TransactionExports.AccountLabel = { null },
+    ): ByteArray {
+        val sheet = buildSheet(rows, includeTotal, accountLabel)
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
             zip.putNextEntry(ZipEntry("[Content_Types].xml"))
@@ -85,7 +89,11 @@ object XlsxWriter {
         return out.toByteArray()
     }
 
-    private fun buildSheet(rows: List<Transaction>, includeTotal: Boolean): String = buildString {
+    private fun buildSheet(
+        rows: List<Transaction>,
+        includeTotal: Boolean,
+        accountLabel: TransactionExports.AccountLabel,
+    ): String = buildString {
         val lastRow = rows.size + 1 + if (includeTotal) 1 else 0
         val filterLast = rows.size + 1 // exclude the total row from the filter
         append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>")
@@ -122,7 +130,7 @@ object XlsxWriter {
             append(textCell(2, r, TransactionExports.month(row)))
             append(textCell(3, r, row.merchant))
             append(numberCell(4, r, row.amountMinor, style = 2))
-            append(textCell(5, r, TransactionExports.source(row)))
+            append(textCell(5, r, TransactionExports.source(row, accountLabel)))
             append(textCell(6, r, TransactionExports.expense(row)))
             append(textCell(7, r, row.category.name))
             append(textCell(8, r, row.tag))

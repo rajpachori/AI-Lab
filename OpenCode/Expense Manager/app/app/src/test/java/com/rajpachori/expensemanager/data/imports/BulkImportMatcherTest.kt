@@ -62,4 +62,41 @@ class BulkImportMatcherTest {
 
         assertEquals(0, split.duplicates)
     }
+
+    /**
+     * The export now writes the account name, so a re-imported file must still recognise
+     * rows stored under the old instrument name (D88).
+     */
+    @Test
+    fun `card and upi spellings of one account are still duplicates`() {
+        val existing = transaction("old").copy(
+            instrument = Instrument.UPI,
+            institution = com.rajpachori.expensemanager.model.Institution("icici", "ICICI", "8002"),
+        )
+        val incoming = transaction("new").copy(
+            instrument = Instrument.CREDIT_CARD,
+            institution = com.rajpachori.expensemanager.model.Institution("icici", "ICICI", "8002"),
+        )
+
+        val split = BulkImportMatcher.split(listOf(existing), listOf(incoming))
+
+        assertEquals(1, split.duplicates)
+        assertEquals(emptyList<Transaction>(), split.unique)
+    }
+
+    @Test
+    fun `the same day and amount on another account is not a duplicate`() {
+        val existing = transaction("old").copy(
+            instrument = Instrument.UPI,
+            institution = com.rajpachori.expensemanager.model.Institution("icici", "ICICI", "8002"),
+        )
+        val incoming = transaction("new").copy(
+            instrument = Instrument.UPI,
+            institution = com.rajpachori.expensemanager.model.Institution("icici", "ICICI", "4870"),
+        )
+
+        val split = BulkImportMatcher.split(listOf(existing), listOf(incoming))
+
+        assertEquals(0, split.duplicates)
+    }
 }

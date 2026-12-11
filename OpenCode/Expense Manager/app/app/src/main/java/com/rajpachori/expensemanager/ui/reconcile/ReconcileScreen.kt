@@ -307,7 +307,11 @@ fun ReconcileScreen(
         scope.launch {
             val saved = withContext(Dispatchers.IO) {
                 runCatching {
-                    val bytes = XlsxWriter.write(mismatches, includeTotal = false)
+                    val bytes = XlsxWriter.write(
+                        mismatches,
+                        includeTotal = false,
+                        accountLabel = { row -> AppGraph.accountLabel(row) },
+                    )
                     context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
                         ?: error("No output stream")
                 }.isSuccess

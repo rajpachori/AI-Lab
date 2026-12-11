@@ -43,6 +43,7 @@ object PdfExporter {
         rows: List<Transaction>,
         subtitle: String,
         generatedAt: Instant = Instant.now(),
+        accountLabel: TransactionExports.AccountLabel = { null },
     ): ByteArray {
         val chunks = if (rows.isEmpty()) listOf(emptyList()) else rows.chunked(ROWS_PER_PAGE)
         val pages = chunks.mapIndexed { index, chunk ->
@@ -53,6 +54,7 @@ object PdfExporter {
                 subtitle = subtitle,
                 generatedAt = generatedAt,
                 showTotal = index == chunks.lastIndex,
+                accountLabel = accountLabel,
             )
         }
         return assemble(pages)
@@ -65,6 +67,7 @@ object PdfExporter {
         subtitle: String,
         generatedAt: Instant,
         showTotal: Boolean,
+        accountLabel: TransactionExports.AccountLabel,
     ): String = buildString {
         append("q\n")
 
@@ -98,7 +101,7 @@ object PdfExporter {
                 fill(0.965f, 0.973f, 1.0f, MARGIN, y, PAGE_WIDTH - MARGIN * 2, ROW_HEIGHT)
             }
             val baseline = y + 5f
-            val values = TransactionExports.values(row)
+            val values = TransactionExports.values(row, accountLabel)
             values.forEachIndexed { column, value ->
                 val width = columns[column + 1] - columns[column] - 6f
                 val fitted = fit(value, columns[column], width, 7.5f)
