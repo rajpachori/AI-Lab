@@ -1,8 +1,7 @@
 # Jira backlog — completed work
 
 **Created.** Every item below exists in Jira space **LAB** (AI-Lab Team), labelled
-`expense-manager`, all 71 issues in **Done**. The crosswalk at the end maps each local
-ID to its `LAB-nn` key.
+`expense-manager`. The crosswalk at the end maps each local ID to its `LAB-nn` key.
 
 Purpose: give the work already shipped a home in Jira, so the backlog matches the app
 before new features are added. Source material is `docs/progress.md` (34 releases,
@@ -38,7 +37,7 @@ The feature level is modelled as **Epic** unless the project turns out to have a
 | F11 | Accounts and identity gate | 6 | 0.15.2, 0.16.0–0.16.3, D66, D68, D70, D71 |
 | F12 | Backend API (S11) | 6 | Pending, v0.19.0 |
 | F13 | Sync (S12) | 5 | Pending, v0.19.0 |
-| F14 | ICICI and SBI statement profiles | 7 | 0.17.4–0.17.9, D86, D91, D92 |
+| F14 | ICICI and SBI statement profiles | 7 | 0.17.4–0.17.11, D86, D91, D92, D94, D95 |
 | F15 | Play Store readiness | 4 | Pending, v0.18.0 |
 | F16 | Reconciliation session retention | 4 | Pending, v0.17.0 |
 | F17 | Statement completeness reporting | 4 | Pending, v0.17.0 |
@@ -203,15 +202,29 @@ savings in v0.17.8 and the SBI card in v0.17.9 — every profile in the story is
 card's number prints as `XXXX XXXX XXXX XX55`, so its four digits are asked for once and the
 two it reveals are used to recognise the account (D90, D92).
 
-| Local | Story | Jira |
-| --- | --- | --- |
-| F14-S01 | ICICI savings profile with a running-balance completeness check | LAB-85 |
-| F14-S02 | ICICI credit-card profile covering every transaction line | LAB-86 |
-| F14-S03 | SBI savings profile with a running-balance completeness check | LAB-87 |
-| F14-S04 | SBI credit-card profile covering every transaction line | LAB-88 |
-| F14-S05 | Anonymised fixtures and parser tests per profile | LAB-89 |
-| F14-S06 | Extend the identity gate and account catalogue to the new banks | LAB-90 |
-| F14-S07 | Wire the new profiles into the statement picker and reconciliation | LAB-91 |
+Both SBI profiles were verified on the device at v0.17.11, which closed the last two stories;
+all eight issues in this epic are **Done** in Jira. Three defects surfaced during that
+verification and were fixed in the same feature, not carried as follow-ups:
+
+- v0.17.10 (D94): the reader took PdfBox text in content-stream order, so the SBI savings
+  account header `CIF Number : 80324478440` was read as `Number :CIF` and the file was
+  reported as an unsupported layout. It now extracts in visual order and keeps a word's box
+  as the extent of its characters.
+- v0.17.11 (D95): matching compared a statement's printed digits with an SMS suffix one way
+  only, and compared merchants by whitespace-separated words. An SBI card row carried `55`
+  against the SMS `9555`, and an SBI card SMS writes the payee as one word, so 32 exact rows
+  were all reported as *possible* matches. The saved statement now reconciles at 35 matched,
+  1 possible, 1 missing of 37 rows.
+
+| Local | Story | Jira | Status |
+| --- | --- | --- | --- |
+| F14-S01 | ICICI savings profile with a running-balance completeness check | LAB-85 | Done |
+| F14-S02 | ICICI credit-card profile covering every transaction line | LAB-86 | Done |
+| F14-S03 | SBI savings profile with a running-balance completeness check | LAB-87 | Done |
+| F14-S04 | SBI credit-card profile covering every transaction line | LAB-88 | Done |
+| F14-S05 | Anonymised fixtures and parser tests per profile | LAB-89 | Done |
+| F14-S06 | Extend the identity gate and account catalogue to the new banks | LAB-90 | Done |
+| F14-S07 | Wire the new profiles into the statement picker and reconciliation | LAB-91 | Done |
 
 ### F15 — Play Store readiness
 
@@ -230,7 +243,6 @@ SMS permission is a restricted Play permission, so review approval gates any rel
 | --- | --- | --- | --- |
 | F12 | Backend API (S11) | LAB-72 | v0.19.0 |
 | F13 | Sync (S12) | LAB-78 | v0.19.0 |
-| F14 | ICICI and SBI statement profiles | LAB-84 | v0.17.0 |
 | F15 | Play Store readiness | LAB-92 | v0.18.0 |
 | F16 | Reconciliation session retention | LAB-97 | v0.17.0 |
 | F17 | Statement completeness reporting | LAB-102 | v0.17.0 |
@@ -262,7 +274,8 @@ instead of only blocking, and breaks coverage down per statement.
 ## Still open
 
 1. Board filter for the product view: `project = LAB AND labels = expense-manager`
-   (returns 96 items: 71 Done, 25 To Do).
+   (returns 100 items: 83 Done, 17 To Do). F14 is the most recent epic to reach Done —
+   closed on 2026-12-12 when both SBI profiles were verified on the device at v0.17.11.
 2. Known-gap items not yet turned into tickets — for example per-column export
    selection, an import preview with column remapping, and restore/undo for
    soft-deleted rows. These are documented in `docs/progress.md` under Known gaps /
