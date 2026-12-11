@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.10** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.11** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -526,6 +526,17 @@ so a different machine builds into `app/app/build/` as usual.
   with each other and not with the app; reading all four reference statements the app's way
   now gives 1048, 2, 145 and 37 rows with every control green. 403 unit tests pass.
   VersionCode is 47.
+- **0.17.11:** an SBI card row that the app already holds is matched instead of flagged as
+  possible (D95). Two things were wrong, and both were in matching, not in the parser: the
+  statement prints only ``XXXX XXXX XXXX XX55``, so its row carried ``55`` while the SMS
+  carried ``9555``, and the comparison asked whether ``55`` is a tail of itself and answered
+  no for every row on the card; and an SBI card SMS writes the payee as one word, so word
+  overlap scored 0.0 against every printed description. Both are fixed - the digits now agree
+  whichever side is the tail, and the merchant is also compared by the longest contiguous
+  run of letters. On the reference statement and the real store: 32 possible and 2 missing
+  became 35 matched, 1 possible and 1 missing out of 37. The one remaining possible is a real
+  question - a fuel purchase at Rs 434.67 against the app's Rs 430.37, exactly 1% more - and
+  the one remaining missing is genuinely absent. 424 unit tests pass. VersionCode is 48.
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
@@ -670,6 +681,8 @@ not require admin changes (D75).
 | 2026-12-10 | Rows whose SMS has left the device inbox keep 00:00 and are labelled "Time not in source"; the receipt time cannot be recovered from a message that no longer exists (D79/D80) | — |
 | 2026-12-10 | A row whose receipt time was never stored shows no `Received …` line on the SMS card, because the value would be its own timestamp read back; the body is still shown (D83) | — |
 | 2026-12-10 | The inbox time pass runs once per install (`sms_inbox_time_repair_v2`); a wrong result needs app data cleared, not a reinstall (D79/D83) | — |
+| 2026-12-12 | A card row whose statement amount includes a surcharge (1% on fuel) differs from the SMS amount by design, so it stays a possible match for review rather than a confirmed one (D95) | - |
+| 2026-12-12 | Matching confirms a row on the same confirmed account, an exact amount and the same day even when the payee text disagrees, so a coincidence of amount and date would be confirmed rather than reported (pre-existing; D95 keeps it) | - |
 | 2026-12-11 | The PDF reader has no JVM test seam, so the word-box rule is unit-tested but a change to the extraction settings is caught only by the diagnosis message naming what the detector saw (D94) | - |
 | 2026-12-11 | A letter marker the statement's legend does not define leaves that row unread, so a new marker is reported instead of silently counted as a debit (D92) | - |
 | 2026-12-11 | An SBI card number prints as `XXXX XXXX XXXX XX55`, so its four digits must be entered once; two cards ending in the same two digits block matching instead of guessing (D92) | - |

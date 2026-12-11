@@ -899,4 +899,198 @@ class StatementReconcilerTest {
         assertEquals("stmt_sbi_2655", mismatch.institution?.id)
         assertEquals("SBI", mismatch.institution?.name)
     }
+
+    /**
+     * D95. The statement prints `XXXX XXXX XXXX XX55`, so the row carries `55` while the SMS
+     * carries `2655`. The digits were compared one way only, so `55` was checked against
+     * itself, the card never confirmed anything, and every exact row on the card was reported
+     * as a *possible* match even though the app held the same transaction on the same day for
+     * the same amount.
+     */
+    @Test
+    fun `an sbi card mask confirms an exact amount on the same day`() {
+        val session = ReconcileSession(
+            listOf(
+                sbiTransaction(
+                    "a", LocalDate.of(2026, 1, 22), "Hallisanthevegetables", 68_000, "2655",
+                ),
+            ),
+            sbiCard("2655"),
+        )
+
+        val result = session.reconcile(
+            sbiCardStatement(
+                "55",
+                listOf(sbiCardRow(LocalDate.of(2026, 1, 22), "HALLI SANTHE VEGETABLE IN", 68_000)),
+            ),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        assertEquals(1, result.outcome.matched)
+        assertEquals(0, result.outcome.probable)
+        assertEquals(0, result.outcome.missing)
+        assertTrue(result.mismatches.isEmpty())
+    }
+
+    @Test
+    fun `every exact row on the card is matched, not merely possible`() {
+        // The four rows that were all reported as possible on the same statement.
+        val existing = listOf(
+            sbiTransaction("a", LocalDate.of(2026, 2, 13), "Nnrsupermarket", 21_000, "2655"),
+            sbiTransaction("b", LocalDate.of(2026, 2, 18), "Trentlimited", 39_900, "2655"),
+            sbiTransaction("c", LocalDate.of(2026, 2, 18), "Zudioaunitoftrent", 95_600, "2655"),
+            sbiTransaction("d", LocalDate.of(2026, 2, 21), "Ramdevmedical", 17_500, "2655"),
+        )
+        val session = ReconcileSession(existing, sbiCard("2655"))
+
+        val result = session.reconcile(
+            sbiCardStatement(
+                "55",
+                listOf(
+                    sbiCardRow(LocalDate.of(2026, 2, 13), "NNR SUPER MARKET IN", 21_000),
+                    sbiCardRow(LocalDate.of(2026, 2, 18), "TRENT LIMITED IN", 39_900),
+                    sbiCardRow(LocalDate.of(2026, 2, 18), "ZUDIO A UNIT OF TRENT IN", 95_600),
+                    sbiCardRow(LocalDate.of(2026, 2, 21), "UPI-RAMDEV MEDICAL", 17_500),
+                ),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        assertEquals(4, result.outcome.matched)
+        assertEquals(0, result.outcome.probable)
+    }
+
+    @Test
+    fun `a squashed sms merchant is evidence on its own`() {
+        // The statement keeps its spaces, the SMS does not, so word overlap is empty and only
+        // the letters can confirm the payee (D95).
+        val session = ReconcileSession(
+            listOf(
+                sbiTransaction(
+                    "a", LocalDate.of(2026, 2, 6), "Urbanhometel", 1_656_000, "2655",
+                ),
+            ),
+            sbiCard("2655"),
+        )
+
+        val result = session.reconcile(
+            sbiCardStatement(
+                "55",
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 6), "UPI-URBAN HOMETEL", 1_656_000)),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        assertEquals(1, result.outcome.matched)
+    }
+
+    @Test
+    fun `the same amount on another card is never a candidate`() {
+        // The mask evidence has to stay scoped to the resolved account: confirming a row
+        // against a different card would hide a genuinely missing transaction.
+        val session = ReconcileSession(
+            listOf(
+                sbiTransaction("a", LocalDate.of(2026, 2, 13), "Nnrsupermarket", 21_000, "9999"),
+            ),
+            sbiCard("2655"),
+        )
+
+        val result = session.reconcile(
+            sbiCardStatement(
+                "55",
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 13), "NNR SUPER MARKET IN", 21_000)),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        assertEquals(0, result.outcome.matched)
+        assertEquals(0, result.outcome.probable)
+        assertEquals(1, result.outcome.missing)
+    }
+
+    @Test
+    fun `a row the app does not hold stays missing`() {
+        // The two genuinely absent rows on the reference statement: nothing on the card
+        // within a week carries those amounts.
+        val session = ReconcileSession(
+            listOf(
+                sbiTransaction("a", LocalDate.of(2026, 2, 11), "Croma", 1_899_900, "2655"),
+            ),
+            sbiCard("2655"),
+        )
+
+        val result = session.reconcile(
+            sbiCardStatement(
+                "55",
+                listOf(
+                    sbiCardRow(LocalDate.of(2026, 2, 11), "SAI KRISHNA SERVICE ST IN", 43_467),
+                    sbiCardRow(LocalDate.of(2026, 2, 21), "UPI-Avighna Enterprises", 199_325),
+                ),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        assertEquals(0, result.outcome.matched)
+        assertEquals(0, result.outcome.probable)
+        assertEquals(2, result.outcome.missing)
+    }
+
+    @Test
+    fun `the digits, the amount and the day confirm a row whatever the payee says`() {
+        // This is the rule the whole project already uses, and D95 does not change it: the
+        // same account, an exact amount and the same day are enough to confirm a row, because
+        // the statement and the SMS describe the same account. What the merchant does is
+        // rank competing candidates and lift a weaker row to *possible*; it is not a veto.
+        //
+        // Pinned deliberately, so that turning the card digits back on cannot be mistaken for
+        // a rule change. The honest consequence: a coincidence of amount, day and card would
+        // be confirmed rather than reported - the same risk savings statements have always had.
+        val session = ReconcileSession(
+            listOf(
+                sbiTransaction("a", LocalDate.of(2026, 2, 11), "Croma", 43_467, "2655"),
+            ),
+            sbiCard("2655"),
+        )
+
+        val result = session.reconcile(
+            sbiCardStatement(
+                "55",
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 11), "SAI KRISHNA SERVICE ST IN", 43_467)),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        assertEquals(1, result.outcome.matched)
+        assertEquals(0, result.outcome.missing)
+    }
+
+    @Test
+    fun `an unrelated payee three days out is only possible`() {
+        // Beyond the two-day window the digits and the amount cannot confirm anything on
+        // their own, and the payee does not agree, so the row stays for review.
+        val session = ReconcileSession(
+            listOf(
+                sbiTransaction("a", LocalDate.of(2026, 2, 8), "Croma", 43_467, "2655"),
+            ),
+            sbiCard("2655"),
+        )
+
+        val result = session.reconcile(
+            sbiCardStatement(
+                "55",
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 11), "SAI KRISHNA SERVICE ST IN", 43_467)),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        assertEquals(0, result.outcome.matched)
+        assertEquals(1, result.outcome.probable)
+    }
 }

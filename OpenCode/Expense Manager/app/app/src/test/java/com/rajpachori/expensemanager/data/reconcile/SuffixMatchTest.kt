@@ -54,4 +54,43 @@ class SuffixMatchTest {
         assertTrue(suffixMatches("4870", "XX870"))
         assertTrue(suffixMatches("4,870", " 870 "))
     }
+
+    /**
+     * The SBI card case (D95). The statement prints `XXXX XXXX XXXX XX55`, so it is the one
+     * holding the mask; the SMS holds `9555`. The old one-directional rule compared `55` with
+     * itself and answered no on every row, which is why the card digits never confirmed a
+     * match no matter how exact the transaction was.
+     */
+    @Test
+    fun `a short printed mask agrees with the fuller digits`() {
+        assertTrue(suffixAgrees("55", "9555"))
+    }
+
+    @Test
+    fun `agreement does not depend on which side is longer`() {
+        assertTrue(suffixAgrees("9555", "55"))
+        assertTrue(suffixAgrees("4870", "870"))
+        assertTrue(suffixAgrees("870", "4870"))
+        assertTrue(suffixAgrees("4870", "4870"))
+    }
+
+    @Test
+    fun `different digits never agree, whichever way round`() {
+        // `55` *is* a tail of `1255`, so that pair agrees; these do not.
+        assertFalse(suffixAgrees("55", "1266"))
+        assertFalse(suffixAgrees("4870", "9999"))
+        assertFalse(suffixAgrees("4870", "8701"))
+    }
+
+    @Test
+    fun `a single digit is still too weak`() {
+        assertFalse(suffixAgrees("5", "9555"))
+    }
+
+    @Test
+    fun `blank input never agrees`() {
+        assertFalse(suffixAgrees("", "9555"))
+        assertFalse(suffixAgrees("55", null))
+        assertFalse(suffixAgrees(null, null))
+    }
 }

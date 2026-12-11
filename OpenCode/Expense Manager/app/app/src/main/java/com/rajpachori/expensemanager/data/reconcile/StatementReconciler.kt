@@ -210,7 +210,7 @@ class ReconcileSession(
         if (masked.isBlank()) return false
         if (BankNames.normalize(transaction.institution?.name) != account.bank) return false
         if (transaction.accountKind() != account.kind) return false
-        return suffixMatches(account.last4, masked)
+        return suffixAgrees(account.last4, masked)
     }
 
     private fun score(row: StatementRow, transaction: Transaction): Candidate? {
@@ -222,9 +222,11 @@ class ReconcileSession(
         if (!exactAmount && !closeAmount) return null
 
         val reference = referenceMatches(row.reference, transaction.sourceSms?.reference)
+        // Symmetric on purpose: a card statement prints only the tail of the card number, so
+        // here the statement holds the mask and the SMS holds the fuller digits (D95).
         val last4 = row.accountLast4.isNotBlank() &&
-            suffixMatches(row.accountLast4, transaction.institution?.accountSuffix)
-        val similarity = similarity(row.description, transaction.merchant)
+            suffixAgrees(row.accountLast4, transaction.institution?.accountSuffix)
+        val similarity = MerchantSimilarity.similarity(row.description, transaction.merchant)
 
         var score = 0
         if (reference) score += 120
@@ -288,20 +290,8 @@ class ReconcileSession(
         return left.takeLast(length) == right.takeLast(length)
     }
 
-    private fun similarity(a: String, b: String): Double {
-        val left = tokens(a)
-        val right = tokens(b)
-        if (left.isEmpty() || right.isEmpty()) return 0.0
-        val shared = left.intersect(right).size
-        return shared.toDouble() / min(left.size, right.size)
-    }
+    private fun similarity(a: String, b: String): Double = MerchantSimilarity.similarity(a, b)
 
-    private fun tokens(text: String): Set<String> = text
-        .uppercase(Locale.ROOT)
-        .replace(Regex("[^A-Z0-9 ]"), " ")
-        .split(Regex("\\s+"))
-        .filter { it.length >= 2 && !it.all { c -> c.isDigit() } && it !in NOISE }
-        .toSet()
 
     private fun toTransaction(row: StatementRow, account: Account, note: String): Transaction {
         val merchant = cleanMerchant(row)
@@ -355,12 +345,5 @@ class ReconcileSession(
 
     private companion object {
         const val MATCH_SCORE = 70
-        val NOISE = setOf(
-            "IMPS", "NEFT", "RTGS", "UPI", "POS", "ACH", "ACHD", "IB", "BILLPAY",
-            "PAY", "PAYMENT", "DR", "CR", "REF", "NO", "TXN", "SB", "IN", "REQPAY",
-            "EAW", "NWD", "EMI", "CARD", "CREDIT", "DEBIT", "BANK", "LTD", "PVT",
-            "BENGALURU", "BANGALORE", "MUMBAI", "DELHI", "GURGAON", "NOIDA",
-            "CHENNAI", "KOLKATA", "HYDERABAD", "PUNE", "INDIA",
-        )
     }
 }
