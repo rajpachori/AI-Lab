@@ -111,7 +111,8 @@ fun AccountsScreen(
             )
             Text(
                 text = "Accounts are normally added when you reconcile a statement. " +
-                    "You can add one manually if you know the last 4 digits.",
+                    "You can add one manually if you know all 4 digits - a shortened SMS " +
+                    "mask cannot identify an account.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = InkMuted,
             )
@@ -159,6 +160,19 @@ fun AccountsScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = InkMuted,
                             )
+                            if (account.last4.length < 4) {
+                                // It only exists because a shortened mask was once accepted
+                                // (D90). It is never removed while it holds rows, so say why
+                                // it is here and what would clear it.
+                                Text(
+                                    text = "Needs its last four digits. A statement's four " +
+                                        "digits identify this account; a shorter mask does " +
+                                        "not. Remove it once its transactions are assigned " +
+                                        "to the full account.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ErrorRed,
+                                )
+                            }
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                             ) {
@@ -189,7 +203,7 @@ fun AccountsScreen(
             onAdd = { bank, kind, last4, label, error ->
                 val account = AppGraph.accounts.confirm(bank, kind, last4, label)
                 if (account == null) {
-                    error("Enter a bank name and 3–4 digits for the account/card.")
+                    error("Enter a bank name and exactly 4 digits for the account or card.")
                     false
                 } else {
                     refresh()

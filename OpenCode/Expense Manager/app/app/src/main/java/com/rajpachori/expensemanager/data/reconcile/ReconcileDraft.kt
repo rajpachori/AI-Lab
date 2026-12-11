@@ -2,6 +2,7 @@ package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.data.accounts.AccountGateReport
 import com.rajpachori.expensemanager.data.accounts.AccountKind
+import com.rajpachori.expensemanager.data.accounts.AccountNumbers
 import com.rajpachori.expensemanager.model.Transaction
 import java.time.YearMonth
 
@@ -20,7 +21,13 @@ enum class ReconcileStage {
     MATCHED,
 }
 
-/** An account found in a statement that the catalogue does not know yet. */
+/**
+ * An account found in a statement that the catalogue does not know yet.
+ *
+ * [last4] is what the statement actually printed. A statement normally prints all four
+ * digits; an SBI card prints `XXXX XXXX XXXX XX55`, so fewer arrive and the app has to ask
+ * for the rest rather than invent an account from two digits (D90).
+ */
 data class PendingAccount(
     val bank: String,
     val kind: AccountKind,
@@ -30,6 +37,10 @@ data class PendingAccount(
 
     val display: String
         get() = if (kind == AccountKind.CREDIT_CARD) "$bank Card $last4" else "$bank $last4"
+
+    /** True when the statement printed fewer than four digits and the user must complete it. */
+    val needsLastFour: Boolean
+        get() = AccountNumbers.digitsOf(last4).orEmpty().length < AccountNumbers.LENGTH
 }
 
 /**

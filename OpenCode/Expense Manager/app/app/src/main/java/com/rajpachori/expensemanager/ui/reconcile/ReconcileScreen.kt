@@ -60,6 +60,7 @@ import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.data.SourceAccount
 import com.rajpachori.expensemanager.data.accounts.Account
 import com.rajpachori.expensemanager.data.accounts.AccountKind
+import com.rajpachori.expensemanager.data.accounts.AccountNumbers
 import com.rajpachori.expensemanager.data.accounts.AccountState
 import com.rajpachori.expensemanager.data.accounts.AccountGateReport
 import com.rajpachori.expensemanager.data.accounts.IdentityGate
@@ -146,6 +147,11 @@ fun ReconcileScreen(
     // state so parsing can note them without popping a dialog over the completeness verdict
     // (D85); the dialog opens once the user continues.
     var foundAccounts by remember { mutableStateOf(restored?.newAccounts.orEmpty()) }
+
+    // A gate row whose suffix is shorter than four digits cannot be confirmed until the user
+    // supplies the rest (D90). These two carry that one account and the rows it will own.
+    var completing by remember { mutableStateOf<PendingAccount?>(null) }
+    var completingRows by remember { mutableStateOf<List<Transaction>>(emptyList()) }
 
     // Keep the run available after the screen goes away, so opening Menu → Accounts to
     // add a missing account no longer throws the batch away (D76), and so a crash mid-run
@@ -280,6 +286,13 @@ fun ReconcileScreen(
         val bank = group.bank ?: return
         val last4 = group.last4 ?: return
         val resolvedKind = kind ?: group.kind ?: return
+        // Fewer than four digits cannot identify an account (D90), so ask for the rest
+        // instead of creating one from a mask.
+        if (AccountNumbers.digitsOf(last4).orEmpty().length < AccountNumbers.LENGTH) {
+            completingRows = rows
+            completing = PendingAccount(bank, resolvedKind, last4)
+            return
+        }
         val account = AppGraph.accounts.confirm(bank, resolvedKind, last4) ?: return
         assign(rows, account)
     }
@@ -372,55 +385,61 @@ fun ReconcileScreen(
     }
 
     newAccounts?.let { accounts ->
-        AlertDialog(
-            onDismissRequest = {
+        PendingAccountsDialog(
+            accounts = accounts,
+            title = if (accounts.any { it.needsLastFour }) {
+                "Complete the account"
+            } else {
+                "Add new accounts?"
+            },
+            intro = if (accounts.any { it.needsLastFour }) {
+                "This statement does not print all four digits. Enter them from the card " +
+                    "or statement - an SMS mask is not enough to identify an account."
+            } else {
+                "These accounts were found in the statements. Confirm them so they can be " +
+                    "used for matching."
+            },
+            onConfirm = { resolved ->
+                accounts.forEach { pending ->
+                    resolved[pending.key]?.let { digits ->
+                        AppGraph.accounts.confirm(pending.bank, pending.kind, digits)
+                    }
+                }
+                newAccounts = null
+                foundAccounts = emptyList()
+                checkGate(pendingStatements, pendingFailures)
+            },
+            onCancel = {
                 newAccounts = null
                 foundAccounts = emptyList()
                 pendingStatements = emptyList()
                 pendingFailures = emptyList()
                 stage = null
-            },
-            title = { Text("Add new accounts?", color = Ink) },
-            text = {
-                Text(
-                    "These accounts were found in the statements. Confirm them so they " +
-                        "can be used for matching:\n\n" +
-                        accounts.joinToString("\n") { "• ${it.display}" },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = InkMuted,
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        accounts.forEach {
-                            AppGraph.accounts.confirm(it.bank, it.kind, it.last4)
-                        }
-                        newAccounts = null
-                        foundAccounts = emptyList()
-                        checkGate(pendingStatements, pendingFailures)
-                    },
-                ) {
-                    Text("Add and continue", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                scope.launch {
+                    snackbarHostState.showSnackbar("Reconciliation cancelled")
                 }
             },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        newAccounts = null
-                        foundAccounts = emptyList()
-                        pendingStatements = emptyList()
-                        pendingFailures = emptyList()
-                        stage = null
-                        scope.launch {
-                            snackbarHostState.showSnackbar("Reconciliation cancelled")
-                        }
-                    },
-                ) {
-                    Text("Cancel", color = InkMuted)
-                }
+        )
+    }
+
+    completing?.let { pending ->
+        val rows = completingRows
+        PendingAccountsDialog(
+            accounts = listOf(pending),
+            title = "Complete the account",
+            intro = "This transaction came from a message that masked the account. Enter " +
+                "the four digits from the card or statement so it can be matched.",
+            onConfirm = { resolved ->
+                completing = null
+                completingRows = emptyList()
+                val digits = resolved[pending.key] ?: return@PendingAccountsDialog
+                val account = AppGraph.accounts.confirm(pending.bank, pending.kind, digits)
+                if (account != null) assign(rows, account)
             },
-            containerColor = Color.White,
+            onCancel = {
+                completing = null
+                completingRows = emptyList()
+            },
         )
     }
 
@@ -860,6 +879,106 @@ private fun ResumeBanner(
             }
         }
     }
+}
+
+/**
+ * Confirms accounts found in a statement, asking for the last four digits when the statement
+ * did not print them (D90). One dialog serves both the review list and a single gate row, so
+ * the rule and the wording only exist once.
+ */
+@Composable
+private fun PendingAccountsDialog(
+    accounts: List<PendingAccount>,
+    title: String,
+    intro: String,
+    onConfirm: (Map<String, String>) -> Unit,
+    onCancel: () -> Unit,
+) {
+    var inputs by remember(accounts) {
+        mutableStateOf(
+            accounts.associate {
+                it.key to AccountNumbers.digitsOf(it.last4).orEmpty()
+            },
+        )
+    }
+    var error by remember(accounts) { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(title, color = Ink) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(
+                    text = intro,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkMuted,
+                )
+                accounts.forEach { pending ->
+                    Text(
+                        text = "• ${pending.display}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Ink,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (pending.needsLastFour) {
+                        OutlinedTextField(
+                            value = inputs[pending.key].orEmpty(),
+                            onValueChange = { value ->
+                                inputs = inputs + (
+                                    pending.key to value
+                                        .filter { it.isDigit() }
+                                        .take(AccountNumbers.LENGTH)
+                                    )
+                            },
+                            label = { Text("All four digits") },
+                            supportingText = {
+                                Text(
+                                    "Must end with ${pending.last4}. Copy them from the " +
+                                        "card or statement, never from an SMS.",
+                                )
+                            },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                error?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ErrorRed,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val resolved = mutableMapOf<String, String>()
+                    var problem: String? = null
+                    accounts.forEach { pending ->
+                        val typed = inputs[pending.key].orEmpty()
+                        val mask = AccountNumbers.digitsOf(pending.last4).orEmpty()
+                        when {
+                            typed.length != AccountNumbers.LENGTH -> problem =
+                                "Enter all four digits for ${pending.display}."
+                            mask.isNotEmpty() && !typed.endsWith(mask) -> problem =
+                                "The four digits for ${pending.display} must end with $mask."
+                            else -> resolved[pending.key] = typed
+                        }
+                    }
+                    val blocking = problem
+                    if (blocking == null) onConfirm(resolved) else error = blocking
+                },
+            ) {
+                Text("Add and continue", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancel) { Text("Cancel", color = InkMuted) }
+        },
+        containerColor = Color.White,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)

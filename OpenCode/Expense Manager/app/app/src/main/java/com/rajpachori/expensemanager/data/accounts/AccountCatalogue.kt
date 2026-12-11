@@ -117,6 +117,12 @@ class AccountCatalogue(
     override fun accountFor(transaction: Transaction): Account? =
         com.rajpachori.expensemanager.data.accounts.accountFor(accounts, transaction)
 
+    /**
+     * Confirms an account from a statement or from the user. The four digits are required
+     * (D90): a shorter mask from an SMS is never promoted to an account of its own, and a
+     * longer entry is a typo rather than a number to truncate. Legacy suffixes that hold
+     * more than four digits are normalised on load instead.
+     */
     fun confirm(
         bank: String,
         kind: AccountKind,
@@ -124,8 +130,7 @@ class AccountCatalogue(
         label: String? = null,
     ): Account? {
         val normalizedBank = BankNames.normalize(bank) ?: return null
-        val digits = last4.filter { it.isDigit() }
-        if (digits.length !in 3..4) return null
+        val digits = AccountNumbers.confirmed(last4) ?: return null
         find(normalizedBank, kind, digits)?.let { return it }
 
         val account = Account(
@@ -166,10 +171,16 @@ class AccountCatalogue(
                         bank = it.bank,
                         kind = runCatching { AccountKind.valueOf(it.kind) }
                             .getOrDefault(AccountKind.SAVINGS),
-                        last4 = it.last4,
+                        // A snapshot written before D90 can hold a whole account number as
+                        // the suffix; the identity is its last four. A short suffix is left
+                        // alone here, because it may still be holding rows.
+                        last4 = AccountNumbers.lastFour(it.last4) ?: it.last4,
                         label = it.label,
                     )
                 }
+                // Two stored suffixes can normalise to the same four digits; one account
+                // is enough.
+                .distinctBy { Triple(it.bank, it.kind, it.last4) }
                 .toMutableList()
         }.getOrDefault(mutableListOf())
     }
@@ -193,14 +204,29 @@ internal fun Transaction.accountKind(): AccountKind? = when (instrument) {
     else -> null
 }
 
+/**
+ * The account a row belongs to, for display and for duplicate detection.
+ *
+ * An exact match wins; otherwise a masked suffix is recognised by the account whose four
+ * digits end with it, exactly as the identity gate and matching do (D90). Ambiguity returns
+ * null so the caller falls back to the row's own label rather than showing the wrong account.
+ */
 internal fun accountFor(
     accounts: List<Account>,
     transaction: Transaction,
 ): Account? {
     val bank = BankNames.normalize(transaction.institution?.name) ?: return null
-    val last4 = transaction.institution?.accountSuffix?.filter { it.isDigit() } ?: return null
-    val candidates = accounts.filter { it.bank == bank && it.last4 == last4 }
+    val mask = AccountNumbers.digitsOf(transaction.institution?.accountSuffix) ?: return null
+    val atBank = accounts.filter { it.bank == bank }
+    val exact = atBank.filter { it.last4 == mask }
+    val candidates = if (exact.isNotEmpty()) {
+        exact
+    } else {
+        atBank.filter { AccountNumbers.maskMatches(it.last4, mask) }
+    }
     if (candidates.size == 1) return candidates.single()
     val kind = transaction.accountKind() ?: return null
-    return candidates.firstOrNull { it.kind == kind }
+    // Only a unique same-product candidate disambiguates. Two savings accounts ending in the
+    // same digits are a genuine ambiguity, and guessing would put the wrong name on a row.
+    return candidates.filter { it.kind == kind }.singleOrNull()
 }

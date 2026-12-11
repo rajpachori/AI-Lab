@@ -153,4 +153,117 @@ class AccountIdentityTest {
         assertEquals("HDFC Card 2205", com.rajpachori.expensemanager.data.SourceAccount.of(card).label)
         assertEquals("HDFC 6479", com.rajpachori.expensemanager.data.SourceAccount.of(savings).label)
     }
+
+    /**
+     * D90: the gate applies the same tail rule as matching. Before this, `870` only resolved
+     * when a truncated account of its own had been confirmed - which is how the phantom
+     * account went unnoticed.
+     */
+    @Test
+    fun `a three digit mask resolves to the account it is a tail of`() {
+        val result = AccountResolver.classify(
+            transaction(last4 = "870", instrument = Instrument.BANK),
+            SimpleAccountDirectory(
+                listOf(Account("icici", "HDFC", AccountKind.SAVINGS, "4870")),
+            ),
+        )
+
+        assertEquals(AccountState.EXACT, result.state)
+        assertEquals("4870", result.account?.last4)
+    }
+
+    @Test
+    fun `a two digit mask resolves to the account it is a tail of`() {
+        val result = AccountResolver.classify(
+            transaction(last4 = "55", instrument = Instrument.CREDIT_CARD),
+            SimpleAccountDirectory(
+                listOf(Account("sbi", "HDFC", AccountKind.CREDIT_CARD, "2655")),
+            ),
+        )
+
+        assertEquals(AccountState.EXACT, result.state)
+    }
+
+    @Test
+    fun `two accounts ending in the same digits are ambiguous, not guessed`() {
+        val result = AccountResolver.classify(
+            transaction(last4 = "870", instrument = Instrument.BANK),
+            SimpleAccountDirectory(
+                listOf(
+                    Account("a", "HDFC", AccountKind.SAVINGS, "4870"),
+                    Account("b", "HDFC", AccountKind.SAVINGS, "3870"),
+                ),
+            ),
+        )
+
+        assertEquals(AccountState.AMBIGUOUS, result.state)
+        assertEquals(2, result.candidates.size)
+    }
+
+    @Test
+    fun `an exact short account still wins over a longer tail`() {
+        val result = AccountResolver.classify(
+            transaction(last4 = "870", instrument = Instrument.BANK),
+            SimpleAccountDirectory(
+                listOf(
+                    Account("short", "HDFC", AccountKind.SAVINGS, "870"),
+                    Account("full", "HDFC", AccountKind.SAVINGS, "4870"),
+                ),
+            ),
+        )
+
+        assertEquals(AccountState.EXACT, result.state)
+        assertEquals("870", result.account?.last4)
+    }
+
+    @Test
+    fun `a mask on another bank is not recognised`() {
+        val result = AccountResolver.classify(
+            transaction(bank = "ICICI", last4 = "870", instrument = Instrument.BANK),
+            SimpleAccountDirectory(
+                listOf(Account("icici", "HDFC", AccountKind.SAVINGS, "4870")),
+            ),
+        )
+
+        assertEquals(AccountState.UNKNOWN, result.state)
+    }
+
+    @Test
+    fun `the gate clears a row whose mask belongs to a confirmed account`() {
+        val report = IdentityGate.review(
+            listOf(transaction(last4 = "870", instrument = Instrument.BANK)),
+            SimpleAccountDirectory(
+                listOf(Account("icici", "HDFC", AccountKind.SAVINGS, "4870")),
+            ),
+        )
+
+        assertTrue(report.isClear)
+    }
+
+    @Test
+    fun `a short masked row resolves to the account for display and export`() {
+        val directory = SimpleAccountDirectory(
+            listOf(Account("icici", "HDFC", AccountKind.SAVINGS, "4870")),
+        )
+        val resolved = directory.accountFor(
+            transaction(last4 = "870", instrument = Instrument.BANK),
+        )
+
+        assertEquals("HDFC 4870", resolved?.displayName)
+    }
+
+    @Test
+    fun `an ambiguous short mask resolves to nothing rather than the wrong account`() {
+        val directory = SimpleAccountDirectory(
+            listOf(
+                Account("a", "HDFC", AccountKind.SAVINGS, "4870"),
+                Account("b", "HDFC", AccountKind.SAVINGS, "3870"),
+            ),
+        )
+        val resolved = directory.accountFor(
+            transaction(last4 = "870", instrument = Instrument.BANK),
+        )
+
+        assertEquals(null, resolved)
+    }
 }

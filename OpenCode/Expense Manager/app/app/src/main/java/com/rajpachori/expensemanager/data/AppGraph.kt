@@ -2,6 +2,7 @@ package com.rajpachori.expensemanager.data
 
 import android.content.Context
 import com.rajpachori.expensemanager.data.accounts.AccountCatalogue
+import com.rajpachori.expensemanager.data.accounts.AccountRetirement
 import com.rajpachori.expensemanager.data.backup.DriveBackupManager
 import com.rajpachori.expensemanager.data.imports.ImportCutoffStore
 import com.rajpachori.expensemanager.data.reconcile.ReconcileDraftStore
@@ -123,6 +124,10 @@ object AppGraph {
 
         categories = CategoryStore(preferences)
         accounts = AccountCatalogue(preferences)
+        // An account created from a shortened SMS mask (D90) is noise once nothing points at
+        // it. One that still holds rows is kept and flagged on the Accounts screen, because
+        // removing it would make those rows unconfirmed and block every run at the gate.
+        AccountRetirement.retired(accounts.all(), aligned).forEach { accounts.remove(it.id) }
         importCutoff = ImportCutoffStore(preferences)
         val scanStore = SmsScanStore(preferences)
         driveBackup = DriveBackupManager(

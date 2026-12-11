@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.6** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.7** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -473,6 +473,16 @@ so a different machine builds into `app/app/build/` as usual.
   header: a known clock, a recovered arrival, or an empty cell - never a fabricated
   `12:00 AM`. Statement rows with no time are stored as `timeMissing`. 321 unit tests
   pass. VersionCode is 43.
+- **0.17.7:** the identity contract is finished (D90). An account identity is exactly four
+  digits: `confirm()` rejects two, three, five and six, a legacy suffix holding more than
+  four normalises to its last four, and two suffixes that normalise alike collapse into one
+  account. A two- or three-digit mask from an SMS still *recognises* an account whose four
+  digits end with it - the identity gate, `accountFor` and matching all share that one rule -
+  but it can never *create* one: when a statement prints fewer digits, as an SBI card does
+  (`XXXX XXXX XXXX XX55`), the app asks for the four and checks they end with the mask.
+  Ambiguity resolves to nothing rather than a guess, and a truncated account is retired once
+  no live row depends on it, never while a row would be stranded. No stored suffix is
+  rewritten. 351 unit tests pass. VersionCode is 44.
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
@@ -617,6 +627,9 @@ not require admin changes (D75).
 | 2026-12-10 | Rows whose SMS has left the device inbox keep 00:00 and are labelled "Time not in source"; the receipt time cannot be recovered from a message that no longer exists (D79/D80) | — |
 | 2026-12-10 | A row whose receipt time was never stored shows no `Received …` line on the SMS card, because the value would be its own timestamp read back; the body is still shown (D83) | — |
 | 2026-12-10 | The inbox time pass runs once per install (`sms_inbox_time_repair_v2`); a wrong result needs app data cleared, not a reinstall (D79/D83) | — |
+| 2026-12-11 | An account with fewer than four digits is never removed while a row would be stranded without it; it stays on Accounts with a `Needs its last four digits` note (D90) | - |
+| 2026-12-11 | Two accounts at one bank ending in the same digits still need a manual decision; the gate blocks those rows rather than guessing between them (D90) | - |
+| 2026-12-11 | A truncated account is retired automatically once every row it holds resolves to a four-digit account, so the rows' displayed name changes from `ICICI 870` to `ICICI 4870` while their stored suffix is untouched (D90) | - |
 | 2026-12-11 | A row with no clock and no recoverable arrival exports an empty TIME cell, so a spreadsheet sort by time places it first rather than inventing midnight (D89) | - |
 | 2026-12-11 | A clockless row that has been edited stays at midnight in storage and only the display and the export substitute the arrival; storage is never rewritten by this release (D89) | - |
 | 2026-12-11 | SOURCE is the account, so a row stored as a card and a row stored as UPI on that card print one name; two accounts of the same bank with the same last four collapse into one source key for duplicate detection (D88) | - |

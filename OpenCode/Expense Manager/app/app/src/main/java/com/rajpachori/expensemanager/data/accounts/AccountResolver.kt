@@ -41,27 +41,36 @@ object AccountResolver {
         }
 
         val bank = BankNames.normalize(transaction.institution?.name)
-        val last4 = transaction.institution?.accountSuffix
+        val mask = transaction.institution?.accountSuffix
             ?.filter { it.isDigit() }
-            ?.takeIf { it.length in 3..4 }
+            ?.takeIf { it.length in 2..AccountNumbers.LENGTH }
         val kind = transaction.accountKind()
 
-        if (bank == null || last4 == null) {
+        if (bank == null || mask == null) {
             return AccountClassification(
                 state = AccountState.MISSING,
                 bank = bank,
                 kind = kind,
-                last4 = last4,
+                last4 = mask,
             )
         }
 
-        val matches = directory.all().filter { it.bank == bank && it.last4 == last4 }
+        // An exact match wins, so a truncated account that is still confirmed keeps the
+        // rows that were imported under it. Otherwise a short SMS mask is recognised by the
+        // account whose four digits end with it (D90) - the same rule matching applies.
+        val atBank = directory.all().filter { it.bank == bank }
+        val exact = atBank.filter { it.last4 == mask }
+        val matches = if (exact.isNotEmpty()) {
+            exact
+        } else {
+            atBank.filter { AccountNumbers.maskMatches(it.last4, mask) }
+        }
         if (matches.isEmpty()) {
             return AccountClassification(
                 state = AccountState.UNKNOWN,
                 bank = bank,
                 kind = kind,
-                last4 = last4,
+                last4 = mask,
             )
         }
         if (matches.size == 1) {
@@ -69,7 +78,7 @@ object AccountResolver {
                 state = AccountState.EXACT,
                 bank = bank,
                 kind = matches.single().kind,
-                last4 = last4,
+                last4 = mask,
                 account = matches.single(),
             )
         }
@@ -81,7 +90,7 @@ object AccountResolver {
                     state = AccountState.EXACT,
                     bank = bank,
                     kind = kind,
-                    last4 = last4,
+                    last4 = mask,
                     account = sameKind.single(),
                 )
             }
@@ -91,7 +100,7 @@ object AccountResolver {
             state = AccountState.AMBIGUOUS,
             bank = bank,
             kind = kind,
-            last4 = last4,
+            last4 = mask,
             candidates = matches,
         )
     }
