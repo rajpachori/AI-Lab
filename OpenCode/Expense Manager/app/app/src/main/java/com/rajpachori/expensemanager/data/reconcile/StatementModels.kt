@@ -21,11 +21,20 @@ enum class StatementKind(
     ICICI_SAVINGS("ICICI", false),
     ICICI_CARD("ICICI", true),
     SBI_SAVINGS("SBI", false),
+    SBI_CARD("SBI", true),
 }
 
 /** The catalogue keys on savings versus credit card, not on the bank's statement name. */
 val StatementKind.accountKind: AccountKind
     get() = if (isCard) AccountKind.CREDIT_CARD else AccountKind.SAVINGS
+
+/**
+ * How the layout is named to a person. The "unsupported statement" message is built from
+ * this rather than from a hand-written sentence, which went stale the moment SBI savings
+ * shipped and still told the user only HDFC and ICICI were supported (D92).
+ */
+val StatementKind.label: String
+    get() = "$bank " + if (isCard) "credit card" else "savings"
 
 /** One row read from a bank or card statement. */
 data class StatementRow(

@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.8** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.9** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -496,6 +496,23 @@ so a different machine builds into `app/app/build/` as usual.
   Account, so both other branches would otherwise be tried before it. Against the
   reference PDF: 145 rows, 54 debit, 91 credit, opening 26,424.42, closing 39,057.91, zero
   chain breaks. 372 unit tests pass. VersionCode is 45.
+- **0.17.9:** SBI credit-card statements (F14, LAB-88), and the app now says which
+  build it is (D92, D93). `StatementKind.SBI_CARD` and `SbiCardParser` read the card
+  statement: three-word dates (`18 Feb 26`), a letter after the amount that decides the
+  direction (`C`/`T` credit, `D`/`EN`/`FP`/`EMD`/`BT`/`M` debit, anything
+  else unread rather than assumed), and no absolute column, because the reference
+  statement's second page prints its amounts nine points right of the first page's - the
+  amount is the rightmost money cell and the marker is the first word after it. A card
+  statement has no balance chain, so completeness is checked against the printed ACCOUNT
+  SUMMARY: every dated line read, debits against Purchases & Other Debits plus fees and
+  interest, credits against Payments. Against the reference PDF: 37 rows, 36 debit and 1
+  credit, 45,454.15 and 97,234.00 - both exactly the printed totals, zero unread lines.
+  The number prints as `XXXX XXXX XXXX XX55`, so only two digits are known: matching
+  resolves them through the D90 tail rule, refuses to choose between two cards that end in
+  them, and a mismatch row stores the resolved four digits rather than `55`. The
+  unsupported-layout message is now generated from `StatementKind` instead of naming HDFC
+  and ICICI by hand, it names what the detector saw, and Menu -> Accounts prints the
+  version. 398 unit tests pass. VersionCode is 46.
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
@@ -640,6 +657,9 @@ not require admin changes (D75).
 | 2026-12-10 | Rows whose SMS has left the device inbox keep 00:00 and are labelled "Time not in source"; the receipt time cannot be recovered from a message that no longer exists (D79/D80) | — |
 | 2026-12-10 | A row whose receipt time was never stored shows no `Received …` line on the SMS card, because the value would be its own timestamp read back; the body is still shown (D83) | — |
 | 2026-12-10 | The inbox time pass runs once per install (`sms_inbox_time_repair_v2`); a wrong result needs app data cleared, not a reinstall (D79/D83) | — |
+| 2026-12-11 | A letter marker the statement's legend does not define leaves that row unread, so a new marker is reported instead of silently counted as a debit (D92) | - |
+| 2026-12-11 | An SBI card number prints as `XXXX XXXX XXXX XX55`, so its four digits must be entered once; two cards ending in the same two digits block matching instead of guessing (D92) | - |
+| 2026-12-11 | An SBI card statement's only cross-check is its printed summary: a card has no running balance, so a partial file whose summary cannot be read is reported incomplete rather than trusted (D92) | - |
 | 2026-12-11 | An SBI savings row's month is its transaction date, so the PMSBY and PMJJBY renewals that print a July value date sit in May; a July-only reconcile does not list them (D91) | - |
 | 2026-12-11 | The SBI savings control needs the statement's printed Statement Summary: a partial or re-printed file without it is reported incomplete rather than trusted on the balance chain alone (D91) | - |
 | 2026-12-11 | SBI credit card statements are still unsupported; the detector leaves them unsupported until the card profile lands (LAB-88) | - |

@@ -20,6 +20,7 @@ class StatementKindTest {
         assertEquals("ICICI", StatementKind.ICICI_SAVINGS.bank)
         assertEquals("ICICI", StatementKind.ICICI_CARD.bank)
         assertEquals("SBI", StatementKind.SBI_SAVINGS.bank)
+        assertEquals("SBI", StatementKind.SBI_CARD.bank)
     }
 
     @Test
@@ -29,6 +30,7 @@ class StatementKindTest {
         assertFalse(StatementKind.ICICI_SAVINGS.isCard)
         assertTrue(StatementKind.ICICI_CARD.isCard)
         assertFalse(StatementKind.SBI_SAVINGS.isCard)
+        assertTrue(StatementKind.SBI_CARD.isCard)
     }
 
     @Test
@@ -38,6 +40,19 @@ class StatementKindTest {
         assertEquals(AccountKind.SAVINGS, StatementKind.HDFC_SAVINGS.accountKind)
         assertEquals(AccountKind.CREDIT_CARD, StatementKind.HDFC_CARD.accountKind)
         assertEquals(AccountKind.SAVINGS, StatementKind.SBI_SAVINGS.accountKind)
+        assertEquals(AccountKind.CREDIT_CARD, StatementKind.SBI_CARD.accountKind)
+    }
+
+    @Test
+    fun `every kind can name itself in a sentence`() {
+        // The unsupported-statement message is built from these, so a new kind cannot ship
+        // without appearing in it (D92).
+        assertEquals("HDFC savings", StatementKind.HDFC_SAVINGS.label)
+        assertEquals("HDFC credit card", StatementKind.HDFC_CARD.label)
+        assertEquals("ICICI savings", StatementKind.ICICI_SAVINGS.label)
+        assertEquals("ICICI credit card", StatementKind.ICICI_CARD.label)
+        assertEquals("SBI savings", StatementKind.SBI_SAVINGS.label)
+        assertEquals("SBI credit card", StatementKind.SBI_CARD.label)
     }
 
     @Test

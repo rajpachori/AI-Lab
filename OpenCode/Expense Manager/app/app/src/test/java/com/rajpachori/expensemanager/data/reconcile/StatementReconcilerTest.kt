@@ -768,4 +768,135 @@ class StatementReconcilerTest {
         assertEquals(false, mismatch.timeMissing)
         assertEquals("4:55 PM", TransactionExports.time(mismatch))
     }
+
+    private fun sbiCard(accountLast4: String) = SimpleAccountDirectory(
+        listOf(Account("sbi-$accountLast4", "SBI", AccountKind.CREDIT_CARD, accountLast4)),
+    )
+
+    private fun sbiTransaction(
+        id: String,
+        date: LocalDate,
+        merchant: String,
+        amountMinor: Long,
+        last4: String,
+    ) = Transaction(
+        id = id,
+        merchant = merchant,
+        description = null,
+        amountMinor = amountMinor,
+        direction = Direction.EXPENSE,
+        instrument = Instrument.CREDIT_CARD,
+        category = Categories.Uncategorized,
+        institution = Institution("sbi", "SBI", last4),
+        occurredAt = date.atTime(18, 8).atZone(AppZone).toInstant(),
+    )
+
+    private fun sbiCardStatement(masked: String, rows: List<StatementRow>) = ParsedStatement(
+        fileName = "sbi-card.pdf",
+        kind = StatementKind.SBI_CARD,
+        accountLast4 = masked,
+        periodStart = LocalDate.of(2026, 1, 23),
+        periodEnd = LocalDate.of(2026, 2, 22),
+        rows = rows,
+    )
+
+    private fun sbiCardRow(
+        date: LocalDate,
+        description: String,
+        amountMinor: Long,
+    ) = StatementRow(
+        date = date,
+        time = null,
+        description = description,
+        amountMinor = amountMinor,
+        direction = Direction.EXPENSE,
+        reference = null,
+        kind = StatementKind.SBI_CARD,
+        accountLast4 = "55",
+    )
+
+    @Test
+    fun `an SBI card statement resolves through the two digits it prints`() {
+        // The card statement masks the number as XXXX XXXX XXXX XX55, so the catalogue is
+        // searched for the one card whose four digits end with them (D90, D92).
+        val existing = listOf(
+            sbiTransaction("a", LocalDate.of(2026, 2, 2), "Example Merchant", 132_000, "2655"),
+        )
+        val session = ReconcileSession(existing, sbiCard("2655"))
+
+        val result = session.reconcile(
+            sbiCardStatement(
+                "55",
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 2), "UPI-EXAMPLE MERCHANT", 132_000)),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        assertEquals(null, result.outcome.error)
+        assertEquals(1, result.outcome.matched)
+    }
+
+    @Test
+    fun `two cards ending in the same two digits stay a manual decision`() {
+        val directory = SimpleAccountDirectory(
+            listOf(
+                Account("one", "SBI", AccountKind.CREDIT_CARD, "2655"),
+                Account("two", "SBI", AccountKind.CREDIT_CARD, "7755"),
+            ),
+        )
+        val session = ReconcileSession(emptyList(), directory)
+
+        val result = session.reconcile(
+            sbiCardStatement(
+                "55",
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 2), "UPI-EXAMPLE MERCHANT", 132_000)),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        assertEquals(
+            "More than one SBI account ends in 55. Its four digits are needed to tell " +
+                "them apart.",
+            result.outcome.error,
+        )
+    }
+
+    @Test
+    fun `a card the catalogue does not hold is still reported unconfirmed`() {
+        val session = ReconcileSession(emptyList(), sbiCard("2655"))
+
+        val result = session.reconcile(
+            sbiCardStatement(
+                "99",
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 2), "UPI-EXAMPLE MERCHANT", 132_000)),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        assertEquals("Account SBI 99 is not confirmed.", result.outcome.error)
+    }
+
+    @Test
+    fun `a mismatch from a mask-resolved statement carries the four digits`() {
+        // Storing the printed "55" would leave a row that the identity gate then has to ask
+        // about again, so the resolved account's digits are used instead (D92).
+        val session = ReconcileSession(emptyList(), sbiCard("2655"))
+
+        val result = session.reconcile(
+            sbiCardStatement(
+                "55",
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 2), "UPI-EXAMPLE MERCHANT", 132_000)),
+            ),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2),
+        )
+
+        val mismatch = result.mismatches.single()
+        assertEquals("2655", mismatch.institution?.accountSuffix)
+        assertEquals("stmt_sbi_2655", mismatch.institution?.id)
+        assertEquals("SBI", mismatch.institution?.name)
+    }
 }

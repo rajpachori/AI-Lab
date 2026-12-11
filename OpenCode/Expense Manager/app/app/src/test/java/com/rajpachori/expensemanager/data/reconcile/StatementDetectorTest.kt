@@ -3,6 +3,7 @@ package com.rajpachori.expensemanager.data.reconcile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -76,6 +77,54 @@ class StatementDetectorTest {
         )
 
         assertEquals(StatementKind.SBI_SAVINGS, statement?.kind)
+    }
+
+    @Test
+    fun `an SBI credit-card statement is claimed by the SBI card parser`() {
+        val statement = StatementDetector.parse(
+            "sbi-card.pdf",
+            listOf(StatementFixtures.sbiCardPage()),
+        )
+
+        assertEquals(StatementKind.SBI_CARD, statement?.kind)
+        assertEquals("SBI", statement?.bank)
+        assertEquals("55", statement?.accountLast4)
+    }
+
+    @Test
+    fun `an SBI card statement is never read as SBI savings`() {
+        // The card prints no CIF number, but the savings branch must not be tempted by the
+        // "Statement" and "Account" words the card does print (D92).
+        val statement = StatementDetector.parse(
+            "sbi-card.pdf",
+            listOf(StatementFixtures.sbiCardPage()),
+        )
+
+        assertNotEquals(StatementKind.SBI_SAVINGS, statement?.kind)
+    }
+
+    @Test
+    fun `diagnosis names the marker that was seen`() {
+        // "Unsupported statement layout" alone could not tell a stale APK from the wrong
+        // PDF, which cost a round trip to work out (D92).
+        val reason = StatementDetector.diagnosis(listOf(StatementFixtures.sbiCardPage()))
+
+        assertEquals("It contains a masked card number and the SBI Card name.", reason)
+    }
+
+    @Test
+    fun `diagnosis names an SBI account header`() {
+        val reason = StatementDetector.diagnosis(listOf(StatementFixtures.sbiSavingsPage()))
+
+        assertTrue(reason.contains("an SBI account header"))
+    }
+
+    @Test
+    fun `diagnosis says when nothing was found`() {
+        val blank = StatementPage(width = 595f, height = 842f, lines = emptyList(), words = emptyList())
+
+        assertEquals("No bank or card marker was found in it.", StatementDetector.diagnosis(listOf(blank)))
+        assertEquals("The file has no pages.", StatementDetector.diagnosis(emptyList()))
     }
 
     @Test

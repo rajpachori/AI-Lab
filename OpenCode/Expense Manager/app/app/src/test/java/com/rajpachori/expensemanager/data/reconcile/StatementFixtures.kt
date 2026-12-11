@@ -357,4 +357,192 @@ object StatementFixtures {
         lines = StatementColumns.bands(words).map { StatementColumns.text(it) },
         words = words,
     )
+
+    private fun cardPageOf(words: List<StatementWord>) = StatementPage(
+        width = 611f,
+        height = 1008f,
+        lines = StatementColumns.bands(words).map { StatementColumns.text(it) },
+        words = words,
+    )
+
+    /**
+     * SBI credit card: three-word dates, a letter marker after the amount, and the account
+     * summary as the only thing to cross-check against. The columns mirror the reference
+     * statement (D92); every card number, description and amount is invented.
+     *
+     * [withWrap] adds the second line of a wrapped merchant name, which on the real
+     * statement sits one line under its own date line.
+     */
+    fun sbiCardPage(
+        thirdAmount: String? = "1,320.00",
+        thirdMarker: String = "D",
+        printedDebits: String = "2,000.00",
+        printedCredits: String = "5,000.00",
+        printedFees: String = "0.00",
+        includeSummary: Boolean = true,
+        maskedCard: String = "XX55",
+        withWrap: Boolean = true,
+    ): StatementPage {
+        val words = mutableListOf<StatementWord>()
+
+        // Header block: the masked number is what identifies the card, and the bank's own
+        // name is what keeps the file away from the HDFC and ICICI branches (D92).
+        words += word("GSTIN", 18.8f, 46.5f)
+        words += word("of", 40.1f, 46.5f)
+        words += word("SBI", 48.1f, 46.5f)
+        words += word("Card", 59.8f, 46.5f)
+        words += word(":", 76f, 46.5f)
+        words += word("06AAECS5981K1ZV", 79.8f, 46.5f, 140.6f)
+        words += word("Credit", 323.4f, 61.5f)
+        words += word("Card", 347.8f, 61.5f)
+        words += word("Number", 367.2f, 61.5f)
+        words += word("XXXX", 316.7f, 82.7f, 335.3f)
+        words += word("XXXX", 337.5f, 82.7f, 356.2f)
+        words += word("XXXX", 358.4f, 82.7f, 377f)
+        words += word(maskedCard, 379.2f, 82.7f, 400f)
+        words += word("*Total", 322.3f, 104f)
+        words += word("Amount", 347.1f, 104f)
+        words += word("Due", 377.9f, 104f)
+
+        words += word("ACCOUNT", 22f, 277.9f)
+        words += word("SUMMARY", 70f, 277.9f)
+        words += word("Previous", 29.8f, 311f)
+        words += word("Balance", 59.1f, 311f)
+        words += word("Payments,", 112f, 305.5f)
+        words += word("Credits", 129.9f, 321.7f)
+        words += word("Purchases", 191.1f, 314.9f)
+        words += word("Debits", 211.8f, 323f)
+        words += word("Fee,", 278.7f, 314.1f)
+        words += word("Taxes", 293.5f, 314.1f)
+        words += word("Total", 356.8f, 311f)
+        words += word("Outstanding", 374.5f, 311f)
+
+        val fees = if (includeSummary) printedFees else null
+        // Every figure except the outstanding one is chosen so the fixture agrees with
+        // itself: the summary is the control, and the outstanding figure is not one (D92).
+        val outstanding = if (fees == null) {
+            null
+        } else {
+            val previous = 7_000_00L
+            val credits = minor(printedCredits)
+            val debits = minor(printedDebits)
+            minorOf(previous - credits + debits + minor(printedFees))
+        }
+        if (fees != null) {
+            words += word("7,000.00", 36.4f, 340.9f, 72.6f)
+            words += word(printedCredits, 118.9f, 340.9f, 155.1f)
+            words += word(printedDebits, 202.9f, 340.9f, 239.1f)
+            words += word(fees, 289.3f, 340.9f, 305.1f)
+            words += word(outstanding!!, 368.5f, 340.9f, 404.7f)
+        }
+
+        words += word("Transaction", 178.4f, 439.2f)
+        words += word("Details", 222.9f, 439.2f)
+        words += word("Amount", 371f, 439.2f)
+        words += word("Date", 35.2f, 439.2f)
+        words += word("Statement", 167.5f, 447.9f)
+        words += word("Period:", 199.9f, 447.9f)
+        words += word("23", 223f, 447.9f)
+        words += word("Jan", 232.9f, 447.9f)
+        words += word("26", 243.7f, 447.9f)
+        words += word("to", 253.6f, 447.9f)
+        words += word("22", 261.7f, 447.9f)
+        words += word("Feb", 271.6f, 447.9f)
+        words += word("26", 284.3f, 447.9f)
+
+        cardRow(
+            words = words,
+            top = 467.6f,
+            date = listOf("01" to 26.1f, "Feb" to 37.4f, "26" to 52f),
+            description = "PAYMENT RECEIVED VIA UPI",
+            wrap = if (withWrap) "TRANSACTIONS FOR CARDHOLDER" else null,
+            amount = "5,000.00",
+            marker = "C",
+        )
+        cardRow(
+            words = words,
+            top = 491.2f,
+            date = listOf("22" to 27.2f, "Jan" to 38.5f, "26" to 50.9f),
+            description = "ACME STORES BENGALURU",
+            wrap = null,
+            amount = "680.00",
+            marker = "D",
+        )
+        cardRow(
+            words = words,
+            top = 503f,
+            date = listOf("02" to 27.2f, "Feb" to 38.5f, "26" to 50.9f),
+            description = "UPI-EXAMPLE MERCHANT",
+            wrap = null,
+            amount = thirdAmount,
+            marker = thirdMarker,
+        )
+
+        return cardPageOf(words)
+    }
+
+    /**
+     * A second page of the same statement. The reference statement's second page prints its
+     * amount column about nine points right of the first page's, which is why the parser
+     * finds the marker relative to the amount rather than at a fixed x (D92).
+     */
+    fun sbiCardNextPage(
+        amount: String? = "737.00",
+        printedDebits: String = "737.00",
+        printedCredits: String = "0.00",
+        includeSummary: Boolean = true,
+    ): StatementPage {
+        val words = mutableListOf<StatementWord>()
+
+        words += word("XXXX", 316.7f, 82.7f, 335.3f)
+        words += word("XXXX", 337.5f, 82.7f, 356.2f)
+        words += word("XXXX", 358.4f, 82.7f, 377f)
+        words += word("XX55", 379.2f, 82.7f, 400f)
+
+        words += word("ACCOUNT", 22f, 90f)
+        words += word("SUMMARY", 70f, 90f)
+        if (includeSummary) {
+            words += word("0.00", 36.4f, 100f, 72.6f)
+            words += word(printedCredits, 118.9f, 100f, 155.1f)
+            words += word(printedDebits, 202.9f, 100f, 239.1f)
+            words += word("0.00", 289.3f, 100f, 305.1f)
+            words += word(printedDebits, 368.5f, 100f, 404.7f)
+        }
+
+        words += word("18", 26.1f, 133.1f, 35.2f)
+        words += word("Feb", 37.4f, 133.1f, 49.7f)
+        words += word("26", 52f, 133.1f, 61f)
+        words += word("TRENT", 70.7f, 133.1f, 95.6f)
+        words += word("LIMITED", 95.6f, 133.1f, 130f)
+        amount?.let { words += word(it, 389.5f, 133.1f, 414.4f) }
+        words += word("D", 422.3f, 133.1f, 427.8f)
+
+        return cardPageOf(words)
+    }
+
+    /** One card row: the date as three words, the description, the amount and its marker. */
+    private fun cardRow(
+        words: MutableList<StatementWord>,
+        top: Float,
+        date: List<Pair<String, Float>>,
+        description: String,
+        wrap: String?,
+        amount: String?,
+        marker: String,
+    ) {
+        date.forEach { (text, x0) -> words += word(text, x0, top, x0 + 10f) }
+        words += word(description, 70.7f, top, 250f)
+        amount?.let { words += word(it, 380.1f, top, 405f) }
+        words += word(marker, 414.7f, top, 420.2f)
+        wrap?.let { words += word(it, 70.7f, top + 11.8f, 235.6f) }
+    }
+
+    private fun minor(text: String): Long =
+        StatementColumns.toMinor(text) ?: 0L
+
+    private fun minorOf(minor: Long): String {
+        val sign = if (minor < 0) "-" else ""
+        val absolute = kotlin.math.abs(minor)
+        return "$sign${absolute / 100}.${(absolute % 100).toString().padStart(2, '0')}"
+    }
 }

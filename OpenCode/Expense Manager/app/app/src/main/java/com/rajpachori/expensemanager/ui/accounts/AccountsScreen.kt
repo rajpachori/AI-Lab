@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rajpachori.expensemanager.data.AppGraph
@@ -62,6 +63,13 @@ fun AccountsScreen(
     var addOpen by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Account?>(null) }
     var removeTarget by remember { mutableStateOf<Account?>(null) }
+
+    val context = LocalContext.current
+    val version = remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull().orEmpty()
+    }
 
     fun refresh() {
         accounts = AppGraph.accounts.all()
@@ -191,6 +199,15 @@ fun AccountsScreen(
             Text(
                 text = "Renaming changes only the display name. Removing an account makes " +
                     "its transactions unconfirmed until they are assigned again.",
+                style = MaterialTheme.typography.bodySmall,
+                color = InkMuted,
+            )
+
+            // Nothing in the app used to say which build it was, so "is the statement
+            // unsupported, or am I on last week's APK?" could not be answered from the phone
+            // and cost a round trip to find out (D92).
+            Text(
+                text = "Expense Manager $version",
                 style = MaterialTheme.typography.bodySmall,
                 color = InkMuted,
             )

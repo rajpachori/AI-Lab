@@ -75,8 +75,10 @@ import com.rajpachori.expensemanager.data.reconcile.ReconcileOutcome
 import com.rajpachori.expensemanager.data.reconcile.ReconcileSession
 import com.rajpachori.expensemanager.data.reconcile.ReconcileStage
 import com.rajpachori.expensemanager.data.reconcile.StatementDetector
+import com.rajpachori.expensemanager.data.reconcile.StatementKind
 import com.rajpachori.expensemanager.data.reconcile.StatementVerdicts
 import com.rajpachori.expensemanager.data.reconcile.accountKind
+import com.rajpachori.expensemanager.data.reconcile.label
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Institution
 import com.rajpachori.expensemanager.model.Instrument
@@ -359,7 +361,7 @@ fun ReconcileScreen(
                             val pages = PdfStatementReader.read(context, uri)
                             val statement = StatementDetector.parse(name, pages)
                             if (statement == null) {
-                                failures += unsupported(name)
+                                failures += unsupported(name, StatementDetector.diagnosis(pages))
                             } else {
                                 statements += statement
                             }
@@ -894,12 +896,12 @@ private fun PendingAccountsDialog(
     onConfirm: (Map<String, String>) -> Unit,
     onCancel: () -> Unit,
 ) {
+    // The field starts empty even when the statement printed a partial mask. Pre-filling it
+    // with "870" left no room to type the leading digit, and the SBI card's two-digit mask
+    // made that impossible rather than merely awkward; the supporting text already says
+    // which digits the answer has to end with (D92).
     var inputs by remember(accounts) {
-        mutableStateOf(
-            accounts.associate {
-                it.key to AccountNumbers.digitsOf(it.last4).orEmpty()
-            },
-        )
+        mutableStateOf(accounts.associate { it.key to "" })
     }
     var error by remember(accounts) { mutableStateOf<String?>(null) }
 
@@ -1249,7 +1251,7 @@ private fun OutcomeCard(outcome: ReconcileOutcome) {
                 )
             } else {
                 Text(
-                    text = "${outcome.file.kind.name.replace('_', ' ')} · " +
+                    text = "${outcome.file.kind.label} · " +
                         "ending ${outcome.file.accountLast4}",
                     style = MaterialTheme.typography.bodySmall,
                     color = InkMuted,
@@ -1297,10 +1299,10 @@ private fun displayName(context: Context, uri: Uri): String {
     return uri.lastPathSegment ?: "statement.pdf"
 }
 
-private fun unsupported(name: String) = ReconcileOutcome(
+private fun unsupported(name: String, reason: String) = ReconcileOutcome(
     file = ParsedStatement(
         fileName = name,
-        kind = com.rajpachori.expensemanager.data.reconcile.StatementKind.HDFC_SAVINGS,
+        kind = StatementKind.HDFC_SAVINGS,
         accountLast4 = "",
         periodStart = null,
         periodEnd = null,
@@ -1310,14 +1312,17 @@ private fun unsupported(name: String) = ReconcileOutcome(
     matched = 0,
     probable = 0,
     missing = 0,
-    error = "Unsupported statement layout. HDFC and ICICI savings and credit-card " +
-        "statements are supported.",
+    // Both halves are generated rather than written out: the list comes from StatementKind
+    // so it cannot go stale again, and the reason names what the detector saw, so a stale
+    // APK can be told apart from the wrong PDF without another round trip (D92).
+    error = "Unsupported statement layout. $reason Supported: " +
+        StatementKind.entries.joinToString { it.label } + ".",
 )
 
 private fun failed(name: String, message: String) = ReconcileOutcome(
     file = ParsedStatement(
         fileName = name,
-        kind = com.rajpachori.expensemanager.data.reconcile.StatementKind.HDFC_SAVINGS,
+        kind = StatementKind.HDFC_SAVINGS,
         accountLast4 = "",
         periodStart = null,
         periodEnd = null,

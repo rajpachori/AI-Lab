@@ -3,6 +3,7 @@ package com.rajpachori.expensemanager.data.reconcile
 import com.rajpachori.expensemanager.data.Categories
 import com.rajpachori.expensemanager.data.accounts.Account
 import com.rajpachori.expensemanager.data.accounts.AccountDirectory
+import com.rajpachori.expensemanager.data.accounts.AccountNumbers
 import com.rajpachori.expensemanager.data.accounts.BankNames
 import com.rajpachori.expensemanager.data.accounts.accountKind
 import com.rajpachori.expensemanager.model.AppZone
@@ -41,19 +42,35 @@ class ReconcileSession(
         from: YearMonth,
         to: YearMonth,
     ): StatementMatchResult {
-        val statementKind = statement.kind.accountKind
-        val account = directory.find(statement.bank, statementKind, statement.accountLast4)
-            ?: return StatementMatchResult(
+        val account = when (val resolution = resolve(statement)) {
+            is AccountResolution.Found -> resolution.account
+            AccountResolution.Missing -> return StatementMatchResult(
                 outcome = ReconcileOutcome(
                     file = statement,
                     parsedRows = 0,
                     matched = 0,
                     probable = 0,
                     missing = 0,
-                    error = "Account ${statement.bank} ${statement.accountLast4} is not confirmed.",
+                    error = "Account ${statement.bank} ${statement.accountLast4} is not " +
+                        "confirmed.",
                 ),
                 mismatches = emptyList(),
             )
+
+            is AccountResolution.Ambiguous -> return StatementMatchResult(
+                outcome = ReconcileOutcome(
+                    file = statement,
+                    parsedRows = 0,
+                    matched = 0,
+                    probable = 0,
+                    missing = 0,
+                    error = "More than one ${statement.bank} account ends in " +
+                        "${statement.accountLast4}. Its four digits are needed to tell " +
+                        "them apart.",
+                ),
+                mismatches = emptyList(),
+            )
+        }
 
         val start = from.atDay(1)
         val end = to.atEndOfMonth()
@@ -82,7 +99,7 @@ class ReconcileSession(
                     probable++
                     mismatches += toTransaction(
                         row,
-                        statement.bank,
+                        account,
                         "Possible match: ${best.transaction.merchant} on " +
                             "${best.transaction.occurredAt.atZone(AppZone).toLocalDate()} " +
                             "for ₹${best.transaction.amountMinor / 100.0}",
@@ -91,7 +108,7 @@ class ReconcileSession(
 
                 else -> {
                     missing++
-                    mismatches += toTransaction(row, statement.bank, noteFor(row))
+                    mismatches += toTransaction(row, account, noteFor(row))
                 }
             }
         }
@@ -114,6 +131,37 @@ class ReconcileSession(
         val strong: Boolean,
         val probable: Boolean,
     )
+
+    /** Which account a statement belongs to, once its printed digits are resolved. */
+    private sealed interface AccountResolution {
+        data class Found(val account: Account) : AccountResolution
+        data object Missing : AccountResolution
+        data class Ambiguous(val candidates: List<Account>) : AccountResolution
+    }
+
+    /**
+     * A statement normally prints all four digits and is found exactly. An SBI card prints
+     * only the tail - `XXXX XXXX XXXX XX55` - so it is resolved the way a short SMS mask is
+     * (D90): against the single account whose four digits end with it. Two accounts ending in
+     * those digits stay a manual decision rather than a guess, because matching the wrong
+     * card would report a whole statement as missing.
+     */
+    private fun resolve(statement: ParsedStatement): AccountResolution {
+        val kind = statement.kind.accountKind
+        directory.find(statement.bank, kind, statement.accountLast4)
+            ?.let { return AccountResolution.Found(it) }
+        val masked = statement.accountLast4
+        val matches = directory.all().filter {
+            it.bank == statement.bank &&
+                it.kind == kind &&
+                AccountNumbers.maskMatches(it.last4, masked)
+        }
+        return when {
+            matches.size == 1 -> AccountResolution.Found(matches.single())
+            matches.isEmpty() -> AccountResolution.Missing
+            else -> AccountResolution.Ambiguous(matches)
+        }
+    }
 
     private fun bestCandidate(row: StatementRow, account: Account): Candidate? {
         val candidates = existing.asSequence()
@@ -255,12 +303,12 @@ class ReconcileSession(
         .filter { it.length >= 2 && !it.all { c -> c.isDigit() } && it !in NOISE }
         .toSet()
 
-    private fun toTransaction(row: StatementRow, bank: String, note: String): Transaction {
+    private fun toTransaction(row: StatementRow, account: Account, note: String): Transaction {
         val merchant = cleanMerchant(row)
         val institution = Institution(
-            id = "stmt_${bank.lowercase(Locale.ROOT)}_${row.accountLast4}",
-            name = bank,
-            accountSuffix = row.accountLast4,
+            id = "stmt_${account.bank.lowercase(Locale.ROOT)}_${account.last4}",
+            name = account.bank,
+            accountSuffix = account.last4,
         )
         val detail = buildString {
             append(note)
