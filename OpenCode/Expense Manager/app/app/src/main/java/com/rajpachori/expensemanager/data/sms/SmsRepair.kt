@@ -151,6 +151,34 @@ object SmsRepair {
         }
     }
 
+    /**
+     * Brings rows whose clock is still a midnight placeholder in line with the receipt
+     * time stored beside them (D84).
+     *
+     * A body with only a date used to be stored as `00:00` even though the message arrival
+     * was saved on the same row, and the one-shot repairs below never reached rows imported
+     * afterwards. Midnight is the exact signature of that clockless body, so this needs no
+     * flag: it matches only rows still in the broken state and finds nothing once settled,
+     * which is what a flag cannot promise if a later import writes another such row.
+     *
+     * Only the time-of-day changes — the date still comes from the body, seconds are
+     * dropped as in D78, and user-edited rows, rows with an explicit clock and rows whose
+     * receipt time was never stored are untouched.
+     */
+    fun alignMissingTimeWithReceipt(rows: List<Transaction>): List<Transaction> = rows.map { transaction ->
+        if (!transaction.timeMissing) return@map transaction
+        if (transaction.userEdited) return@map transaction
+        val sms = transaction.sourceSms ?: return@map transaction
+        if (!sms.receivedAtKnown) return@map transaction
+
+        val local = localOf(transaction)
+        if (local.toLocalTime() != LocalTime.MIDNIGHT) return@map transaction
+
+        val arrivalTime = sms.receivedAt.atZone(AppZone).toLocalTime().withSecond(0).withNano(0)
+        val aligned = local.with(arrivalTime).toInstant()
+        if (aligned == transaction.occurredAt) transaction else transaction.copy(occurredAt = aligned)
+    }
+
     /** Rebuilds the source message, optionally with a receipt time from the inbox. */
     private fun messageOf(
         transaction: Transaction,

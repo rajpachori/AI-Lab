@@ -12,6 +12,7 @@ import com.rajpachori.expensemanager.ui.format.formatTransactionTimestamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -260,14 +261,14 @@ class SmsRepairTest {
         ).single()
 
         // The row still needs review because the body never said a time, but the clock it
-        // shows is the message's arrival and Transaction Info now says so (D83).
+        // shows is the message's arrival (D84).
         assertEquals(true, repaired.timeMissing)
         assertEquals(
-            "Wed, 25th Nov 2026, 6:42 PM · time from SMS",
+            "Wed, 25th Nov 2026, 6:42 PM",
             formatTransactionTimestamp(
                 occurredAt = repaired.occurredAt,
                 timeMissing = repaired.timeMissing,
-                receivedAtKnown = repaired.sourceSms?.receivedAtKnown == true,
+                arrivalAt = repaired.sourceSms?.receivedAt,
             ),
         )
     }
@@ -295,5 +296,89 @@ class SmsRepairTest {
 
         assertSame(edited, repaired[0])
         assertSame(manual, repaired[1])
+    }
+
+    // --- D84: rows whose clock is still the midnight placeholder ---
+
+    private fun midnightClockRow(
+        arrivalAt: Instant? = LocalDateTime.of(2026, 11, 25, 10, 41).atZone(AppZone).toInstant(),
+        edited: Boolean = false,
+        timeMissing: Boolean = true,
+    ) = original.copy(
+        occurredAt = LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant(),
+        timeMissing = timeMissing,
+        userEdited = edited,
+        sourceSms = SourceSms(
+            sender = "VM-HDFCBN-S",
+            receivedAt = arrivalAt ?: LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant(),
+            body = amazonBody,
+            receivedAtKnown = arrivalAt != null,
+        ),
+    )
+
+    @Test
+    fun `a midnight clock takes the time of day from the stored receipt`() {
+        // The reported case: receipt stored, clock never moved off midnight, and the
+        // one-shot passes had already run on that install.
+        val aligned = SmsRepair.alignMissingTimeWithReceipt(listOf(midnightClockRow())).single()
+
+        assertEquals(
+            LocalDateTime.of(2026, 11, 25, 10, 41),
+            aligned.occurredAt.atZone(AppZone).toLocalDateTime(),
+        )
+        assertEquals(
+            "Wed, 25th Nov 2026, 10:41 AM",
+            formatTransactionTimestamp(
+                occurredAt = aligned.occurredAt,
+                timeMissing = aligned.timeMissing,
+                arrivalAt = aligned.sourceSms?.receivedAt,
+            ),
+        )
+    }
+
+    @Test
+    fun `seconds are dropped when the clock is aligned`() {
+        val withSeconds = midnightClockRow(
+            arrivalAt = LocalDateTime.of(2026, 11, 25, 10, 41, 37).atZone(AppZone).toInstant(),
+        )
+
+        val aligned = SmsRepair.alignMissingTimeWithReceipt(listOf(withSeconds)).single()
+
+        assertEquals(
+            LocalDateTime.of(2026, 11, 25, 10, 41),
+            aligned.occurredAt.atZone(AppZone).toLocalDateTime(),
+        )
+    }
+
+    @Test
+    fun `rows that already carry a clock are untouched`() {
+        val timed = midnightClockRow().copy(
+            occurredAt = LocalDateTime.of(2026, 11, 25, 10, 41).atZone(AppZone).toInstant(),
+        )
+
+        assertSame(timed, SmsRepair.alignMissingTimeWithReceipt(listOf(timed)).single())
+    }
+
+    @Test
+    fun `a message that really arrived at midnight stays at midnight`() {
+        val genuine = midnightClockRow(
+            arrivalAt = LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant(),
+        )
+
+        assertSame(genuine, SmsRepair.alignMissingTimeWithReceipt(listOf(genuine)).single())
+    }
+
+    @Test
+    fun `an unknown arrival is not used to invent a clock`() {
+        val unknown = midnightClockRow(arrivalAt = null)
+
+        assertSame(unknown, SmsRepair.alignMissingTimeWithReceipt(listOf(unknown)).single())
+    }
+
+    @Test
+    fun `user edited rows keep their clock`() {
+        val edited = midnightClockRow(edited = true)
+
+        assertSame(edited, SmsRepair.alignMissingTimeWithReceipt(listOf(edited)).single())
     }
 }

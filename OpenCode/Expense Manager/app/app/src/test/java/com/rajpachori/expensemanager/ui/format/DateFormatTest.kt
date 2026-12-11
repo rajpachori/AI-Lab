@@ -31,22 +31,53 @@ class DateFormatTest {
         assertEquals("Tue, 30th Jun 2026", formatDateOnly(at(2026, 6, 30)))
     }
 
-    // --- D83: what the clock on Transaction Info is worth ---
+    // --- D84: what the clock on Transaction Info is worth ---
 
     @Test
-    fun `an explicit clock needs no qualifier`() {
+    fun `an explicit clock is shown as it is`() {
         assertEquals(
             "Tue, 30th Jun 2026, 11:02 AM",
-            formatTransactionTimestamp(at(2026, 6, 30), timeMissing = false, receivedAtKnown = true),
+            formatTransactionTimestamp(at(2026, 6, 30), timeMissing = false),
         )
     }
 
     @Test
-    fun `a clock taken from the sms arrival is labelled, not hidden`() {
+    fun `a clock taken from the sms arrival is shown normally`() {
         // The body carried only a date, so the time is the message's arrival (D78).
         assertEquals(
-            "Tue, 30th Jun 2026, 11:02 AM · time from SMS",
-            formatTransactionTimestamp(at(2026, 6, 30), timeMissing = true, receivedAtKnown = true),
+            "Wed, 9th Dec 2026, 10:41 AM",
+            formatTransactionTimestamp(
+                occurredAt = at(2026, 12, 9, 10, 41),
+                timeMissing = true,
+                arrivalAt = at(2026, 12, 9, 10, 41),
+            ),
+        )
+    }
+
+    @Test
+    fun `a placeholder midnight shows the arrival instead of 12 00 AM`() {
+        // The reported case: the row was still stored at midnight while the message card
+        // showed 10:41 AM, so the header claimed a time the message never had.
+        assertEquals(
+            "Wed, 9th Dec 2026, 10:41 AM",
+            formatTransactionTimestamp(
+                occurredAt = at(2026, 12, 9, 0, 0),
+                timeMissing = true,
+                arrivalAt = at(2026, 12, 9, 10, 41),
+            ),
+        )
+    }
+
+    @Test
+    fun `the arrival time never moves the row to another day`() {
+        assertEquals(
+            "Wed, 9th Dec 2026, 11:58 PM",
+            formatTransactionTimestamp(
+                occurredAt = at(2026, 12, 9, 0, 0),
+                timeMissing = true,
+                // A late-night arrival that lands after midnight must not shift the date.
+                arrivalAt = at(2026, 12, 9, 23, 58),
+            ),
         )
     }
 
@@ -54,7 +85,7 @@ class DateFormatTest {
     fun `no clock and no known arrival falls back to the date alone`() {
         assertEquals(
             "Tue, 30th Jun 2026 · Time not in source",
-            formatTransactionTimestamp(at(2026, 6, 30), timeMissing = true, receivedAtKnown = false),
+            formatTransactionTimestamp(at(2026, 6, 30, 0, 0), timeMissing = true),
         )
     }
 

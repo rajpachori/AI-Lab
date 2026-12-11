@@ -2,6 +2,7 @@ package com.rajpachori.expensemanager.ui.format
 
 import com.rajpachori.expensemanager.model.AppZone
 import java.time.Instant
+import java.time.LocalTime
 import java.time.Month
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -68,23 +69,33 @@ fun formatDateOnly(occurredAt: Instant, zone: java.time.ZoneId = AppZone): Strin
 }
 
 /**
- * The header line on Transaction Info, including what the clock is worth (D83).
+ * The header line on Transaction Info (D84).
  *
  * - a body that carried a clock: the plain full timestamp;
- * - a body with no clock whose message arrival time was stored: the same line with a
- *   qualifier, because only the time-of-day came from the message (D78);
+ * - a body with no clock whose arrival was stored: the arrival's time-of-day on the
+ *   row's own date. Storage is aligned to that at startup, but the display checks anyway,
+ *   so a row that still sits at midnight shows the arrival instead of `12:00 AM`;
  * - no clock and no known arrival (historic/bulk rows, or an SMS that has left the
  *   device): the date alone, so the row never claims a time it never had (D80).
  */
 fun formatTransactionTimestamp(
     occurredAt: Instant,
     timeMissing: Boolean,
-    receivedAtKnown: Boolean,
+    arrivalAt: Instant? = null,
     zone: java.time.ZoneId = AppZone,
-): String = when {
-    !timeMissing -> formatFullTimestamp(occurredAt, zone)
-    receivedAtKnown -> formatFullTimestamp(occurredAt, zone) + " · time from SMS"
-    else -> formatDateOnly(occurredAt, zone) + " · Time not in source"
+): String {
+    if (!timeMissing) return formatFullTimestamp(occurredAt, zone)
+
+    val local = occurredAt.atZone(zone)
+    val isPlaceholder = local.toLocalTime() == LocalTime.MIDNIGHT
+    if (!isPlaceholder) return formatFullTimestamp(occurredAt, zone)
+
+    if (arrivalAt == null) return formatDateOnly(occurredAt, zone) + " · Time not in source"
+
+    // Midnight is the signature the old parser left for a clockless body, so the arrival
+    // supplies the time-of-day while the body keeps the date (D78).
+    val arrivalTime = arrivalAt.atZone(zone).toLocalTime().withSecond(0).withNano(0)
+    return formatFullTimestamp(local.with(arrivalTime).toInstant(), zone)
 }
 
 /**

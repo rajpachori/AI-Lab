@@ -417,7 +417,9 @@ private fun HeroCard(
                 text = formatTransactionTimestamp(
                     occurredAt = transaction.occurredAt,
                     timeMissing = transaction.timeMissing,
-                    receivedAtKnown = transaction.sourceSms?.receivedAtKnown == true,
+                    arrivalAt = transaction.sourceSms
+                        ?.takeIf { it.receivedAtKnown }
+                        ?.receivedAt,
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.9f),

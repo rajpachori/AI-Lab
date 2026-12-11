@@ -113,13 +113,20 @@ object AppGraph {
             }
         }
 
+        // A row stored before the arrival fallback (D78) can still sit at midnight while its
+        // receipt time is stored beside it, and the one-shot passes above are already spent
+        // on some installs (D84). This filter only matches that broken state, so it runs on
+        // every launch and costs nothing once settled.
+        val aligned = SmsRepair.alignMissingTimeWithReceipt(settled)
+        if (aligned != settled) storage.save(aligned)
+
         categories = CategoryStore(preferences)
         accounts = AccountCatalogue(preferences)
         importCutoff = ImportCutoffStore(preferences)
         val scanStore = SmsScanStore(preferences)
         driveBackup = DriveBackupManager(context) { repository.snapshot() }
         repository = FakeTransactionRepository(
-            initial = settled,
+            initial = aligned,
             onChanged = { rows ->
                 storage.save(rows)
                 driveBackup.scheduleWrite()

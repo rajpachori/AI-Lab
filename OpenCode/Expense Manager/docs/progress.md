@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.17.1** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds — v0.17.2** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -425,6 +425,13 @@ so a different machine builds into `app/app/build/` as usual.
   is printed on the SMS card only when a receipt time was actually stored. The inbox pass
   now also saves the receipt time it recovers, and runs once more (`v2`) so rows re-timed
   by 0.17.0 stop hiding a clock they carry. 236 unit tests pass. VersionCode is 38.
+- **0.17.2:** the header clock is the real one. The `· time from SMS` qualifier is gone: a
+  row whose body never carried a clock shows the stored receipt time-of-day plainly, and
+  one with no known arrival still shows the date alone with "Time not in source". A row
+  still sitting at the midnight placeholder is re-timed from the receipt on every launch
+  rather than once, so imports made after an earlier repair cannot slip through, and the
+  header substitutes the arrival itself if a row ever escapes that pass. 244 unit tests
+  pass. VersionCode is 39.
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
@@ -569,6 +576,7 @@ not require admin changes (D75).
 | 2026-12-10 | Rows whose SMS has left the device inbox keep 00:00 and are labelled "Time not in source"; the receipt time cannot be recovered from a message that no longer exists (D79/D80) | — |
 | 2026-12-10 | A row whose receipt time was never stored shows no `Received …` line on the SMS card, because the value would be its own timestamp read back; the body is still shown (D83) | — |
 | 2026-12-10 | The inbox time pass runs once per install (`sms_inbox_time_repair_v2`); a wrong result needs app data cleared, not a reinstall (D79/D83) | — |
+| 2026-12-11 | Re-timing a row to its receipt time changes its position in same-day sorting and its minute-level reconciliation match, and an already-exported mismatch Excel will not line up with the new time (D84) | — |
 
 ## How to resume in a fresh session
 
