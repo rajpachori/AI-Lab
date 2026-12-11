@@ -205,4 +205,36 @@ class ReconcileDraftSnapshotTest {
         assertEquals(AccountKind.SAVINGS, parsed.newAccounts.single().kind)
         assertEquals("SBI 5678", parsed.newAccounts.single().display)
     }
+
+    // --- D85: the completeness verdict comes before matching ---
+
+    @Test
+    fun `a draft waiting on the verdict still offers its statements`() {
+        val review = draft(stage = ReconcileStage.REVIEW)
+
+        assertEquals(listOf("hdfc-nov.pdf"), review.statementsForRerun.map { it.fileName })
+    }
+
+    @Test
+    fun `the verdict stage survives a round trip`() {
+        val review = draft(stage = ReconcileStage.REVIEW)
+
+        val restored = ReconcileDraftCodec.decode(ReconcileDraftCodec.encode(review))
+
+        assertEquals(ReconcileStage.REVIEW, restored?.stage)
+        assertEquals(review.pendingStatements.size, restored?.pendingStatements?.size)
+    }
+
+    @Test
+    fun `a draft saved with an unknown stage reopens at the start instead of crashing`() {
+        val review = draft(stage = ReconcileStage.REVIEW)
+        val encoded = ReconcileDraftCodec.encode(review)
+        // A build that once wrote a stage this build does not know about.
+        val tampered = encoded.replace("\"REVIEW\"", "\"SOMETHING_NEWER\"")
+
+        val restored = ReconcileDraftCodec.decode(tampered)
+
+        assertEquals(ReconcileStage.PARSED, restored?.stage)
+        assertEquals(listOf("hdfc-nov.pdf"), restored?.statementsForRerun?.map { it.fileName })
+    }
 }

@@ -146,7 +146,10 @@ object ReconcileDraftCodec {
     private fun toDomain(stored: StoredReconcileDraft) = ReconcileDraft(
         from = YearMonth.parse(stored.from),
         to = YearMonth.parse(stored.to),
-        stage = ReconcileStage.valueOf(stored.stage),
+        // A draft written by a build with a different stage set must not crash the launch:
+        // the worst case is reopening at PARSED, which offers the statements again (D85).
+        stage = runCatching { ReconcileStage.valueOf(stored.stage) }
+            .getOrDefault(ReconcileStage.PARSED),
         outcomes = stored.outcomes.map(::outcomeToDomain),
         mismatches = stored.mismatches.map(TransactionCodec::toDomain),
         pendingStatements = stored.pendingStatements.map(::statementToDomain),

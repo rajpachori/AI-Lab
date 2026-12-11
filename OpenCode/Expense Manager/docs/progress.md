@@ -432,6 +432,14 @@ so a different machine builds into `app/app/build/` as usual.
   rather than once, so imports made after an earlier repair cannot slip through, and the
   header substitutes the arrival itself if a row ever escapes that pass. 244 unit tests
   pass. VersionCode is 39.
+- **0.17.3:** the completeness verdict comes before matching (F17-S01). Choosing
+  statements now ends on a review step that lists every file with its parser verdict —
+  `226 rows reconciled to the closing balance`, `Balance chain breaks on …`, or the reason
+  it could not be read — plus a `3 of 4 statements read completely` summary and
+  **Continue to matching** / **Choose files again**. Accounts found in the statements wait
+  until Continue, so their dialog no longer covers the verdict. Matching is deliberately
+  still allowed for an incomplete statement; only the mismatch Excel is blocked. 255 unit
+  tests pass. VersionCode is 40.
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
@@ -577,6 +585,8 @@ not require admin changes (D75).
 | 2026-12-10 | A row whose receipt time was never stored shows no `Received …` line on the SMS card, because the value would be its own timestamp read back; the body is still shown (D83) | — |
 | 2026-12-10 | The inbox time pass runs once per install (`sms_inbox_time_repair_v2`); a wrong result needs app data cleared, not a reinstall (D79/D83) | — |
 | 2026-12-11 | Re-timing a row to its receipt time changes its position in same-day sorting and its minute-level reconciliation match, and an already-exported mismatch Excel will not line up with the new time (D84) | — |
+| 2026-12-11 | The completeness verdict names the failed check but not yet the offending statement row, beyond the date the parser's sentence already includes (D85; LAB-104) | — |
+| 2026-12-11 | An incomplete statement still runs matching and still shows results; only the mismatch Excel is withheld, so a weak file is diagnosed rather than blocked (D85) | — |
 
 ## How to resume in a fresh session
 

@@ -74,6 +74,7 @@ import com.rajpachori.expensemanager.data.reconcile.ReconcileOutcome
 import com.rajpachori.expensemanager.data.reconcile.ReconcileSession
 import com.rajpachori.expensemanager.data.reconcile.ReconcileStage
 import com.rajpachori.expensemanager.data.reconcile.StatementDetector
+import com.rajpachori.expensemanager.data.reconcile.StatementVerdicts
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Institution
 import com.rajpachori.expensemanager.model.Instrument
@@ -86,11 +87,13 @@ import com.rajpachori.expensemanager.ui.format.formatInr
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
+import com.rajpachori.expensemanager.ui.theme.IncomeGreen
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Spacing
 import com.rajpachori.expensemanager.ui.theme.SurfaceCard
 import com.rajpachori.expensemanager.ui.theme.SurfaceMuted
+import com.rajpachori.expensemanager.ui.theme.WarningOrange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -138,11 +141,16 @@ fun ReconcileScreen(
     var newAccounts by remember { mutableStateOf(restored?.newAccounts) }
     var gate by remember { mutableStateOf(restored?.gate) }
 
+    // Accounts read from the statements, waiting to be confirmed. Kept apart from the dialog
+    // state so parsing can note them without popping a dialog over the completeness verdict
+    // (D85); the dialog opens once the user continues.
+    var foundAccounts by remember { mutableStateOf(restored?.newAccounts.orEmpty()) }
+
     // Keep the run available after the screen goes away, so opening Menu → Accounts to
     // add a missing account no longer throws the batch away (D76), and so a crash mid-run
     // can be resumed (D81). A restored run is not overwritten until the user answers the
     // banner, or an untouched launch would delete the very draft it is offering.
-    LaunchedEffect(from, to, stage, outcomes, mismatches, pendingStatements, pendingFailures, gate, newAccounts) {
+    LaunchedEffect(from, to, stage, outcomes, mismatches, pendingStatements, pendingFailures, gate, foundAccounts) {
         if (stage == null && pendingRestore != null) return@LaunchedEffect
         AppGraph.reconcileDraft.save(
             ReconcileDraft(
@@ -154,7 +162,7 @@ fun ReconcileScreen(
                 pendingStatements = pendingStatements,
                 pendingFailures = pendingFailures,
                 gate = gate,
-                newAccounts = newAccounts.orEmpty(),
+                newAccounts = foundAccounts,
             ),
         )
     }
@@ -219,12 +227,11 @@ fun ReconcileScreen(
 
         pendingStatements = parsed
         pendingFailures = failures
-        stage = ReconcileStage.PARSED
-        if (new.isEmpty()) {
-            checkGate(parsed, failures)
-        } else {
-            newAccounts = new
-        }
+        foundAccounts = new
+        // The verdict comes first: a weak file is explained before matching spends time on
+        // it, and before the user is asked to resolve accounts for rows it cannot match
+        // (D85, F17-S01).
+        stage = ReconcileStage.REVIEW
     }
 
     fun clearResults() {
@@ -234,6 +241,7 @@ fun ReconcileScreen(
         pendingStatements = emptyList()
         pendingFailures = emptyList()
         newAccounts = null
+        foundAccounts = emptyList()
         stage = null
         AppGraph.reconcileDraft.clear()
     }
@@ -366,6 +374,7 @@ fun ReconcileScreen(
         AlertDialog(
             onDismissRequest = {
                 newAccounts = null
+                foundAccounts = emptyList()
                 pendingStatements = emptyList()
                 pendingFailures = emptyList()
                 stage = null
@@ -387,6 +396,7 @@ fun ReconcileScreen(
                             AppGraph.accounts.confirm(it.bank, it.kind, it.last4)
                         }
                         newAccounts = null
+                        foundAccounts = emptyList()
                         checkGate(pendingStatements, pendingFailures)
                     },
                 ) {
@@ -397,6 +407,7 @@ fun ReconcileScreen(
                 TextButton(
                     onClick = {
                         newAccounts = null
+                        foundAccounts = emptyList()
                         pendingStatements = emptyList()
                         pendingFailures = emptyList()
                         stage = null
@@ -462,9 +473,12 @@ fun ReconcileScreen(
                         error = null
                         pendingStatements = run.statementsForRerun
                         pendingFailures = run.pendingFailures
-                        newAccounts = run.newAccounts.takeIf { it.isNotEmpty() }
-                        stage = if (run.newAccounts.isEmpty()) run.stage else ReconcileStage.PARSED
-                        if (run.newAccounts.isEmpty()) {
+                        foundAccounts = run.newAccounts
+                        newAccounts = null
+                        stage = run.stage
+                        // A draft stopped at the verdict only needs its statements back;
+                        // every other stage re-runs the gate and matching (D81/D85).
+                        if (run.stage != ReconcileStage.REVIEW) {
                             checkGate(run.statementsForRerun, run.pendingFailures)
                         }
                     },
@@ -537,6 +551,21 @@ fun ReconcileScreen(
                     text = it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = ErrorRed,
+                )
+            }
+
+            if (stage == ReconcileStage.REVIEW) {
+                StatementReview(
+                    statements = pendingStatements,
+                    failures = pendingFailures,
+                    busy = busy,
+                    onContinue = {
+                        newAccounts = foundAccounts.takeIf { it.isNotEmpty() }
+                        if (newAccounts == null) {
+                            checkGate(pendingStatements, pendingFailures)
+                        }
+                    },
+                    onChooseAgain = { clearResults() },
                 )
             }
 
@@ -665,6 +694,106 @@ fun ReconcileScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = InkMuted,
             )
+        }
+    }
+}
+
+/**
+ * The completeness verdict, shown before matching starts (F17-S01, D85). It explains why a
+ * file will block the mismatch Excel instead of leaving the user to discover it at export
+ * time, and it never blocks matching: the row-level results are how a weak statement gets
+ * diagnosed in the first place.
+ */
+@Composable
+private fun StatementReview(
+    statements: List<ParsedStatement>,
+    failures: List<ReconcileOutcome>,
+    busy: Boolean,
+    onContinue: () -> Unit,
+    onChooseAgain: () -> Unit,
+) {
+    val verdicts = remember(statements, failures) {
+        StatementVerdicts.of(statements, failures)
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = SurfaceCard,
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Text(
+                text = "Check the statements first",
+                style = MaterialTheme.typography.titleMedium,
+                color = Ink,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = StatementVerdicts.summary(verdicts),
+                style = MaterialTheme.typography.bodyMedium,
+                color = InkMuted,
+            )
+
+            verdicts.forEach { verdict ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    Text(
+                        text = if (verdict.ok) "✓" else "✗",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (verdict.ok) IncomeGreen else ErrorRed,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = verdict.fileName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Ink,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = verdict.detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (verdict.ok) InkMuted else ErrorRed,
+                        )
+                    }
+                }
+            }
+
+            if (verdicts.any { !it.ok }) {
+                // The hard stop stays on the export (D64/D67); saying so here is what makes
+                // an incomplete statement actionable rather than mysterious.
+                Text(
+                    text = "An incomplete statement cannot be exported as a mismatch " +
+                        "Excel, even if matching runs.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WarningOrange,
+                )
+            }
+
+            Button(
+                onClick = onContinue,
+                enabled = !busy && statements.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+            ) {
+                if (busy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.height(18.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Text("Continue to matching", fontWeight = FontWeight.SemiBold)
+                }
+            }
+            TextButton(onClick = onChooseAgain, enabled = !busy) {
+                Text("Choose files again", color = InkMuted)
+            }
         }
     }
 }

@@ -7,6 +7,9 @@ import java.time.YearMonth
 
 /** How far the last run got, so a restored draft reopens on the right screen state. */
 enum class ReconcileStage {
+    /** Statements parsed; the completeness verdict is on screen and matching has not run. */
+    REVIEW,
+
     /** Statements parsed; the account gate and matching have not finished. */
     PARSED,
 
@@ -66,7 +69,7 @@ data class ReconcileDraft(
     val statementsForRerun: List<ParsedStatement>
         get() = when (stage) {
             ReconcileStage.MATCHED -> outcomes.filter { it.error == null }.map { it.file }
-            ReconcileStage.PARSED, ReconcileStage.GATED -> pendingStatements
+            ReconcileStage.REVIEW, ReconcileStage.PARSED, ReconcileStage.GATED -> pendingStatements
         }
 
     /**
