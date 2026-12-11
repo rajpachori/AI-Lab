@@ -38,7 +38,7 @@ The feature level is modelled as **Epic** unless the project turns out to have a
 | F11 | Accounts and identity gate | 6 | 0.15.2, 0.16.0–0.16.3, D66, D68, D70, D71 |
 | F12 | Backend API (S11) | 6 | Pending, v0.19.0 |
 | F13 | Sync (S12) | 5 | Pending, v0.19.0 |
-| F14 | ICICI and SBI statement profiles | 7 | Pending, v0.17.0, needs samples |
+| F14 | ICICI and SBI statement profiles | 7 | 0.17.4–0.17.8, D86, D91 |
 | F15 | Play Store readiness | 4 | Pending, v0.18.0 |
 | F16 | Reconciliation session retention | 4 | Pending, v0.17.0 |
 | F17 | Statement completeness reporting | 4 | Pending, v0.17.0 |
@@ -198,9 +198,9 @@ those choices are recorded as decisions.
 
 ### F14 — ICICI and SBI statement profiles
 
-Release target v0.17.0, labelled `v0.17.0`. **Cannot start without real sample PDFs** —
-one SBI savings statement and, if wanted, an SBI Card and ICICI statement. HDFC savings
-and card are the only working profiles today.
+Release target v0.17.0, labelled `v0.17.0`. ICICI savings and card shipped in v0.17.4 and
+SBI savings in v0.17.8; **SBI card is the remainder**, and it needs the four-digit flow from
+D90 because the statement prints `XXXX XXXX XXXX XX55` rather than four digits.
 
 | Local | Story | Jira |
 | --- | --- | --- |

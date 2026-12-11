@@ -162,6 +162,158 @@ object StatementFixtures {
         return pageOf(words)
     }
 
+    /**
+     * SBI savings: two date columns, right-aligned debit/credit/balance, a printed closing
+     * summary and a page footer. The columns and the line offsets mirror the reference
+     * statement (D91); every account number, description and amount is invented.
+     *
+     * The third row deliberately prints a value date months after its transaction date, the
+     * way the real statement's PMSBY and PMJJBY renewals do, so a test can prove the
+     * transaction date is the one kept.
+     */
+    fun sbiSavingsPage(
+        secondBalance: String = "41,947.42",
+        secondCredit: String? = "500.00",
+        broughtForward: String = "41,467.42",
+        debitCount: String = "2",
+        creditCount: String = "1",
+        totalDebits: String = "1,020.00",
+        totalCredits: String = "500.00",
+        closing: String = "40,947.42",
+        includeSummary: Boolean = true,
+        bankMentions: Boolean = false,
+    ): StatementPage {
+        val words = mutableListOf<StatementWord>()
+
+        // Header block, above the table as the real statement prints it on its second page.
+        words += word("CIF", 60f, 60f)
+        words += word("Number", 80f, 60f)
+        words += word(":", 122f, 60f)
+        words += word("80324478440", 130f, 60f)
+        words += word("Account", 60f, 75f)
+        words += word("Number", 105f, 75f)
+        words += word(":", 147f, 75f)
+        words += word("10416365525", 155f, 75f)
+        words += word("Statement", 60f, 90f)
+        words += word("From", 108f, 90f)
+        words += word(":", 133f, 90f)
+        words += word("01-01-2026", 140f, 90f)
+        words += word("to", 200f, 90f)
+        words += word("30-11-2026", 212f, 90f)
+        if (bankMentions) {
+            // An SBI statement's own descriptions name the other banks.
+            words += word("NEFT*HDFC0000240*HDFCH0129", 138f, 110f)
+            words += word("TOICICI", 138f, 120f)
+            words += word("Statement", 138f, 130f)
+            words += word("of", 186f, 130f)
+            words += word("Account", 194f, 130f)
+        }
+
+        sbiRow(
+            words = words,
+            top = 204.8f,
+            date = "01/01/2026",
+            valueDate = "01/01/2026",
+            above = listOf("WDL TFR"),
+            onLine = "SBIY0000000000000000000001/P/",
+            below = listOf("ACME STORES", "BENGALURU"),
+            debit = "20.00",
+            credit = null,
+            balance = "41,447.42",
+        )
+        sbiRow(
+            words = words,
+            top = 263.8f,
+            date = "02/01/2026",
+            valueDate = "02/01/2026",
+            above = listOf("DEP TFR"),
+            onLine = "SBIY0000000000000000000002/P/",
+            below = listOf("SALARY CREDIT"),
+            debit = null,
+            credit = secondCredit,
+            balance = secondBalance,
+        )
+        sbiRow(
+            words = words,
+            top = 322.8f,
+            date = "03/01/2026",
+            valueDate = "15/07/2026",
+            above = listOf("DEBIT"),
+            onLine = "ATMCard annual fee",
+            below = listOf("REF 478679*2133"),
+            debit = "1,000.00",
+            credit = null,
+            balance = "40,947.42",
+        )
+
+        if (includeSummary) {
+            // The headings band is what tells the parser the summary has started.
+            words += word("Brought", 22f, 380f)
+            words += word("Forward", 60f, 380f)
+            words += word("Dr", 124f, 380f)
+            words += word("Count", 139f, 380f)
+            words += word("Cr", 179f, 380f)
+            words += word("Count", 194f, 380f)
+            words += word("Total", 243f, 380f)
+            words += word("Debits", 271f, 380f)
+            words += word("Total", 339f, 380f)
+            words += word("Credits(", 367f, 380f)
+            words += word("Closing", 460f, 379f)
+            words += word("Balance", 500f, 379f)
+
+            words += word("$broughtForward" + "CR", 39.5f, 400f, 98.5f)
+            words += word(debitCount, 147.6f, 400f, 153.1f)
+            words += word(creditCount, 202.5f, 400f, 208.1f)
+            words += word(totalDebits, 254.8f, 400f, 313.2f)
+            words += word(totalCredits, 356.3f, 400f, 414.7f)
+            words += word("$closing" + "CR", 483f, 400f, 542f)
+        }
+
+        words += word("Page", 269f, 500f)
+        words += word("no.", 295.1f, 500f)
+        words += word("1", 313f, 500f)
+
+        return pageOf(words)
+    }
+
+    /** One SBI transaction band: the description sits above, on and below its date line. */
+    private fun sbiRow(
+        words: MutableList<StatementWord>,
+        top: Float,
+        date: String,
+        valueDate: String,
+        above: List<String>,
+        onLine: String,
+        below: List<String>,
+        debit: String?,
+        credit: String?,
+        balance: String,
+    ) {
+        val descriptionX = 138f
+
+        above.forEachIndexed { index, line ->
+            words += word(line, descriptionX, top - 7.3f - ((above.size - 1 - index) * 9.3f))
+        }
+        words += word(date, 27.5f, top, 67.5f)
+        words += word(valueDate, 82.5f, top, 122.5f)
+        words += word(onLine, descriptionX, top)
+
+        // An empty money cell prints a dash at the cell's left edge.
+        words += word("-", 303.7f, top, 306.3f)
+        if (debit != null) {
+            words += word(debit, 355.3f, top, 385.3f)
+            words += word("-", 446.2f, top, 448.8f)
+        } else {
+            words += word("-", 366.2f, top, 368.8f)
+            credit?.let { words += word(it, 429.7f, top, 465.3f) }
+        }
+        words += word(balance, 512.2f, top, 547.8f)
+
+        below.forEachIndexed { index, line ->
+            words += word(line, descriptionX, top + 2f + (index * 9.3f))
+        }
+    }
+
     /** HDFC savings, used only to prove the detector still routes HDFC files to HDFC. */
     fun hdfcSavingsPage(narration: String = "IMPS-RAJ"): StatementPage {
         val words = mutableListOf<StatementWord>()

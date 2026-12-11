@@ -20,6 +20,7 @@ enum class StatementKind(
     HDFC_CARD("HDFC", true),
     ICICI_SAVINGS("ICICI", false),
     ICICI_CARD("ICICI", true),
+    SBI_SAVINGS("SBI", false),
 }
 
 /** The catalogue keys on savings versus credit card, not on the bank's statement name. */

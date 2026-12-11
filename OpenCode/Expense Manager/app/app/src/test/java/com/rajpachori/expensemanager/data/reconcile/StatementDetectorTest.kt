@@ -1,6 +1,7 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -51,6 +52,48 @@ class StatementDetectorTest {
         )
 
         assertEquals(StatementKind.HDFC_CARD, statement?.kind)
+    }
+
+    @Test
+    fun `an SBI savings statement is claimed by the SBI parser`() {
+        val statement = StatementDetector.parse(
+            "sbi-savings.pdf",
+            listOf(StatementFixtures.sbiSavingsPage()),
+        )
+
+        assertEquals(StatementKind.SBI_SAVINGS, statement?.kind)
+        assertEquals("SBI", statement?.bank)
+        assertEquals("5525", statement?.accountLast4)
+    }
+
+    @Test
+    fun `descriptions naming other banks do not divert an SBI statement`() {
+        // The real statement prints "NEFT*HDFC0000240", "TOICICI" and "Statement of Account"
+        // in its own rows, so both other branches would otherwise be tried first (D91).
+        val statement = StatementDetector.parse(
+            "sbi-savings.pdf",
+            listOf(StatementFixtures.sbiSavingsPage(bankMentions = true)),
+        )
+
+        assertEquals(StatementKind.SBI_SAVINGS, statement?.kind)
+    }
+
+    @Test
+    fun `a card statement without a CIF number is not read as SBI savings`() {
+        val page = StatementPage(
+            width = 595f,
+            height = 842f,
+            lines = emptyList(),
+            words = listOf(
+                StatementFixtures.word("CREDIT CARD STATEMENT", 40f, 56f),
+                StatementFixtures.word("XXXX", 316.7f, 82.7f, 337.5f),
+                StatementFixtures.word("XX55", 379.2f, 82.7f, 400f),
+            ),
+        )
+
+        val statement = StatementDetector.parse("sbi-card.pdf", listOf(page))
+
+        assertNotEquals(StatementKind.SBI_SAVINGS, statement?.kind)
     }
 
     @Test

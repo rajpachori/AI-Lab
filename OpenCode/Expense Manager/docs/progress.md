@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.7** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.8** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -483,6 +483,19 @@ so a different machine builds into `app/app/build/` as usual.
   Ambiguity resolves to nothing rather than a guess, and a truncated account is retired once
   no live row depends on it, never while a row would be stranded. No stored suffix is
   rewritten. 351 unit tests pass. VersionCode is 44.
+- **0.17.8:** SBI savings statements (F14, LAB-87). StatementKind.SBI_SAVINGS and
+  SbiSavingsParser read the account statement: the two date columns, the right-aligned
+  debit/credit/balance columns and the descriptions that wrap above and below the date
+  line. The transaction date is kept rather than the value date, so the PMSBY and PMJJBY
+  renewals that print 30/05 with a July value date stay in May, where their SMS is. The
+  completeness control now checks six things against the statement's own summary - row
+  count vs the printed Dr/Cr counts, both totals, the derived opening vs Brought Forward,
+  the running chain and the final balance vs Closing Balance - and a file whose summary
+  cannot be read is reported incomplete rather than trusted. Detection decides SBI first,
+  because the statement's own rows name ICICI and HDFC and it prints Statement of
+  Account, so both other branches would otherwise be tried before it. Against the
+  reference PDF: 145 rows, 54 debit, 91 credit, opening 26,424.42, closing 39,057.91, zero
+  chain breaks. 372 unit tests pass. VersionCode is 45.
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
@@ -627,6 +640,9 @@ not require admin changes (D75).
 | 2026-12-10 | Rows whose SMS has left the device inbox keep 00:00 and are labelled "Time not in source"; the receipt time cannot be recovered from a message that no longer exists (D79/D80) | — |
 | 2026-12-10 | A row whose receipt time was never stored shows no `Received …` line on the SMS card, because the value would be its own timestamp read back; the body is still shown (D83) | — |
 | 2026-12-10 | The inbox time pass runs once per install (`sms_inbox_time_repair_v2`); a wrong result needs app data cleared, not a reinstall (D79/D83) | — |
+| 2026-12-11 | An SBI savings row's month is its transaction date, so the PMSBY and PMJJBY renewals that print a July value date sit in May; a July-only reconcile does not list them (D91) | - |
+| 2026-12-11 | The SBI savings control needs the statement's printed Statement Summary: a partial or re-printed file without it is reported incomplete rather than trusted on the balance chain alone (D91) | - |
+| 2026-12-11 | SBI credit card statements are still unsupported; the detector leaves them unsupported until the card profile lands (LAB-88) | - |
 | 2026-12-11 | An account with fewer than four digits is never removed while a row would be stranded without it; it stays on Accounts with a `Needs its last four digits` note (D90) | - |
 | 2026-12-11 | Two accounts at one bank ending in the same digits still need a manual decision; the gate blocks those rows rather than guessing between them (D90) | - |
 | 2026-12-11 | A truncated account is retired automatically once every row it holds resolves to a four-digit account, so the rows' displayed name changes from `ICICI 870` to `ICICI 4870` while their stored suffix is untouched (D90) | - |

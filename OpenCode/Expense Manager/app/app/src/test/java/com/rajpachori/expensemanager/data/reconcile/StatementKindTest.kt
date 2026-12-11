@@ -19,6 +19,7 @@ class StatementKindTest {
         assertEquals("HDFC", StatementKind.HDFC_CARD.bank)
         assertEquals("ICICI", StatementKind.ICICI_SAVINGS.bank)
         assertEquals("ICICI", StatementKind.ICICI_CARD.bank)
+        assertEquals("SBI", StatementKind.SBI_SAVINGS.bank)
     }
 
     @Test
@@ -27,6 +28,7 @@ class StatementKindTest {
         assertTrue(StatementKind.HDFC_CARD.isCard)
         assertFalse(StatementKind.ICICI_SAVINGS.isCard)
         assertTrue(StatementKind.ICICI_CARD.isCard)
+        assertFalse(StatementKind.SBI_SAVINGS.isCard)
     }
 
     @Test
@@ -35,6 +37,7 @@ class StatementKindTest {
         assertEquals(AccountKind.CREDIT_CARD, StatementKind.ICICI_CARD.accountKind)
         assertEquals(AccountKind.SAVINGS, StatementKind.HDFC_SAVINGS.accountKind)
         assertEquals(AccountKind.CREDIT_CARD, StatementKind.HDFC_CARD.accountKind)
+        assertEquals(AccountKind.SAVINGS, StatementKind.SBI_SAVINGS.accountKind)
     }
 
     @Test
