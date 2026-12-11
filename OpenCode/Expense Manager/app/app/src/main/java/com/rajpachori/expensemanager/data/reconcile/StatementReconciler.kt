@@ -2,7 +2,6 @@ package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.data.Categories
 import com.rajpachori.expensemanager.data.accounts.AccountDirectory
-import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Institution
@@ -39,11 +38,7 @@ class ReconcileSession(
         from: YearMonth,
         to: YearMonth,
     ): StatementMatchResult {
-        val statementKind = if (statement.kind == StatementKind.HDFC_CARD) {
-            AccountKind.CREDIT_CARD
-        } else {
-            AccountKind.SAVINGS
-        }
+        val statementKind = statement.kind.accountKind
         val account = directory.find(statement.bank, statementKind, statement.accountLast4)
             ?: return StatementMatchResult(
                 outcome = ReconcileOutcome(
@@ -190,7 +185,7 @@ class ReconcileSession(
     }
 
     private fun normalise(row: StatementRow): StatementRow {
-        if (row.kind == StatementKind.HDFC_SAVINGS &&
+        if (!row.kind.isCard &&
             row.direction == Direction.EXPENSE &&
             isOwnTransfer(row.description)
         ) {
@@ -201,14 +196,16 @@ class ReconcileSession(
 
     private fun noteFor(row: StatementRow): String = when {
         isCardPayment(row) -> "Card payment (settlement) — review"
-        row.kind == StatementKind.HDFC_SAVINGS && isOwnTransfer(row.description) ->
+        !row.kind.isCard && isOwnTransfer(row.description) ->
             "Transfer to own account/card — review"
         else -> "No match in app"
     }
 
+    /** A settlement line: the savings debit and the card credit are two sides, not spending. */
     private fun isCardPayment(row: StatementRow): Boolean =
-        row.kind == StatementKind.HDFC_CARD &&
-            row.description.contains("CREDIT CARD PAYMENT", ignoreCase = true)
+        row.kind.isCard &&
+            listOf("CREDIT CARD PAYMENT", "PAYMENT RECEIVED", "AUTOPAY")
+                .any { row.description.contains(it, ignoreCase = true) }
 
     private fun isOwnTransfer(description: String): Boolean {
         val upper = description.uppercase(Locale.ROOT)
@@ -259,7 +256,7 @@ class ReconcileSession(
             description = null,
             amountMinor = row.amountMinor,
             direction = row.direction,
-            instrument = if (row.kind == StatementKind.HDFC_CARD) {
+            instrument = if (row.kind.isCard) {
                 Instrument.CREDIT_CARD
             } else {
                 Instrument.BANK
@@ -275,7 +272,7 @@ class ReconcileSession(
     }
 
     private fun cleanMerchant(row: StatementRow): String {
-        if (row.kind == StatementKind.HDFC_CARD) {
+        if (row.kind.isCard) {
             return row.description.replace(Regex("^EMI\\s+", RegexOption.IGNORE_CASE), "")
                 .take(60)
                 .ifBlank { "Card transaction" }

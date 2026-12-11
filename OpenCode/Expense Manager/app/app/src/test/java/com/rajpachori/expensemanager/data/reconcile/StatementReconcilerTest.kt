@@ -352,4 +352,130 @@ class StatementReconcilerTest {
         assertEquals(0, result.outcome.parsedRows)
         assertTrue(result.mismatches.isEmpty())
     }
+
+    // --- D86: the account kind comes from the statement kind, not from an HDFC check ---
+
+    private val icici = SimpleAccountDirectory(
+        listOf(
+            Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870"),
+            Account("icici-card", "ICICI", AccountKind.CREDIT_CARD, "8002"),
+        ),
+    )
+
+    private fun iciciCardStatement(rows: List<StatementRow>) = ParsedStatement(
+        fileName = "icici-card.pdf",
+        kind = StatementKind.ICICI_CARD,
+        accountLast4 = "8002",
+        periodStart = LocalDate.of(2025, 12, 29),
+        periodEnd = LocalDate.of(2026, 1, 28),
+        rows = rows,
+    )
+
+    private fun iciciRow(
+        date: LocalDate,
+        description: String,
+        amountMinor: Long,
+        direction: Direction = Direction.EXPENSE,
+        kind: StatementKind = StatementKind.ICICI_CARD,
+        last4: String = "8002",
+    ) = StatementRow(
+        date = date,
+        time = null,
+        description = description,
+        amountMinor = amountMinor,
+        direction = direction,
+        reference = null,
+        kind = kind,
+        accountLast4 = last4,
+    )
+
+    @Test
+    fun `an ICICI card row resolves to the ICICI card account`() {
+        // Before D86 the kind check was `== HDFC_CARD`, so this row would have been looked up
+        // as a savings account and never matched.
+        val existing = listOf(
+            Transaction(
+                id = "icici-card-row",
+                merchant = "Amazon Pay",
+                description = null,
+                amountMinor = 34_880,
+                direction = Direction.EXPENSE,
+                instrument = Instrument.CREDIT_CARD,
+                category = Categories.Uncategorized,
+                institution = Institution("icici", "ICICI", "8002"),
+                occurredAt = LocalDate.of(2026, 1, 23).atTime(12, 0).atZone(AppZone).toInstant(),
+            ),
+        )
+
+        val result = ReconcileSession(existing, icici).reconcile(
+            iciciCardStatement(
+                listOf(iciciRow(LocalDate.of(2026, 1, 23), "AMAZON PAY IN GROCERY", 34_880)),
+            ),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        assertEquals(1, result.outcome.matched)
+        assertEquals(0, result.outcome.missing)
+    }
+
+    @Test
+    fun `an unconfirmed ICICI account is reported by name`() {
+        val result = ReconcileSession(emptyList(), icici).reconcile(
+            iciciCardStatement(emptyList()).copy(accountLast4 = "9999"),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        assertEquals("Account ICICI 9999 is not confirmed.", result.outcome.error)
+    }
+
+    @Test
+    fun `an ICICI settlement line is treated as a card payment`() {
+        val result = ReconcileSession(emptyList(), icici).reconcile(
+            iciciCardStatement(
+                listOf(
+                    iciciRow(
+                        LocalDate.of(2026, 1, 1),
+                        "INFINITY PAYMENT RECEIVED, THANK YOU",
+                        95_500,
+                        Direction.NON_EXPENSE,
+                    ),
+                ),
+            ),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        assertEquals(Direction.NON_EXPENSE, result.mismatches.single().direction)
+        assertTrue(result.mismatches.single().notes.contains("Card payment"))
+        assertEquals(Instrument.CREDIT_CARD, result.mismatches.single().instrument)
+    }
+
+    @Test
+    fun `an ICICI savings transfer to a card is kept as non expense`() {
+        val result = ReconcileSession(emptyList(), icici).reconcile(
+            ParsedStatement(
+                fileName = "icici-savings.pdf",
+                kind = StatementKind.ICICI_SAVINGS,
+                accountLast4 = "4870",
+                periodStart = LocalDate.of(2026, 1, 1),
+                periodEnd = LocalDate.of(2026, 1, 31),
+                rows = listOf(
+                    iciciRow(
+                        LocalDate.of(2026, 1, 4),
+                        "MMT/IMPS/600117154242/TOICICI/CARD PAYMENT",
+                        45_000_00,
+                        kind = StatementKind.ICICI_SAVINGS,
+                        last4 = "4870",
+                    ),
+                ),
+            ),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        assertEquals(Direction.NON_EXPENSE, result.mismatches.single().direction)
+        assertTrue(result.mismatches.single().notes.contains("own account"))
+    }
 }

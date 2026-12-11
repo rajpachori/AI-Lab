@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds — v0.17.2** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.4** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -440,6 +440,17 @@ so a different machine builds into `app/app/build/` as usual.
   until Continue, so their dialog no longer covers the verdict. Matching is deliberately
   still allowed for an incomplete statement; only the mismatch Excel is blocked. 255 unit
   tests pass. VersionCode is 40.
+- **0.17.4:** ICICI savings and ICICI credit card statements (F14, LAB-85/LAB-86). The
+  statement kind now carries the bank and the product, so the reconciler, the mismatch
+  row's instrument and the merchant cleaner read the kind instead of comparing against
+  HDFC - an ICICI card row can no longer be resolved as a savings account. Rows are
+  rebuilt from positioned words in vertical bands, because ICICI savings wraps a remark
+  over several lines that sit above *and* below its date line, and ICICI card has no clock
+  at all and marks a credit with `CR` to the right of the amount. Detection is bank-first,
+  so an ICICI savings statement is no longer handed to the HDFC parser. Verified against
+  the real PDFs before release: 1048 dated ICICI savings rows reconciled to the closing
+  balance and the card's two transaction lines were read completely. SBI remains
+  unsupported. 290 unit tests pass. VersionCode is 41.
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
@@ -584,6 +595,9 @@ not require admin changes (D75).
 | 2026-12-10 | Rows whose SMS has left the device inbox keep 00:00 and are labelled "Time not in source"; the receipt time cannot be recovered from a message that no longer exists (D79/D80) | — |
 | 2026-12-10 | A row whose receipt time was never stored shows no `Received …` line on the SMS card, because the value would be its own timestamp read back; the body is still shown (D83) | — |
 | 2026-12-10 | The inbox time pass runs once per install (`sms_inbox_time_repair_v2`); a wrong result needs app data cleared, not a reinstall (D79/D83) | — |
+| 2026-12-11 | The ICICI card sample on hand has two transactions, so its line-count control is exercised but only thinly | - |
+| 2026-12-11 | ICICI rows carry no clock because neither layout prints one, so same-day ordering and minute-level matching use the date alone | - |
+| 2026-12-11 | SBI savings and SBI credit card statements are still unsupported; the detector routes HDFC and ICICI only (D86, LAB-87/LAB-88) | - |
 | 2026-12-11 | Re-timing a row to its receipt time changes its position in same-day sorting and its minute-level reconciliation match, and an already-exported mismatch Excel will not line up with the new time (D84) | — |
 | 2026-12-11 | The completeness verdict names the failed check but not yet the offending statement row, beyond the date the parser's sentence already includes (D85; LAB-104) | — |
 | 2026-12-11 | An incomplete statement still runs matching and still shows results; only the mismatch Excel is withheld, so a weak file is diagnosed rather than blocked (D85) | — |

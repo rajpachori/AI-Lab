@@ -75,6 +75,7 @@ import com.rajpachori.expensemanager.data.reconcile.ReconcileSession
 import com.rajpachori.expensemanager.data.reconcile.ReconcileStage
 import com.rajpachori.expensemanager.data.reconcile.StatementDetector
 import com.rajpachori.expensemanager.data.reconcile.StatementVerdicts
+import com.rajpachori.expensemanager.data.reconcile.accountKind
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Institution
 import com.rajpachori.expensemanager.model.Instrument
@@ -216,11 +217,7 @@ fun ReconcileScreen(
 
     fun afterParsing(parsed: List<ParsedStatement>, failures: List<ReconcileOutcome>) {
         val new = parsed.mapNotNull { statement ->
-            val kind = if (statement.kind == com.rajpachori.expensemanager.data.reconcile.StatementKind.HDFC_CARD) {
-                AccountKind.CREDIT_CARD
-            } else {
-                AccountKind.SAVINGS
-            }
+            val kind = statement.kind.accountKind
             val existing = AppGraph.accounts.find(statement.bank, kind, statement.accountLast4)
             if (existing == null) PendingAccount(statement.bank, kind, statement.accountLast4) else null
         }.distinctBy { it.key }
@@ -1170,7 +1167,8 @@ private fun unsupported(name: String) = ReconcileOutcome(
     matched = 0,
     probable = 0,
     missing = 0,
-    error = "Unsupported statement layout. HDFC savings and HDFC credit card are supported.",
+    error = "Unsupported statement layout. HDFC and ICICI savings and credit-card " +
+        "statements are supported.",
 )
 
 private fun failed(name: String, message: String) = ReconcileOutcome(

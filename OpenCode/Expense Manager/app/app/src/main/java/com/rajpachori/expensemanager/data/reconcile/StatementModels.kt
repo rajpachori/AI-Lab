@@ -1,15 +1,30 @@
 package com.rajpachori.expensemanager.data.reconcile
 
+import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Transaction
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 
-enum class StatementKind {
-    HDFC_SAVINGS,
-    HDFC_CARD,
+/**
+ * A statement layout. The bank and the product live here rather than in `ParsedStatement`,
+ * because matching, the identity gate and the reconciler all need to know which account a
+ * row belongs to before the account is confirmed (D86).
+ */
+enum class StatementKind(
+    val bank: String,
+    val isCard: Boolean,
+) {
+    HDFC_SAVINGS("HDFC", false),
+    HDFC_CARD("HDFC", true),
+    ICICI_SAVINGS("ICICI", false),
+    ICICI_CARD("ICICI", true),
 }
+
+/** The catalogue keys on savings versus credit card, not on the bank's statement name. */
+val StatementKind.accountKind: AccountKind
+    get() = if (isCard) AccountKind.CREDIT_CARD else AccountKind.SAVINGS
 
 /** One row read from a bank or card statement. */
 data class StatementRow(
@@ -38,7 +53,7 @@ data class ParsedStatement(
     val periodEnd: LocalDate?,
     val rows: List<StatementRow>,
     val skipped: Int = 0,
-    val bank: String = "HDFC",
+    val bank: String = kind.bank,
     val control: StatementControl? = null,
 )
 

@@ -47,7 +47,7 @@ cd app
 .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug --console=plain
 ```
 
-- Every unit test must pass (255 tests, 0 failures at v0.17.3).
+- Every unit test must pass (290 tests, 0 failures at v0.17.4).
 - Build output is redirected outside the repo by
   `~/.gradle/init.d/local-build-dir.gradle` to
   `%LOCALAPPDATA%\Temp\opencode\em-build`. Never commit `build/`, `.gradle/`,
