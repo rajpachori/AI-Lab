@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.9** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.10** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -513,6 +513,19 @@ so a different machine builds into `app/app/build/` as usual.
   unsupported-layout message is now generated from `StatementKind` instead of naming HDFC
   and ICICI by hand, it names what the detector saw, and Menu -> Accounts prints the
   version. 398 unit tests pass. VersionCode is 46.
+- **0.17.10:** the SBI savings statement reads on the device (D94). It was being reported
+  as an unsupported layout because of how the PDF's text was extracted, not because of the
+  parser: PdfBox emits text in content-stream order unless told to sort, and this
+  statement prints its account header as `CIF Number : 80324478440`, so the colon arrived
+  first and the word became `:CIF` with its left edge taken from the colon and its right
+  edge from the label - an inverted box, which then sorted to the wrong side of `Number`.
+  `cif number` therefore never appeared, no parser claimed the file, and the app said
+  unsupported. The reader now extracts in visual order and keeps each word's box as the
+  extent of its characters. The earlier check had missed it because the local harness set
+  `sortByPosition(true)` while the app never did, so the fixtures and the dumps agreed
+  with each other and not with the app; reading all four reference statements the app's way
+  now gives 1048, 2, 145 and 37 rows with every control green. 403 unit tests pass.
+  VersionCode is 47.
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
@@ -657,6 +670,7 @@ not require admin changes (D75).
 | 2026-12-10 | Rows whose SMS has left the device inbox keep 00:00 and are labelled "Time not in source"; the receipt time cannot be recovered from a message that no longer exists (D79/D80) | — |
 | 2026-12-10 | A row whose receipt time was never stored shows no `Received …` line on the SMS card, because the value would be its own timestamp read back; the body is still shown (D83) | — |
 | 2026-12-10 | The inbox time pass runs once per install (`sms_inbox_time_repair_v2`); a wrong result needs app data cleared, not a reinstall (D79/D83) | — |
+| 2026-12-11 | The PDF reader has no JVM test seam, so the word-box rule is unit-tested but a change to the extraction settings is caught only by the diagnosis message naming what the detector saw (D94) | - |
 | 2026-12-11 | A letter marker the statement's legend does not define leaves that row unread, so a new marker is reported instead of silently counted as a debit (D92) | - |
 | 2026-12-11 | An SBI card number prints as `XXXX XXXX XXXX XX55`, so its four digits must be entered once; two cards ending in the same two digits block matching instead of guessing (D92) | - |
 | 2026-12-11 | An SBI card statement's only cross-check is its printed summary: a card has no running balance, so a partial file whose summary cannot be read is reported incomplete rather than trusted (D92) | - |
