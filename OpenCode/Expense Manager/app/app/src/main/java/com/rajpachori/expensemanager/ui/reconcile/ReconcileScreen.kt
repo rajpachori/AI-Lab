@@ -470,7 +470,11 @@ fun ReconcileScreen(
                         error = null
                         pendingStatements = run.statementsForRerun
                         pendingFailures = run.pendingFailures
-                        foundAccounts = run.newAccounts
+                        // The stored list was built before those accounts were confirmed, so
+                        // re-offering them asks the user to add what they already have.
+                        foundAccounts = run.newAccounts.filter { pending ->
+                            AppGraph.accounts.find(pending.bank, pending.kind, pending.last4) == null
+                        }
                         newAccounts = null
                         stage = run.stage
                         // A draft stopped at the verdict only needs its statements back;
@@ -557,7 +561,11 @@ fun ReconcileScreen(
                     failures = pendingFailures,
                     busy = busy,
                     onContinue = {
-                        newAccounts = foundAccounts.takeIf { it.isNotEmpty() }
+                        newAccounts = foundAccounts
+                            .filter {
+                                AppGraph.accounts.find(it.bank, it.kind, it.last4) == null
+                            }
+                            .takeIf { it.isNotEmpty() }
                         if (newAccounts == null) {
                             checkGate(pendingStatements, pendingFailures)
                         }
@@ -646,6 +654,10 @@ fun ReconcileScreen(
                         text = when {
                             incomplete -> "Statement not fully parsed. Fix the parser before exporting."
                             missingRows == 0 && probableRows == 0 -> "Complete for this duration."
+                            matchedRows == 0 && probableRows == 0 ->
+                                "No transactions found on the statement's account for this " +
+                                    "duration. Check that this is the account your SMS " +
+                                    "transactions are recorded against."
                             else -> "$missingRows missing, $probableRows probable."
                         },
                         style = MaterialTheme.typography.bodyMedium,
@@ -1125,6 +1137,14 @@ private fun OutcomeCard(outcome: ReconcileOutcome) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ink,
                 )
+                if (outcome.matched == 0 && outcome.probable == 0 && outcome.parsedRows > 0) {
+                    Text(
+                        text = "Nothing on this account matched. Check that the statement " +
+                            "and your transactions use the same account.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ErrorRed,
+                    )
+                }
                 outcome.file.control?.let { control ->
                     if (!control.ok) {
                         Text(

@@ -1,7 +1,10 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.data.Categories
+import com.rajpachori.expensemanager.data.accounts.Account
 import com.rajpachori.expensemanager.data.accounts.AccountDirectory
+import com.rajpachori.expensemanager.data.accounts.BankNames
+import com.rajpachori.expensemanager.data.accounts.accountKind
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Institution
@@ -65,9 +68,9 @@ class ReconcileSession(
 
         rows.forEach { row ->
             val best = if (isCardPayment(row)) {
-                paymentCandidate(row, account.key)
+                paymentCandidate(row, account)
             } else {
-                bestCandidate(row, account.key)
+                bestCandidate(row, account)
             }
             when {
                 best != null && best.score >= MATCH_SCORE && best.strong -> {
@@ -112,10 +115,10 @@ class ReconcileSession(
         val probable: Boolean,
     )
 
-    private fun bestCandidate(row: StatementRow, accountKey: String): Candidate? {
+    private fun bestCandidate(row: StatementRow, account: Account): Candidate? {
         val candidates = existing.asSequence()
             .filterNot { it.deleted || it.id in used }
-            .filter { directory.accountFor(it)?.key == accountKey }
+            .filter { belongsTo(it, account) }
             .filter { transaction ->
                 val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
                 abs(ChronoUnit.DAYS.between(row.date, date)) <= 7
@@ -132,10 +135,10 @@ class ReconcileSession(
      * and the same card. A savings-account debit for the same amount is a different
      * side of the transfer, so it must not hide a missing card-side row.
      */
-    private fun paymentCandidate(row: StatementRow, accountKey: String): Candidate? {
+    private fun paymentCandidate(row: StatementRow, account: Account): Candidate? {
         val match = existing.asSequence()
             .filterNot { it.deleted || it.id in used }
-            .filter { directory.accountFor(it)?.key == accountKey }
+            .filter { belongsTo(it, account) }
             .filter { it.direction == Direction.NON_EXPENSE && it.amountMinor == row.amountMinor }
             .mapNotNull { transaction ->
                 val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
@@ -148,6 +151,20 @@ class ReconcileSession(
         return Candidate(match.first, score = 100, strong = true, probable = false)
     }
 
+    /**
+     * Does a stored row belong to the account the statement names? Resolving through the
+     * catalogue is the normal path; the suffix comparison covers a masked SMS suffix that is
+     * shorter than the statement's four digits (D87).
+     */
+    private fun belongsTo(transaction: Transaction, account: Account): Boolean {
+        if (directory.accountFor(transaction)?.key == account.key) return true
+        val masked = transaction.institution?.accountSuffix.orEmpty()
+        if (masked.isBlank()) return false
+        if (BankNames.normalize(transaction.institution?.name) != account.bank) return false
+        if (transaction.accountKind() != account.kind) return false
+        return suffixMatches(account.last4, masked)
+    }
+
     private fun score(row: StatementRow, transaction: Transaction): Candidate? {
         val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
         val days = abs(ChronoUnit.DAYS.between(row.date, date))
@@ -158,7 +175,7 @@ class ReconcileSession(
 
         val reference = referenceMatches(row.reference, transaction.sourceSms?.reference)
         val last4 = row.accountLast4.isNotBlank() &&
-            transaction.institution?.accountSuffix == row.accountLast4
+            suffixMatches(row.accountLast4, transaction.institution?.accountSuffix)
         val similarity = similarity(row.description, transaction.merchant)
 
         var score = 0

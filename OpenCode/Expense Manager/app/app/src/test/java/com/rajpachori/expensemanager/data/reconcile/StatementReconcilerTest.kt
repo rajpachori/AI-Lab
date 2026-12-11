@@ -478,4 +478,235 @@ class StatementReconcilerTest {
         assertEquals(Direction.NON_EXPENSE, result.mismatches.single().direction)
         assertTrue(result.mismatches.single().notes.contains("own account"))
     }
+
+    /**
+     * The device report behind D87: every January row sat on `ICICI 870` because the SMS mask
+     * was three digits, the statement named `4870`, and the two keys were compared as strings.
+     * Matching found no candidate at all, so `matched` was 0 - the signature that separates a
+     * wrong account from genuine row-level discrepancies.
+     */
+    @Test
+    fun `rows on a three digit mask match the four digit statement account`() {
+        val masked = Account("icici-masked", "ICICI", AccountKind.SAVINGS, "870")
+        val directory = SimpleAccountDirectory(
+            listOf(
+                Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870"),
+                masked,
+            ),
+        )
+        val existing = listOf(
+            Transaction(
+                id = "jita-ram",
+                merchant = "JITA RAM",
+                description = null,
+                amountMinor = 1_000,
+                direction = Direction.EXPENSE,
+                instrument = Instrument.UPI,
+                category = Categories.Uncategorized,
+                institution = Institution("icici", "ICICI", "870"),
+                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant(),
+            ),
+        )
+
+        val result = ReconcileSession(existing, directory).reconcile(
+            ParsedStatement(
+                fileName = "icici-savings.pdf",
+                kind = StatementKind.ICICI_SAVINGS,
+                accountLast4 = "4870",
+                periodStart = LocalDate.of(2026, 1, 1),
+                periodEnd = LocalDate.of(2026, 1, 31),
+                rows = listOf(
+                    iciciRow(
+                        LocalDate.of(2026, 1, 1),
+                        "JITA RAM UPI/JITA RAM/paytmqr6ujqkc@/NO REMARKS/YES BANK L/0",
+                        1_000,
+                        kind = StatementKind.ICICI_SAVINGS,
+                        last4 = "4870",
+                    ),
+                ),
+            ),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        assertEquals(1, result.outcome.matched)
+        assertEquals(0, result.outcome.missing)
+    }
+
+    @Test
+    fun `a two digit mask still finds the account`() {
+        val directory = SimpleAccountDirectory(
+            listOf(Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870")),
+        )
+        val existing = listOf(
+            Transaction(
+                id = "short-mask",
+                merchant = "Blinkit",
+                description = null,
+                amountMinor = 45_300,
+                direction = Direction.EXPENSE,
+                instrument = Instrument.UPI,
+                category = Categories.Uncategorized,
+                institution = Institution("icici", "ICICI", "70"),
+                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant(),
+            ),
+        )
+
+        val result = ReconcileSession(existing, directory).reconcile(
+            ParsedStatement(
+                fileName = "icici-savings.pdf",
+                kind = StatementKind.ICICI_SAVINGS,
+                accountLast4 = "4870",
+                periodStart = LocalDate.of(2026, 1, 1),
+                periodEnd = LocalDate.of(2026, 1, 31),
+                rows = listOf(
+                    iciciRow(
+                        LocalDate.of(2026, 1, 1),
+                        "blinkit.rzp@hdf UPI",
+                        45_300,
+                        kind = StatementKind.ICICI_SAVINGS,
+                        last4 = "4870",
+                    ),
+                ),
+            ),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        assertEquals(1, result.outcome.matched)
+    }
+
+    @Test
+    fun `a mask that is not a tail of the account does not match`() {
+        val directory = SimpleAccountDirectory(
+            listOf(Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870")),
+        )
+        val existing = listOf(
+            Transaction(
+                id = "other-account",
+                merchant = "Blinkit",
+                description = null,
+                amountMinor = 45_300,
+                direction = Direction.EXPENSE,
+                instrument = Instrument.UPI,
+                category = Categories.Uncategorized,
+                institution = Institution("icici", "ICICI", "9999"),
+                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant(),
+            ),
+        )
+
+        val result = ReconcileSession(existing, directory).reconcile(
+            ParsedStatement(
+                fileName = "icici-savings.pdf",
+                kind = StatementKind.ICICI_SAVINGS,
+                accountLast4 = "4870",
+                periodStart = LocalDate.of(2026, 1, 1),
+                periodEnd = LocalDate.of(2026, 1, 31),
+                rows = listOf(
+                    iciciRow(
+                        LocalDate.of(2026, 1, 1),
+                        "blinkit.rzp@hdf UPI",
+                        45_300,
+                        kind = StatementKind.ICICI_SAVINGS,
+                        last4 = "4870",
+                    ),
+                ),
+            ),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        assertEquals(0, result.outcome.matched)
+        assertEquals(1, result.outcome.missing)
+    }
+
+    @Test
+    fun `a short mask on a different bank is not a match`() {
+        val directory = SimpleAccountDirectory(
+            listOf(Account("hdfc-savings", "HDFC", AccountKind.SAVINGS, "6479")),
+        )
+        val existing = listOf(
+            Transaction(
+                id = "icici-row",
+                merchant = "Blinkit",
+                description = null,
+                amountMinor = 45_300,
+                direction = Direction.EXPENSE,
+                instrument = Instrument.UPI,
+                category = Categories.Uncategorized,
+                institution = Institution("icici", "ICICI", "479"),
+                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant(),
+            ),
+        )
+
+        val result = ReconcileSession(existing, directory).reconcile(
+            ParsedStatement(
+                fileName = "hdfc-savings.pdf",
+                kind = StatementKind.HDFC_SAVINGS,
+                accountLast4 = "6479",
+                periodStart = LocalDate.of(2026, 1, 1),
+                periodEnd = LocalDate.of(2026, 1, 31),
+                rows = listOf(
+                    StatementRow(
+                        date = LocalDate.of(2026, 1, 1),
+                        time = null,
+                        description = "blinkit.rzp@hdf UPI",
+                        amountMinor = 45_300,
+                        direction = Direction.EXPENSE,
+                        reference = null,
+                        kind = StatementKind.HDFC_SAVINGS,
+                        accountLast4 = "6479",
+                    ),
+                ),
+            ),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        assertEquals(0, result.outcome.matched)
+        assertEquals(1, result.outcome.missing)
+    }
+
+    @Test
+    fun `one trailing digit is too weak to identify an account`() {
+        val directory = SimpleAccountDirectory(
+            listOf(Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870")),
+        )
+        val existing = listOf(
+            Transaction(
+                id = "single-digit",
+                merchant = "Blinkit",
+                description = null,
+                amountMinor = 45_300,
+                direction = Direction.EXPENSE,
+                instrument = Instrument.UPI,
+                category = Categories.Uncategorized,
+                institution = Institution("icici", "ICICI", "0"),
+                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant(),
+            ),
+        )
+
+        val result = ReconcileSession(existing, directory).reconcile(
+            ParsedStatement(
+                fileName = "icici-savings.pdf",
+                kind = StatementKind.ICICI_SAVINGS,
+                accountLast4 = "4870",
+                periodStart = LocalDate.of(2026, 1, 1),
+                periodEnd = LocalDate.of(2026, 1, 31),
+                rows = listOf(
+                    iciciRow(
+                        LocalDate.of(2026, 1, 1),
+                        "blinkit.rzp@hdf UPI",
+                        45_300,
+                        kind = StatementKind.ICICI_SAVINGS,
+                        last4 = "4870",
+                    ),
+                ),
+            ),
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1),
+        )
+
+        assertEquals(0, result.outcome.matched)
+    }
 }

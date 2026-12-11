@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.4** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.5** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -451,6 +451,17 @@ so a different machine builds into `app/app/build/` as usual.
   the real PDFs before release: 1048 dated ICICI savings rows reconciled to the closing
   balance and the card's two transaction lines were read completely. SBI remains
   unsupported. 290 unit tests pass. VersionCode is 41.
+- **0.17.5:** a masked SMS suffix matches the account whose last four digits it ends with
+  (D87). An ICICI savings statement read completely - 1048 rows, closing balance
+  reconciled - yet matched **0 of 223** January rows, and the app's own January rows
+  matched nothing either: every one of them sat on `ICICI 870`, because the SMS mask
+  `XX870` had been stored as the suffix while the statement prints `...4870`. The gate
+  cleared because each row did resolve, to the truncated identity. Matching now tests a
+  row against the account the statement names rather than resolving both to keys, so a
+  two- or three-digit tail is enough, provided bank and product agree. Nothing stored is
+  rewritten and no account is removed. A run where nothing at all matched now says so
+  instead of reporting the rows as individually missing, and a restored draft no longer
+  re-offers accounts that are already confirmed. 303 unit tests pass. VersionCode is 42.
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
@@ -595,6 +606,9 @@ not require admin changes (D75).
 | 2026-12-10 | Rows whose SMS has left the device inbox keep 00:00 and are labelled "Time not in source"; the receipt time cannot be recovered from a message that no longer exists (D79/D80) | — |
 | 2026-12-10 | A row whose receipt time was never stored shows no `Received …` line on the SMS card, because the value would be its own timestamp read back; the body is still shown (D83) | — |
 | 2026-12-10 | The inbox time pass runs once per install (`sms_inbox_time_repair_v2`); a wrong result needs app data cleared, not a reinstall (D79/D83) | — |
+| 2026-12-11 | Two accounts ending in the same digits are not disambiguated by this rule; the statement's own four digits decide, and a genuinely different account must be fixed in Accounts | - |
+| 2026-12-11 | Removing a short-masked account makes its rows unconfirmed, and the identity gate runs before matching, so the run blocks (D87) | - |
+| 2026-12-11 | An account whose last four digits were never confirmed still exists under its short mask (`ICICI 870`) and still holds rows; matching reaches it, but Accounts shows both (D87) | - |
 | 2026-12-11 | The ICICI card sample on hand has two transactions, so its line-count control is exercised but only thinly | - |
 | 2026-12-11 | ICICI rows carry no clock because neither layout prints one, so same-day ordering and minute-level matching use the date alone | - |
 | 2026-12-11 | SBI savings and SBI credit card statements are still unsupported; the detector routes HDFC and ICICI only (D86, LAB-87/LAB-88) | - |
