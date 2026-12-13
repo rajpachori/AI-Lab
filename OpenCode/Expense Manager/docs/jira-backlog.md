@@ -40,7 +40,7 @@ The feature level is modelled as **Epic** unless the project turns out to have a
 | F14 | ICICI and SBI statement profiles | 7 | 0.17.4–0.17.11, D86, D91, D92, D94, D95 |
 | F15 | Play Store readiness | 4 | Pending, v0.18.0 |
 | F16 | Reconciliation session retention | 4 | Pending, v0.17.0 |
-| F17 | Statement completeness reporting | 4 | Pending, v0.17.0 |
+| F17 | Statement completeness reporting | 4 | 0.17.12, D85, D93, D96 |
 
 ## F01 — Foundation and design system
 
@@ -168,8 +168,9 @@ The feature level is modelled as **Epic** unless the project turns out to have a
 
 ## Pending — created as To Do
 
-These are the unstarted items, created in space LAB on 2026-12-10 and left in **To Do**
-so the roadmap is visible without pretending any of it is done.
+Epics created in space LAB on 2026-12-10, kept here as their story tables even after they
+close. F12, F13 and F15 are still To Do; F14, F16 and F17 are Done, and each section below
+records how it closed.
 
 ### F12 — Backend API (S11)
 
@@ -244,38 +245,40 @@ SMS permission is a restricted Play permission, so review approval gates any rel
 | F12 | Backend API (S11) | LAB-72 | v0.19.0 |
 | F13 | Sync (S12) | LAB-78 | v0.19.0 |
 | F15 | Play Store readiness | LAB-92 | v0.18.0 |
-| F16 | Reconciliation session retention | LAB-97 | v0.17.0 |
-| F17 | Statement completeness reporting | LAB-102 | v0.17.0 |
 
 ### F16 — Reconciliation session retention
 
-Closes the two 2026-12-04 gaps: the batch is not kept across navigation (D69), and
-opening Menu → Accounts discards the resolve session (D70).
+Closed at **v0.17.0**. It closes the two 2026-12-04 gaps: the batch is not kept across
+navigation (D69), and opening Menu → Accounts discards the resolve session (D70).
 
-| Local | Story | Jira |
-| --- | --- | --- |
-| F16-S01 | The reconciliation batch survives navigating away and back | LAB-98 |
-| F16-S02 | Opening Accounts mid-reconcile does not discard the resolve session | LAB-99 |
-| F16-S03 | An unfinished batch survives app restart and process death | LAB-100 |
-| F16-S04 | Coverage can be rerun against the retained batch | LAB-101 |
+| Local | Story | Jira | Status |
+| --- | --- | --- | --- |
+| F16-S01 | The reconciliation batch survives navigating away and back | LAB-98 | Done |
+| F16-S02 | Opening Accounts mid-reconcile does not discard the resolve session | LAB-99 | Done |
+| F16-S03 | An unfinished batch survives app restart and process death | LAB-100 | Done |
+| F16-S04 | Coverage can be rerun against the retained batch | LAB-101 | Done |
 
 ### F17 — Statement completeness reporting
 
-Release target v0.17.0, labelled `v0.17.0` alongside F16. Explains a rejection
-instead of only blocking, and breaks coverage down per statement.
+Closed at **v0.17.12** (epic LAB-102). It explains a rejection instead of only blocking,
+and breaks coverage down per statement. Two of its four stories needed no code: they had
+shipped under D85 and D92/D93 and were never transitioned, which is why the epic still
+looked open after v0.17.0. Only F17-S02 was actually unbuilt.
 
-| Local | Story | Jira |
-| --- | --- | --- |
-| F17-S01 | Each selected statement shows a completeness verdict before matching starts | LAB-103 |
-| F17-S02 | A rejected statement names the failed check and the offending row | LAB-104 |
-| F17-S03 | Results show a per-statement coverage breakdown | LAB-105 |
-| F17-S04 | Skipped and unsupported files are listed with a reason | LAB-106 |
+| Local | Story | Jira | Status |
+| --- | --- | --- | --- |
+| F17-S01 | Each selected statement shows a completeness verdict before matching starts | LAB-103 | Done |
+| F17-S02 | A rejected statement names the failed check and the offending row | LAB-104 | Done |
+| F17-S03 | Results show a per-statement coverage breakdown | LAB-105 | Done |
+| F17-S04 | Skipped and unsupported files are listed with a reason | LAB-106 | Done |
 
 ## Still open
 
 1. Board filter for the product view: `project = LAB AND labels = expense-manager`
-   (returns 100 items: 83 Done, 17 To Do). F14 is the most recent epic to reach Done —
-   closed on 2026-12-12 when both SBI profiles were verified on the device at v0.17.11.
+   (verified 2026-12-13: 100 items, 83 Done, 17 To Do). Every open item now belongs to
+   one of three epics: F12 backend (6), F13 sync (6) and F15 Play Store readiness (5).
+   F17 is the most recent epic to reach Done, closed on 2026-12-13 at v0.17.12; F14 closed
+   the day before when both SBI profiles were verified on the device at v0.17.11.
 2. Known-gap items not yet turned into tickets — for example per-column export
    selection, an import preview with column remapping, and restore/undo for
    soft-deleted rows. These are documented in `docs/progress.md` under Known gaps /

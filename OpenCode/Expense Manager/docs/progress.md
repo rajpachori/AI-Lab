@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.12** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.12, F17 closed** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -548,6 +548,17 @@ so a different machine builds into `app/app/build/` as usual.
   passing or failing changed, so no statement that passed before fails now: the real SBI
   savings and card statements still report ok with no line named. 443 unit tests pass.
   VersionCode is 49.
+- **F17 verified (2026-12-13):** the device pass covered all three remaining stories at
+  v0.17.12, and the epic is Done. Both real statements still pass, so the failing cases were
+  made from copies in a temp directory - a middle page removed from the savings PDF (balance
+  chain breaks, the row named with its narration and both figures), the first page removed
+  (count fails, no line named), a middle page removed from the card PDF (printed totals
+  disagree, no line named), and a truncated file (verdict only). That last pair is the
+  boundary now written into D96: a row is named only where a row failed to parse. F17-S03 and
+  F17-S04 needed no code - they had shipped under D85 and D92/D93 and were never
+  transitioned, which is why the epic looked overdue at v0.17.0 while only one of its four
+  stories was actually open. With F17 closed, every open item on the board is backend (F12),
+  sync (F13) or Play Store readiness (F15).
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
