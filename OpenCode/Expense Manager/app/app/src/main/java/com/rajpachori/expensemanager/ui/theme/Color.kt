@@ -19,17 +19,19 @@ val HeaderEnd = Color(0xFF3B82F6)
 val HeaderControl = Color(0xFF3B82F6)
 
 /**
- * D99: controls are green, selection stays blue. `HeaderControl` keeps the selected tree
- * row and the Categories All row; every button, chip and switch uses the green family.
+ * D100: controls are blue again - every button, text button, switch, spinner and the
+ * All Transactions ring. `HeaderControl` still keeps the selected tree row and the
+ * selected period chip, so blue keeps its second job.
  *
- * `#15803D` rather than a vivid green because it is 5.0:1 against white in both
- * directions - white on it, and it as text on the canvas - while the control blue it
- * replaces was 3.68:1 with white text. It is also not `IncomeGreen`, which already
- * means a credit in a row's amount.
+ * `#1D4ED8` rather than the two blues these controls carried before v0.17.15, because
+ * they disagreed: text buttons used `BrandBlue` `#2563EB` (5.17:1 with white, already
+ * AA) while filled buttons and the header chip used `HeaderControl` `#3B82F6` (3.68:1,
+ * under AA). The 3.68:1 that D99 quoted as its reason was that second group, not
+ * `BrandBlue`. One control blue at 6.70:1 covers both, so the buttons look like the
+ * original blue without inheriting the contrast bug the green was papering over. It is
+ * deliberately not `IncomeGreen`, which already means a credit in a row's amount.
  */
-val ControlGreen = Color(0xFF15803D)
-val ControlGreenDark = Color(0xFF166534)
-val ControlGreenLight = Color(0xFF22C55E)
+val ControlBlue = Color(0xFF1D4ED8)
 
 val RowSelected = Color(0xFFDBEAFE)
 val RowSelectedAlt = Color(0xFFEAF2FF)
@@ -95,6 +97,5 @@ val DarkSurface = Color(0xFF0B1220)
 val DarkSurfaceCard = Color(0xFF151F2E)
 val DarkSurfaceMuted = Color(0xFF1E293B)
 val DarkPrimary = Color(0xFF93B4FF)
-val DarkControlGreen = Color(0xFF4ADE80)
 val DarkOnSurface = Color(0xFFE8EEF7)
 val DarkOnSurfaceMuted = Color(0xFFA9B6C7)

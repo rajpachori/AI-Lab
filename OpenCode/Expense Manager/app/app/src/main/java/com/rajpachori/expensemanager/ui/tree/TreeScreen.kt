@@ -94,7 +94,7 @@ import com.rajpachori.expensemanager.ui.sms.hasReadSmsPermission
 import com.rajpachori.expensemanager.ui.sms.rememberSmsPermissionState
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
 import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
-import com.rajpachori.expensemanager.ui.theme.ControlGreen
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.HeaderEnd
 import com.rajpachori.expensemanager.ui.theme.HeaderStart
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
@@ -388,7 +388,7 @@ fun TreeScreen(
             when {
                 state.loading -> CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = ControlGreen,
+                    color = ControlBlue,
                 )
 
                 state.summary == null -> LoadError(
@@ -425,7 +425,7 @@ fun TreeScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
-                        CircularProgressIndicator(color = ControlGreen)
+                        CircularProgressIndicator(color = ControlBlue)
                         Text(
                             text = "Importing bank SMS…",
                             style = MaterialTheme.typography.bodyMedium,
@@ -446,7 +446,7 @@ fun TreeScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
-                        CircularProgressIndicator(color = ControlGreen)
+                        CircularProgressIndicator(color = ControlBlue)
                         Text(
                             text = "Importing transactions…",
                             style = MaterialTheme.typography.bodyMedium,
@@ -555,7 +555,7 @@ fun TreeScreen(
             },
             confirmButton = {
                 TextButton(onClick = { startImport(selected) }) {
-                    Text("Import", color = ControlGreen, fontWeight = FontWeight.SemiBold)
+                    Text("Import", color = ControlBlue, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
@@ -635,7 +635,7 @@ fun TreeScreen(
                 ) {
                     Text(
                         text = if (isDriveLink) "Restore" else "Import",
-                        color = ControlGreen,
+                        color = ControlBlue,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -679,7 +679,7 @@ fun TreeScreen(
                         }
                     },
                 ) {
-                    Text("Link and overwrite", color = ControlGreen, fontWeight = FontWeight.SemiBold)
+                    Text("Link and overwrite", color = ControlBlue, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
@@ -769,7 +769,7 @@ private fun DriveBackupDialog(
                         )
                     }
                     TextButton(onClick = onMove) {
-                        Text("Move backup to another folder or Drive", color = ControlGreen)
+                        Text("Move backup to another folder or Drive", color = ControlBlue)
                     }
                     TextButton(onClick = onUnlink) {
                         Text("Stop auto-backup", color = ErrorRed)
@@ -783,7 +783,7 @@ private fun DriveBackupDialog(
                         color = InkMuted,
                     )
                     TextButton(onClick = onUseExisting) {
-                        Text("Link an existing Excel file", color = ControlGreen)
+                        Text("Link an existing Excel file", color = ControlBlue)
                     }
                 }
             }
@@ -794,7 +794,7 @@ private fun DriveBackupDialog(
             ) {
                 Text(
                     text = if (state.linked) "Backup now" else "Create Excel file",
-                    color = ControlGreen,
+                    color = ControlBlue,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -839,7 +839,7 @@ private fun SmsDisclosureDialog(
         },
         confirmButton = {
             TextButton(onClick = onAllow) {
-                Text("Allow SMS access", color = ControlGreen, fontWeight = FontWeight.SemiBold)
+                Text("Allow SMS access", color = ControlBlue, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
@@ -867,7 +867,7 @@ private fun SmsOffBanner(onEnable: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onEnable) {
-                Text("Enable", color = ControlGreen, fontWeight = FontWeight.SemiBold)
+                Text("Enable", color = ControlBlue, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -990,7 +990,7 @@ private fun TreeContent(
                         modifier = Modifier
                             .padding(Spacing.xxl)
                             .size(24.dp),
-                        color = ControlGreen,
+                        color = ControlBlue,
                     )
                 }
 
@@ -1320,7 +1320,7 @@ private fun ImportPeriodDropdown(
             onClick = { open = true },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(text = text, color = ControlGreen, maxLines = 1)
+            Text(text = text, color = ControlBlue, maxLines = 1)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { option ->

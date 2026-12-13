@@ -2,7 +2,9 @@ package com.rajpachori.expensemanager.ui.charts
 
 import androidx.compose.ui.graphics.Color
 import com.rajpachori.expensemanager.data.Categories
-import com.rajpachori.expensemanager.ui.theme.ControlGreen
+import com.rajpachori.expensemanager.ui.theme.BrandBlue
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
+import com.rajpachori.expensemanager.ui.theme.HeaderControl
 import com.rajpachori.expensemanager.ui.theme.IncomeGreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -15,7 +17,7 @@ import kotlin.math.pow
 /**
  * D99 gave every category glyph and every trend bar its own colour. Colour is now
  * carrying information in more places, so these tests pin the two properties that make
- * it useful: a category's colour is stable and distinct, and the control green is
+ * it useful: a category's colour is stable and distinct, and the control blue is
  * readable in both directions.
  */
 class CategoryPaletteTest {
@@ -52,10 +54,10 @@ class CategoryPaletteTest {
 
     @Test
     fun `income keeps the emerald that means a credit`() {
-        // D99 moved the controls to green but deliberately left the income green alone,
-        // because that colour already means a credit in a row's amount.
+        // D100 returned the controls to blue but deliberately left the income green
+        // alone, because that colour already means a credit in a row's amount.
         assertEquals(IncomeGreen, categoryColor(Categories.Income))
-        assertNotEquals(IncomeGreen, ControlGreen)
+        assertNotEquals(IncomeGreen, ControlBlue)
     }
 
     @Test
@@ -77,12 +79,27 @@ class CategoryPaletteTest {
     }
 
     @Test
-    fun `the control green is readable as text and as a background`() {
-        // White on the control green (a filled button) and the green on white (a text
-        // button) must both clear AA. The blue it replaced scored 3.68:1 with white.
-        val onWhite = contrastRatio(ControlGreen, Color.White)
-        assertTrue("white on green is $onWhite:1", onWhite >= 4.5)
-        assertTrue("green on white is $onWhite:1", onWhite >= 4.5)
+    fun `the control blue is readable as text and as a background`() {
+        // White on the control blue (a filled button) and the blue on white (a text
+        // button) must both clear AA. This is the whole reason D100 uses `#1D4ED8`
+        // rather than the `BrandBlue` these controls carried before v0.17.15.
+        val onWhite = contrastRatio(ControlBlue, Color.White)
+        assertTrue("white on blue is $onWhite:1", onWhite >= 4.5)
+        assertTrue("blue on white is $onWhite:1", onWhite >= 4.5)
+    }
+
+    @Test
+    fun `the control blue covers the buttons that were under AA`() {
+        // D99 justified green with "the control blue scored 3.68:1 with white". That
+        // figure belonged to the *filled* buttons, which used `HeaderControl` `#3B82F6`;
+        // the text buttons used `BrandBlue` `#2563EB` at 5.17:1 and were already fine.
+        // One control blue now covers both, and it is the strongest of the three.
+        val control = contrastRatio(ControlBlue, Color.White)
+        val header = contrastRatio(HeaderControl, Color.White)
+        val brand = contrastRatio(BrandBlue, Color.White)
+        assertTrue("header blue is $header:1", header < 4.5)
+        assertTrue("brand blue is $brand:1", brand >= 4.5)
+        assertTrue("control blue $control:1 is not the strongest", control > brand)
     }
 
     private fun contrastRatio(a: Color, b: Color): Double {

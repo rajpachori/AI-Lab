@@ -44,7 +44,7 @@ import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.HeaderBackground
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
-import com.rajpachori.expensemanager.ui.theme.ControlGreen
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
 import com.rajpachori.expensemanager.ui.theme.Ink
@@ -163,7 +163,7 @@ fun BulkImportScreen(
                         }
                     },
                 ) {
-                    Text("Skip duplicates", color = ControlGreen, fontWeight = FontWeight.SemiBold)
+                    Text("Skip duplicates", color = ControlBlue, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
@@ -245,7 +245,7 @@ fun BulkImportScreen(
                 },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = ControlGreen),
+                colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
             ) {
                 if (busy) {
                     CircularProgressIndicator(

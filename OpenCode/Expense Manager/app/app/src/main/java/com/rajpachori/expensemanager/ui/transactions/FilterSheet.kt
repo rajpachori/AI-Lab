@@ -48,7 +48,7 @@ import com.rajpachori.expensemanager.ui.components.HeaderChip
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatAmountPlain
 import com.rajpachori.expensemanager.ui.format.parseAmountInput
-import com.rajpachori.expensemanager.ui.theme.ControlGreen
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Spacing
@@ -188,7 +188,7 @@ fun FilterSheet(
                 }
                 if (from != null || to != null) {
                     TextButton(onClick = { from = null; to = null }) {
-                        Text("Clear dates", color = ControlGreen)
+                        Text("Clear dates", color = ControlBlue)
                     }
                 }
             }
@@ -269,7 +269,7 @@ fun FilterSheet(
                             ),
                         )
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ControlGreen),
+                    colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
                 ) {
                     Text("Apply", fontWeight = FontWeight.SemiBold)
                 }
@@ -300,7 +300,7 @@ private fun DateField(
         TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = if (date == null) "$label: any" else "$label: ${date.format(dateFormatter)}",
-                color = if (date == null) InkMuted else ControlGreen,
+                color = if (date == null) InkMuted else ControlBlue,
             )
         }
     }
@@ -331,7 +331,7 @@ private fun DatePickerSheet(
                     } ?: onDismiss()
                 },
             ) {
-                Text("OK", color = ControlGreen)
+                Text("OK", color = ControlBlue)
             }
         },
         dismissButton = {

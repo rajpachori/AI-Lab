@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.15** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.16** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -578,6 +578,18 @@ so a different machine builds into `app/app/build/` as usual.
   was added. The launcher icon is the supplied rupee-cycle mark: white adaptive background,
   the logo keyed out of its white field into the 66dp safe zone, and a black monochrome
   layer for Android 13 themed icons. 459 unit tests pass. VersionCode is 52.
+- **0.17.16:** the green is withdrawn (D100). On device it read as awkward, so every
+  control - buttons, text buttons, switches, spinners, the direction chips, the
+  Trends/Categories chips and the default icon tint - is blue ``#1D4ED8`` again, and the
+  All Transactions ring is back to the header-gradient sweep with a ``#3B82F6`` disc.
+  The ring keeps its 180dp diameter and its step-down, and the multi-colour category
+  glyphs, the per-year trend bars and the rupee-cycle launcher icon are untouched.
+  The blue is ``#1D4ED8`` rather than the pre-D99 ``#2563EB``, and checking that turned
+  up an error in D99's reasoning: the 3.68:1 it quoted was the *filled* buttons'
+  ``#3B82F6``, not the ``#2563EB`` text buttons (5.17:1, already AA). ``#1D4ED8`` is
+  6.70:1 and unifies both. ``ControlGreen``, ``ControlGreenDark``, ``ControlGreenLight``
+  and ``DarkControlGreen`` are gone; ``ControlBlue`` replaces them. 460 unit tests pass.
+  VersionCode is 53.
 - **F17 verified (2026-12-13):** the device pass covered all three remaining stories at
   v0.17.12, and the epic is Done. Both real statements still pass, so the failing cases were
   made from copies in a temp directory - a middle page removed from the savings PDF (balance

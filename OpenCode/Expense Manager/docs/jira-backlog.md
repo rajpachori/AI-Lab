@@ -275,11 +275,16 @@ looked open after v0.17.0. Only F17-S02 was actually unbuilt.
 
 ### F18 - Green accent and multi-colour category markers
 
-Shipped in **v0.17.15** (epic LAB-112). A visual round requested on 2026-12-13: the
-controls turn green, the category glyphs and the trend bars stop being one blue, the
-All Transactions ring shrinks, and the launcher icon becomes the supplied rupee mark.
-D99 is the rule behind it - green means press, blue means selected - and it reverses
-D47's control colour only, not its structure.
+Shipped in **v0.17.15** (epic LAB-112), with the green withdrawn in **v0.17.16**. A
+visual round requested on 2026-12-13: the controls turn green, the category glyphs and
+the trend bars stop being one blue, the All Transactions ring shrinks, and the launcher
+icon becomes the supplied rupee mark. D99 was the rule behind it - green means press,
+blue means selected - and it reversed D47's control colour only, not its structure.
+
+The green did not survive a device check, so D100 put the controls and the ring back to
+blue while keeping everything else from the round. F18-S01 and F18-S03 are therefore the
+two stories that changed colour twice; their Jira descriptions record the green, and
+LAB-113 carries a comment with the reversal.
 
 | Local | Story | Jira | Status |
 | --- | --- | --- | --- |
@@ -287,19 +292,29 @@ D47's control colour only, not its structure.
 | F18-S02 | Every category glyph carries its own colour on every screen | LAB-114 | Done |
 | F18-S03 | The trend bars use one colour per year and the total ring is smaller | LAB-115 | Done |
 | F18-S04 | The launcher icon is the rupee-cycle mark on a white field | LAB-116 | Done |
+| F18-S05 | The green is withdrawn: controls and the ring return to blue `#1D4ED8` | LAB-117 | Done |
 
 Building F18-S02 exposed a palette defect worth recording: `chartPalette` had 28
 colours for 28 categories plus `Uncategorized`, so Maintenance and Uncategorized shared
 `ChartSlate`. A 29th colour, `ChartRust`, now carries Maintenance and the grey stays
 with "unknown". `CategoryPaletteTest` fails if two built-in categories ever share a
 colour again.
+
+F18-S05 also corrected D99's arithmetic. D99 justified the green with "the old control
+blue was 3.68:1 with white", but 3.68:1 is `#3B82F6` - the *filled* buttons and the
+header chip - while the `BrandBlue` `#2563EB` the text buttons used was 5.17:1 and
+already cleared AA. The green never fixed a contrast failure; it unified two blues that
+disagreed. `#1D4ED8` unifies them at 6.70:1, and `CategoryPaletteTest` pins all three
+ratios so the figure cannot drift back.
 ## Still open
 
 1. Board filter for the product view: `project = LAB AND labels = expense-manager`
-   (verified 2026-12-13: 110 items, 91 Done, 19 open — 18 To Do and `LAB-110` In Progress).
-   Apart from `LAB-110`, every open item belongs to one of three epics: F12 backend (7 —
-   the epic, LAB-73…77 and LAB-107), F13 sync (6) and F15 Play Store readiness (5). F17 is
-   the most recent epic to reach Done, closed on 2026-12-13 at v0.17.12; F14 closed the day
+   (verified 2026-12-13: 117 items, 97 Done, 20 open — 18 To Do, and `LAB-110` and
+   `LAB-111` In Progress).
+   Apart from `LAB-110` and `LAB-111`, every open item belongs to one of three epics: F12
+   backend (7 — the epic, LAB-73…77 and LAB-107), F13 sync (6) and F15 Play Store
+   readiness (5). F18 is the most recent epic to reach Done, shipped at v0.17.15 and
+   amended at v0.17.16; before it F17 closed on 2026-12-13 at v0.17.12, and F14 the day
    before when both SBI profiles were verified on the device at v0.17.11.
 
    Count each status side separately. The unfiltered query returns at most 100 rows and
@@ -463,3 +478,4 @@ Space **LAB**, label `expense-manager` on every item.
 | F18-S02 | LAB-114 |
 | F18-S03 | LAB-115 |
 | F18-S04 | LAB-116 |
+| F18-S05 | LAB-117 |

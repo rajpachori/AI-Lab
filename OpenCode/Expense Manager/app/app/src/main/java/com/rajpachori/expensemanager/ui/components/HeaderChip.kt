@@ -15,14 +15,14 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.rajpachori.expensemanager.ui.theme.ControlGreen
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.Radius
 
 /**
- * Pill button in the control palette: green with white text (D99). The selected state
- * adds a light outline instead of switching to a pale background, so every control
- * still reads as part of the app bar. Selection itself stays blue on rows, which is
- * why this is not `HeaderControl`.
+ * Pill button in the control palette: the control blue with white text (D100). The
+ * selected state adds a light outline instead of switching to a pale background, so
+ * every control still reads as part of the app bar. Selection itself stays on rows,
+ * which is why this is not `HeaderControl`.
  */
 @Composable
 fun HeaderChip(
@@ -40,7 +40,7 @@ fun HeaderChip(
             }
             .clickable(onClick = onClick),
         shape = shape,
-        color = ControlGreen,
+        color = ControlBlue,
         border = if (selected) {
             BorderStroke(1.5.dp, Color.White.copy(alpha = 0.9f))
         } else {

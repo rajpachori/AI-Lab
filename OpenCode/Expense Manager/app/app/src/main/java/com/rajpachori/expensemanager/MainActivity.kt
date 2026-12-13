@@ -27,7 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.ui.nav.AppNavHost
-import com.rajpachori.expensemanager.ui.theme.ControlGreen
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
@@ -84,7 +84,7 @@ private fun StartupScreen() {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                CircularProgressIndicator(color = ControlGreen)
+                CircularProgressIndicator(color = ControlBlue)
                 Text(
                     text = "Preparing your transactions",
                     style = MaterialTheme.typography.titleMedium,

@@ -19,8 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rajpachori.expensemanager.ui.theme.ControlGreen
-import com.rajpachori.expensemanager.ui.theme.ControlGreenLight
+import com.rajpachori.expensemanager.ui.theme.HeaderEnd
+import com.rajpachori.expensemanager.ui.theme.HeaderStart
 import com.rajpachori.expensemanager.ui.theme.Ink
 
 /**
@@ -28,9 +28,10 @@ import com.rajpachori.expensemanager.ui.theme.Ink
  * amount uses the same `MoneyText` as everywhere else so the ring cannot disagree
  * with the rows or the tree.
  *
- * 180dp rather than 228dp, in the control green (D99): the ring is the header's
- * summary, and the smaller diameter gives the rows below it back a screen's worth of
- * space without shrinking the amount.
+ * 180dp rather than 228dp (D99, kept by D100): the ring is the header's summary, and
+ * the smaller diameter gives the rows below it back a screen's worth of space without
+ * shrinking the amount. Its sweep is the header gradient, as before D99 - the ring is
+ * part of the header, not a control.
  */
 @Composable
 fun TotalRing(
@@ -45,7 +46,7 @@ fun TotalRing(
         Canvas(Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.sweepGradient(
-                    listOf(ControlGreenLight, ControlGreen, ControlGreenLight),
+                    listOf(HeaderStart, HeaderEnd, HeaderStart),
                 ),
                 style = Stroke(width = 12.dp.toPx()),
             )
@@ -56,7 +57,7 @@ fun TotalRing(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(ControlGreen),
+                    .background(HeaderEnd),
                 contentAlignment = Alignment.Center,
             ) {
                 ArrowUpRightIcon(size = 18.dp, tint = Color.White)

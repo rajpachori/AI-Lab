@@ -83,10 +83,9 @@ import com.rajpachori.expensemanager.ui.components.MoneyText
 import com.rajpachori.expensemanager.ui.components.MoreVertIcon
 import com.rajpachori.expensemanager.ui.components.NoteIcon
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
-import com.rajpachori.expensemanager.ui.theme.HeaderControl
 import com.rajpachori.expensemanager.ui.format.formatFullTimestamp
 import com.rajpachori.expensemanager.ui.format.formatTransactionTimestamp
-import com.rajpachori.expensemanager.ui.theme.ControlGreen
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
 import com.rajpachori.expensemanager.ui.theme.BrandBlueMid
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
@@ -137,7 +136,7 @@ fun TransactionInfoScreen(
             when {
                 state.loading -> CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = ControlGreen,
+                    color = ControlBlue,
                 )
 
                 state.transaction == null -> Text(
@@ -276,7 +275,7 @@ private fun TransactionContent(
                 .fillMaxWidth()
                 .height(48.dp),
             shape = RoundedCornerShape(Radius.md),
-            colors = ButtonDefaults.buttonColors(containerColor = ControlGreen),
+            colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
         ) {
             Text(
                 text = "Edit transaction",
@@ -515,7 +514,7 @@ private fun InstitutionRow(
                 onCheckedChange = onToggleDirection,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
-                    checkedTrackColor = ControlGreen,
+                    checkedTrackColor = ControlBlue,
                     uncheckedThumbColor = Color.White,
                     uncheckedTrackColor = Color(0xFFB9C3CF),
                 ),
@@ -614,7 +613,7 @@ private fun EditTransactionSheet(
                     }
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Add category…", color = ControlGreen) },
+                        text = { Text("Add category…", color = ControlBlue) },
                         onClick = {
                             categoryMenuOpen = false
                             addCategoryOpen = true
@@ -685,7 +684,7 @@ private fun EditTransactionSheet(
                         },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
-                            checkedTrackColor = ControlGreen,
+                            checkedTrackColor = ControlBlue,
                             uncheckedThumbColor = Color.White,
                             uncheckedTrackColor = Color(0xFFB9C3CF),
                         ),
@@ -729,7 +728,7 @@ private fun EditTransactionSheet(
                         )
                     },
                     enabled = merchant.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = ControlGreen),
+                    colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
                 ) {
                     Text("Save")
                 }
@@ -801,7 +800,7 @@ private fun AddCategoryDialog(
                 },
                 enabled = name.isNotBlank(),
             ) {
-                Text("Add", color = ControlGreen, fontWeight = FontWeight.SemiBold)
+                Text("Add", color = ControlBlue, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {

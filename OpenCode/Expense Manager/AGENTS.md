@@ -47,7 +47,7 @@ cd app
 .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug --console=plain
 ```
 
-- Every unit test must pass (459 tests, 0 failures at v0.17.15).
+- Every unit test must pass (460 tests, 0 failures at v0.17.16).
 - Build output is redirected outside the repo by
   `~/.gradle/init.d/local-build-dir.gradle` to
   `%LOCALAPPDATA%\Temp\opencode\em-build`. Never commit `build/`, `.gradle/`,
@@ -69,8 +69,8 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
 - **Direction is exactly two values:** Expense and Non Expense. `Income` is a
   **category**, not a direction.
 - **Refunds** contribute nothing to any total.
-- **Palette:** canvas `#DBEAFE`, header gradient `#60A5FA → #3B82F6`, controls green
-  `#15803D`, selected rows `#3B82F6` (blue means selection, green means press — D99),
+- **Palette:** canvas `#DBEAFE`, header gradient `#60A5FA → #3B82F6`, controls and the
+  total ring `#1D4ED8`, selected rows `#3B82F6` (D100 supersedes D99's control green),
   Manrope font.
 - **Account identity:** every bank/card row must resolve to
   `bank | SAVINGS or CREDIT_CARD | last4`. Unresolved rows **block** reconciliation.

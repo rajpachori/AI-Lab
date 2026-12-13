@@ -68,7 +68,7 @@ import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatRowDate
 import com.rajpachori.expensemanager.ui.format.monthShortName
 import com.rajpachori.expensemanager.ui.format.periodLabel
-import com.rajpachori.expensemanager.ui.theme.ControlGreen
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.HeaderControl
 import com.rajpachori.expensemanager.ui.theme.HeaderEnd
 import com.rajpachori.expensemanager.ui.theme.HeaderStart
@@ -155,7 +155,7 @@ fun TransactionListScreen(
             when {
                 state.loading -> CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = ControlGreen,
+                    color = ControlBlue,
                 )
 
                 state.error != null -> LoadError(
@@ -452,10 +452,10 @@ private fun TransactionListContent(
                     text = if (rows.size == 1) "Filtered · 1 transaction" else
                         "Filtered · ${rows.size} transactions",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ControlGreen,
+                    color = ControlBlue,
                 )
                 TextButton(onClick = onClearFilter) {
-                    Text("Clear", color = ControlGreen)
+                    Text("Clear", color = ControlBlue)
                 }
             }
         }
