@@ -1,6 +1,7 @@
 package com.rajpachori.expensemanager.data
 
 import android.content.Context
+import com.rajpachori.expensemanager.data.accounts.Account
 import com.rajpachori.expensemanager.data.accounts.AccountCatalogue
 import com.rajpachori.expensemanager.data.accounts.AccountRetirement
 import com.rajpachori.expensemanager.data.backup.DriveBackupManager
@@ -176,9 +177,17 @@ object AppGraph {
      * when no confirmed account claims it. Keeping this in one place is what stops one
      * account from being printed under two labels.
      */
-    fun accountLabel(transaction: Transaction): String? {
+    fun accountLabel(transaction: Transaction): String? = accountOf(transaction)?.displayName
+
+    /**
+     * The confirmed account a row belongs to, or null when none claims it (D90).
+     *
+     * The source picker groups by this rather than by the row's institution, because one
+     * account can be stored under several institution ids (D97).
+     */
+    fun accountOf(transaction: Transaction): Account? {
         if (!isReady) return null
-        return accounts.accountFor(transaction)?.displayName
+        return accounts.accountFor(transaction)
     }
 
     /**

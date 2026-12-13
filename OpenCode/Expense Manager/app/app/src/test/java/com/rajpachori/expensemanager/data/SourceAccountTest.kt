@@ -1,5 +1,7 @@
 package com.rajpachori.expensemanager.data
 
+import com.rajpachori.expensemanager.data.accounts.Account
+import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Institution
@@ -39,8 +41,14 @@ class SourceAccountTest {
             row("upi-on-card", Instrument.UPI),
         )
         val repository = FakeTransactionRepository(initial = rows)
+        val account = Account(
+            id = "acct_icici_credit_card_8002",
+            bank = "ICICI",
+            kind = AccountKind.CREDIT_CARD,
+            last4 = "8002",
+        )
 
-        val options = SourceAccount.all(repository) { "ICICI Card 8002" }
+        val options = SourceAccount.all(repository) { account }
 
         assertEquals(listOf("Cash", "Bank account", "ICICI Card 8002"), options.map { it.label })
     }
@@ -91,5 +99,90 @@ class SourceAccountTest {
         val cash = row("cash", Instrument.CASH, institution = null)
 
         assertEquals("cash", SourceAccount.keyOf(cash))
+    }
+
+    // One account, several institution ids (D97). The same card arrives as `inst_sbi` from
+    // SMS, `acct_sbi_credit_card_9555` from the resolve dialog and a third id from the
+    // historic importer. Grouping by the institution listed the account once per spelling,
+    // so the Source dropdown showed the same name two or three times.
+    private val card = Account(
+        id = "acct_sbi_credit_card_9555",
+        bank = "SBI",
+        kind = AccountKind.CREDIT_CARD,
+        last4 = "9555",
+    )
+
+    private fun sbiRow(id: String, institutionId: String, instrument: Instrument = Instrument.UPI) =
+        row(id, instrument, Institution(institutionId, "SBI", "9555"))
+
+    @Test
+    fun `one account under three institution ids is one option`() = runBlocking {
+        val repository = FakeTransactionRepository(
+            initial = listOf(
+                sbiRow("sms", "inst_sbi"),
+                sbiRow("resolved", "acct_sbi_credit_card_9555", Instrument.CREDIT_CARD),
+                sbiRow("historic", "hist_sbi_9555"),
+            ),
+        )
+
+        val options = SourceAccount.all(repository) { card }
+
+        assertEquals(listOf("Cash", "Bank account", "SBI Card 9555"), options.map { it.label })
+    }
+
+    @Test
+    fun `the merged option stores the account rather than one spelling`() = runBlocking {
+        val repository = FakeTransactionRepository(
+            initial = listOf(
+                sbiRow("sms", "inst_sbi"),
+                sbiRow("resolved", "acct_sbi_credit_card_9555", Instrument.CREDIT_CARD),
+            ),
+        )
+
+        val merged = SourceAccount.all(repository) { card }.last()
+
+        // Selecting an option writes its institution onto the row, so the merged entry must
+        // carry the account: otherwise picking it creates yet another spelling (D97).
+        assertEquals("acct_sbi_credit_card_9555", merged.institution?.id)
+        assertEquals("9555", merged.institution?.accountSuffix)
+        // A card account is a card however its rows were recorded, which is what stopped the
+        // picker offering `ICICI 8002` beside `ICICI Card 8002` (D88).
+        assertEquals(Instrument.CREDIT_CARD, merged.instrument)
+    }
+
+    @Test
+    fun `two accounts without a catalogue keep their own options`() = runBlocking {
+        val repository = FakeTransactionRepository(
+            initial = listOf(
+                sbiRow("one", "inst_sbi"),
+                sbiRow("two", "hist_sbi_9555"),
+            ),
+        )
+
+        val options = SourceAccount.all(repository)
+
+        // Nothing is confirmed, so there is no account to merge on: a bare suffix is not an
+        // identity (D90). Cash, Bank account and the two spellings.
+        assertEquals(4, options.size)
+    }
+
+    @Test
+    fun `different accounts stay apart even when both are confirmed`() = runBlocking {
+        val savings = Account("acct_sbi_savings_5525", "SBI", AccountKind.SAVINGS, "5525")
+        val repository = FakeTransactionRepository(
+            initial = listOf(
+                sbiRow("card-row", "inst_sbi"),
+                row("savings-row", Instrument.UPI, Institution("inst_sbi", "SBI", "5525")),
+            ),
+        )
+
+        val options = SourceAccount.all(repository) { row ->
+            if (row.institution?.accountSuffix == "5525") savings else card
+        }
+
+        assertEquals(
+            listOf("Cash", "Bank account", "SBI Card 9555", "SBI 5525"),
+            options.map { it.label },
+        )
     }
 }

@@ -45,7 +45,7 @@ class AddTransactionViewModel(
 
     private fun loadSources() {
         viewModelScope.launch {
-            val sources = SourceAccount.all(repository) { AppGraph.accountLabel(it) }
+            val sources = SourceAccount.all(repository, AppGraph::accountOf)
             _state.update { it.copy(sources = sources) }
         }
     }

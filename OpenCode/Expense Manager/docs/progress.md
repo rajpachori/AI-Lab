@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.12, F17 closed** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.13** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -548,6 +548,16 @@ so a different machine builds into `app/app/build/` as usual.
   passing or failing changed, so no statement that passed before fails now: the real SBI
   savings and card statements still report ok with no line named. 443 unit tests pass.
   VersionCode is 49.
+- **0.17.13:** the Source dropdown lists an account once (D97, F11-B01). One account can
+  reach the store under several institution ids - ``inst_sbi`` from an SMS,
+  ``acct_sbi_credit_card_9555`` from the resolve dialog, one from the historic importer -
+  and the picker grouped by the institution while labelling from the confirmed account, so
+  the same name appeared two or three times. Grouping now uses the resolved account, and a
+  merged entry stores the canonical ``Institution(account.id, bank, last4)``, so the
+  duplicates stop being created rather than only being hidden; a card account reports
+  ``Instrument.CREDIT_CARD`` whatever its rows recorded, which removes the route by which
+  selecting a duplicate rewrote a card purchase. No migration: old rows keep their ids and
+  still resolve to the same name. 447 unit tests pass. VersionCode is 50.
 - **F17 verified (2026-12-13):** the device pass covered all three remaining stories at
   v0.17.12, and the epic is Done. Both real statements still pass, so the failing cases were
   made from copies in a temp directory - a middle page removed from the savings PDF (balance

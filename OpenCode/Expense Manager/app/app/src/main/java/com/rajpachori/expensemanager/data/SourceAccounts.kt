@@ -1,5 +1,7 @@
 package com.rajpachori.expensemanager.data
 
+import com.rajpachori.expensemanager.data.accounts.Account
+import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.data.accounts.BankNames
 import com.rajpachori.expensemanager.model.Institution
 import com.rajpachori.expensemanager.model.Instrument
@@ -51,37 +53,53 @@ data class SourceAccount(
 
         suspend fun all(
             repository: TransactionRepository,
-            accountLabel: (Transaction) -> String? = { null },
+            accountOf: (Transaction) -> Account? = { null },
         ): List<SourceAccount> {
             val rows = runCatching { repository.snapshot() }.getOrDefault(emptyList())
-            val accounts = rows
-                .mapNotNull { it.institution }
-                .distinctBy { it.id to it.accountSuffix }
-                .map { institution ->
-                    val group = rows.filter { it.institution == institution }
-                    val instrument = group
-                        .map { it.instrument }
+
+            // The account is the identity (D97). One account can arrive under several
+            // institution ids - `inst_sbi` from an SMS, `acct_sbi_credit_card_9555` from the
+            // resolve dialog, and whatever the historic importer built - and grouping by the
+            // institution listed the same account once per spelling, under one name.
+            val groups = LinkedHashMap<String, MutableList<Transaction>>()
+            rows.forEach { row ->
+                val institution = row.institution ?: return@forEach
+                val account = accountOf(row)
+                val key = account?.id
+                    ?: "inst|${institution.id}|${institution.accountSuffix.orEmpty()}"
+                groups.getOrPut(key) { mutableListOf() } += row
+            }
+
+            val options = groups.values.map { group ->
+                val institution = group.firstNotNullOf { it.institution }
+                val account = group.firstNotNullOfOrNull { accountOf(it) }
+                val instrument = when {
+                    // A card account is a card however its rows were recorded. Reading the
+                    // instrument off the rows is what offered `ICICI 8002` beside
+                    // `ICICI Card 8002` and would have rewritten the row on selection (D88).
+                    account?.kind == AccountKind.CREDIT_CARD -> Instrument.CREDIT_CARD
+                    else -> group.map { it.instrument }
                         .firstOrNull { it != Instrument.UNKNOWN && it != Instrument.CASH }
                         ?: Instrument.BANK
-                    // The confirmed account names the row (D88). Falling back to the
-                    // instrument here is what made a card read "ICICI 8002" in the picker
-                    // while the screen showed "ICICI Card 8002".
-                    val resolved = group.firstNotNullOfOrNull { row ->
-                        accountLabel(row)?.takeIf { it.isNotBlank() }
-                    }
-                    SourceAccount(
-                        label = resolved ?: (
-                            institution.name +
-                                (if (instrument == Instrument.CREDIT_CARD) " Card" else "") +
-                                (institution.accountSuffix?.let { " $it" } ?: "")
-                            ),
-                        instrument = instrument,
-                        institution = institution,
-                    )
                 }
-                .filter { it.label.isNotBlank() }
-            return listOf(Cash, Bank) + accounts
+                SourceAccount(
+                    label = account?.displayName ?: fallbackLabel(institution, instrument),
+                    instrument = instrument,
+                    // Selecting an option writes this institution onto the row, so a merged
+                    // entry stores the account rather than whichever spelling came first.
+                    // That is what stops the duplicates being created again (D97).
+                    institution = account?.let { Institution(it.id, it.bank, it.last4) }
+                        ?: institution,
+                )
+            }.filter { it.label.isNotBlank() }
+
+            return listOf(Cash, Bank) + options
         }
+
+        private fun fallbackLabel(institution: Institution, instrument: Instrument): String =
+            institution.name +
+                (if (instrument == Instrument.CREDIT_CARD) " Card" else "") +
+                (institution.accountSuffix?.let { " $it" } ?: "")
 
         /**
          * A row's source identity for duplicate detection (D88): the account, not the
