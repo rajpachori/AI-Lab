@@ -1,6 +1,7 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.model.Direction
+import com.rajpachori.expensemanager.ui.format.formatInr
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -111,16 +112,20 @@ object SbiSavingsParser {
         val drafts = mutableListOf<Draft>()
         var expected = 0
         var skipped = 0
+        var unreadBand: List<StatementWord>? = null
+        var unreadPage = 0
+        var unreadReason: String? = null
+        var unreadDraft = -1
 
-        pageBands.forEach { (page, bands) ->
+        pageBands.forEachIndexed { pageIndex, (page, bands) ->
             val width = page.width
-            if (width <= 0f) return@forEach
+            if (width <= 0f) return@forEachIndexed
             val body = bodyOf(bands)
             val anchorIndexes = body.indices.filter { anchorDate(body[it], width) != null }
-            if (anchorIndexes.isEmpty()) return@forEach
+            if (anchorIndexes.isEmpty()) return@forEachIndexed
 
             val start = drafts.size
-            anchorIndexes.forEach { index ->
+            anchorIndexes.forEachIndexed { position, index ->
                 val band = body[index]
                 val date = anchorDate(band, width)
                 val cells = band.filter {
@@ -135,7 +140,22 @@ object SbiSavingsParser {
                 // was misread, so the row is counted as unread rather than guessed at.
                 val amount = if (debit != null && credit != null) null else debit ?: credit
                 expected++
-                if (date == null || amount == null) skipped++
+                if (date == null || amount == null) {
+                    // Remember the band, not a sentence: the narration that tells two rows on
+                    // the same date apart is only assembled after this loop (D96).
+                    if (unreadBand == null) {
+                        unreadBand = band
+                        unreadPage = pageIndex + 1
+                        unreadDraft = start + position
+                        unreadReason = when {
+                            date == null -> "the transaction date could not be read"
+                            debit != null && credit != null ->
+                                "both a debit and a credit were read"
+                            else -> "no amount could be read"
+                        }
+                    }
+                    skipped++
+                }
                 drafts += Draft(
                     date = date,
                     narration = "",
@@ -232,7 +252,19 @@ object SbiSavingsParser {
             periodEnd = period?.groupValues?.get(2)?.toDate(periodFormat),
             rows = rows,
             skipped = skipped,
-            control = controlOf(rows, summary, expected),
+            control = controlOf(
+                rows,
+                summary,
+                expected,
+                unreadBand?.let { band ->
+                    StatementOffending.line(
+                        page = unreadPage,
+                        band = band,
+                        description = drafts.getOrNull(unreadDraft)?.narration,
+                        reason = unreadReason,
+                    )
+                },
+            ),
         )
     }
 
@@ -294,6 +326,7 @@ object SbiSavingsParser {
         rows: List<StatementRow>,
         summary: Summary?,
         expected: Int,
+        unread: String?,
     ): StatementControl {
         if (rows.isEmpty()) return StatementControl(false, "No transactions were found.")
         if (summary == null || !summary.isComplete) {
@@ -301,13 +334,18 @@ object SbiSavingsParser {
         }
         val printed = summary.debitCount!! + summary.creditCount!!
         if (expected != rows.size) {
-            return StatementControl(false, "Read ${rows.size} of $expected dated rows.")
+            return StatementControl(
+                false,
+                "Read ${rows.size} of $expected dated rows.",
+                unread,
+            )
         }
         if (rows.size != printed) {
             return StatementControl(
                 false,
                 "Read ${rows.size} of $printed rows " +
                     "(${summary.debitCount} debit, ${summary.creditCount} credit).",
+                unread,
             )
         }
         val debits = rows.filter { it.direction == Direction.EXPENSE }.sumOf { it.amountMinor }
@@ -321,28 +359,55 @@ object SbiSavingsParser {
 
         val first = rows.first()
         val firstBalance = first.balanceMinor
-            ?: return StatementControl(false, "Closing balance missing on ${first.date}.")
+            ?: return StatementControl(
+                false,
+                "Closing balance missing on ${first.date}.",
+                StatementOffending.row(first, "no balance was read on this row"),
+            )
         // The opening balance is not printed beside the first row, so derive it from that
         // row: an expense lowered the balance to reach it, so the previous balance was higher.
         var running = firstBalance -
             (if (first.direction == Direction.NON_EXPENSE) first.amountMinor else 0L) +
             (if (first.direction == Direction.EXPENSE) first.amountMinor else 0L)
         if (running != summary.broughtForward) {
-            return StatementControl(false, "The opening balance does not match the printed one.")
+            return StatementControl(
+                false,
+                "The opening balance does not match the printed one.",
+                StatementOffending.row(
+                    first,
+                    "the printed Brought Forward is ${formatInr(summary.broughtForward!!)}",
+                ),
+            )
         }
         rows.forEach { row ->
             val balance = row.balanceMinor
-                ?: return StatementControl(false, "Closing balance missing on ${row.date}.")
+                ?: return StatementControl(
+                    false,
+                    "Closing balance missing on ${row.date}.",
+                    StatementOffending.row(row, "no balance was read on this row"),
+                )
             val expectedBalance = running -
                 (if (row.direction == Direction.EXPENSE) row.amountMinor else 0L) +
                 (if (row.direction == Direction.NON_EXPENSE) row.amountMinor else 0L)
             if (balance != expectedBalance) {
-                return StatementControl(false, "Balance chain breaks on ${row.date}.")
+                return StatementControl(
+                    false,
+                    "Balance chain breaks on ${row.date}.",
+                    StatementOffending.row(
+                        row,
+                        StatementOffending.balances(balance, expectedBalance),
+                    ),
+                )
             }
             running = balance
         }
         if (running != summary.closing) {
-            return StatementControl(false, "The closing balance does not match the printed one.")
+            return StatementControl(
+                false,
+                "The closing balance does not match the printed one.",
+                "Printed closing balance ${formatInr(summary.closing!!)}, " +
+                    "the last row leaves ${formatInr(running)}.",
+            )
         }
         return StatementControl(true, "${rows.size} rows reconciled to the closing balance.")
     }

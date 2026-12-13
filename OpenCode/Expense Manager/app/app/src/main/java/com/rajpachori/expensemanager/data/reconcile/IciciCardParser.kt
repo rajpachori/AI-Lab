@@ -59,8 +59,9 @@ object IciciCardParser {
         val rows = mutableListOf<StatementRow>()
         var expected = 0
         var skipped = 0
+        var offending: String? = null
 
-        pageBands.forEach { bands ->
+        pageBands.forEachIndexed { pageIndex, bands ->
             val anchorIndexes = bands.indices.filter { dateOf(bands[it]) != null }
             expected += anchorIndexes.size
 
@@ -70,6 +71,12 @@ object IciciCardParser {
                 val amount = StatementColumns.moneyIn(band, AMOUNT_START).lastOrNull()
                 val amountMinor = amount?.let { StatementColumns.toMinor(it.text) }
                 if (amountMinor == null) {
+                    // The amount column is the one thing this layout can lose, and the row
+                    // text is only available here (D96).
+                    if (offending == null) {
+                        offending = StatementOffending.line(pageIndex + 1, band) +
+                            " — no amount could be read"
+                    }
                     skipped++
                     return@forEach
                 }
@@ -99,7 +106,7 @@ object IciciCardParser {
             periodEnd = period?.groupValues?.get(2)?.toDate(periodFormat),
             rows = rows,
             skipped = skipped,
-            control = controlOf(rows.size, expected),
+            control = controlOf(rows.size, expected, offending),
         )
     }
 
@@ -123,10 +130,14 @@ object IciciCardParser {
         return builder.toString().replace(Regex("\\s+"), " ").trim()
     }
 
-    private fun controlOf(read: Int, expected: Int): StatementControl {
+    private fun controlOf(read: Int, expected: Int, offending: String?): StatementControl {
         if (expected == 0) return StatementControl(false, "No transaction lines were found.")
         if (read != expected) {
-            return StatementControl(false, "Read $read of $expected transaction lines.")
+            return StatementControl(
+                false,
+                "Read $read of $expected transaction lines.",
+                offending,
+            )
         }
         return StatementControl(true, "$expected transaction lines read.")
     }

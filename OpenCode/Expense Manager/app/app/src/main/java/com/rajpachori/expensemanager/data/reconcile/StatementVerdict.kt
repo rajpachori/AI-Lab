@@ -14,6 +14,7 @@ data class StatementVerdict(
     val rows: Int,
     val ok: Boolean,
     val detail: String,
+    val offending: String? = null,
 )
 
 object StatementVerdicts {
@@ -34,6 +35,7 @@ object StatementVerdicts {
                 rows = statement.rows.size,
                 ok = control?.ok != false,
                 detail = control?.detail ?: "${statement.rows.size} rows read.",
+                offending = control?.offending,
             )
         }
         val skipped = failures.map { failure ->

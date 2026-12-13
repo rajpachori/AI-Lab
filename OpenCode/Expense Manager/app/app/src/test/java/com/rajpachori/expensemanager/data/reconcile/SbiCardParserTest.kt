@@ -190,4 +190,31 @@ class SbiCardParserTest {
 
         assertNull(SbiCardParser.parse("x.pdf", listOf(withoutMask)))
     }
+    // F17-S02 / D96: a failed control names the line it stopped on, not only a count.
+    @Test
+    fun `an unread marker names the line it could not read`() {
+        val statement = parse(thirdMarker = "Z")
+
+        val control = statement.control!!
+        assertFalse(control.ok)
+        assertEquals("Read 2 of 3 dated rows.", control.detail)
+        val offending = control.offending!!
+        assertTrue(offending, offending.startsWith("Page 1: "))
+        assertTrue(offending, offending.contains("UPI-EXAMPLE MERCHANT"))
+        assertTrue(offending, offending.contains("marker \"Z\" is not in the legend"))
+    }
+
+    @Test
+    fun `a line with no amount says so`() {
+        val statement = parse(thirdAmount = null)
+
+        val offending = statement.control!!.offending!!
+        assertTrue(offending, offending.contains("UPI-EXAMPLE MERCHANT"))
+        assertTrue(offending, offending.endsWith("— no amount could be read"))
+    }
+
+    @Test
+    fun `a complete statement names nothing`() {
+        assertNull(parse().control!!.offending)
+    }
 }

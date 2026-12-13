@@ -3,6 +3,7 @@ package com.rajpachori.expensemanager.data.reconcile
 import com.rajpachori.expensemanager.model.Direction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -112,5 +113,36 @@ class IciciSavingsParserTest {
     @Test
     fun `rows carry no clock because the layout has none`() {
         assertTrue(parse().rows.all { it.time == null })
+    }
+
+    // F17-S02 / D96: a broken balance chain names the row and both figures.
+    @Test
+    fun `a broken chain names the row and both balances`() {
+        val statement = parse(secondBalance = "26869.44")
+
+        val control = statement.control!!
+        assertFalse(control.ok)
+        assertEquals("Balance chain breaks on 2026-01-01.", control.detail)
+        val offending = control.offending!!
+        assertTrue(offending, offending.contains("2026-01-01"))
+        assertTrue(offending, offending.contains("SALARY"))
+        assertTrue(offending, offending.contains("printed ₹26,869.44, expected ₹26,868.44"))
+    }
+
+    @Test
+    fun `a row with no amount names itself`() {
+        val statement = parse(secondAmount = null)
+
+        val control = statement.control!!
+        assertFalse(control.ok)
+        val offending = control.offending!!
+        assertTrue(offending, offending.startsWith("Page 1: "))
+        assertTrue(offending, offending.contains("SALARY"))
+        assertTrue(offending, offending.contains("amount columns were read, expected 2"))
+    }
+
+    @Test
+    fun `a complete statement names nothing`() {
+        assertNull(parse().control!!.offending)
     }
 }

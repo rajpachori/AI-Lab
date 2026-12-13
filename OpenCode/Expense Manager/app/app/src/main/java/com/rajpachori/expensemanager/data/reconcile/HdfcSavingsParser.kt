@@ -124,19 +124,31 @@ object HdfcSavingsParser {
         if (rows.isEmpty()) return StatementControl(false, "No transactions were read.")
         val first = rows.first()
         val firstBalance = first.balanceMinor
-            ?: return StatementControl(false, "Closing balance missing on ${first.date}.")
+            ?: return StatementControl(
+                false,
+                "Closing balance missing on ${first.date}.",
+                StatementOffending.row(first, "no balance was read on this row"),
+            )
         val opening = firstBalance -
             (if (first.direction == Direction.NON_EXPENSE) first.amountMinor else 0L) +
             (if (first.direction == Direction.EXPENSE) first.amountMinor else 0L)
         var running = opening
         rows.forEach { row ->
             val balance = row.balanceMinor
-                ?: return StatementControl(false, "Closing balance missing on ${row.date}.")
+                ?: return StatementControl(
+                    false,
+                    "Closing balance missing on ${row.date}.",
+                    StatementOffending.row(row, "no balance was read on this row"),
+                )
             val expected = running -
                 (if (row.direction == Direction.EXPENSE) row.amountMinor else 0L) +
                 (if (row.direction == Direction.NON_EXPENSE) row.amountMinor else 0L)
             if (balance != expected) {
-                return StatementControl(false, "Balance chain breaks on ${row.date}.")
+                return StatementControl(
+                    false,
+                    "Balance chain breaks on ${row.date}.",
+                    StatementOffending.row(row, StatementOffending.balances(balance, expected)),
+                )
             }
             running = balance
         }

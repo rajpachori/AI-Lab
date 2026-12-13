@@ -213,4 +213,26 @@ class SbiSavingsParserTest {
 
         assertNull(SbiSavingsParser.parse("x.pdf", listOf(withoutHeader)))
     }
+
+    // F17-S02 / D96: a broken balance chain names the row and both figures.
+    @Test
+    fun `a broken chain names the row and both balances`() {
+        // Row 2 credits 500.00 onto 41,467.42, so 41,947.42 is the only balance that
+        // continues the chain; the fixture prints one rupee more.
+        val statement = parse(secondBalance = "41,948.42")
+
+        val control = statement.control!!
+        assertFalse(control.ok)
+        assertEquals("Balance chain breaks on 2026-01-02.", control.detail)
+        val offending = control.offending!!
+        assertTrue(offending, offending.contains("2026-01-02"))
+        assertTrue(offending, offending.contains("SALARY CREDIT"))
+        assertTrue(offending, offending.contains("₹500"))
+        assertTrue(offending, offending.contains("printed ₹41,948.42, expected ₹41,947.42"))
+    }
+
+    @Test
+    fun `a complete statement names nothing`() {
+        assertNull(parse().control!!.offending)
+    }
 }

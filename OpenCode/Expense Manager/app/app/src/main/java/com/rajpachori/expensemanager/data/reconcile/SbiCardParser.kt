@@ -101,10 +101,11 @@ object SbiCardParser {
         val rows = mutableListOf<StatementRow>()
         var expected = 0
         var skipped = 0
+        var offending: String? = null
 
-        pageBands.forEach { (page, bands) ->
+        pageBands.forEachIndexed { pageIndex, (page, bands) ->
             val width = page.width
-            if (width <= 0f) return@forEach
+            if (width <= 0f) return@forEachIndexed
             val anchors = bands.indices.mapNotNull { index ->
                 dateOf(bands[index], width)?.let { index to it }
             }
@@ -125,6 +126,16 @@ object SbiCardParser {
                 val credit = marker != null && marker in creditMarkers
                 val debit = marker != null && marker in debitMarkers
                 if (amountMinor == null || !(credit || debit)) {
+                    // Name the line while the printed words are still here: by the results
+                    // screen the row is gone and only the count survives (D96).
+                    if (offending == null) {
+                        offending = StatementOffending.line(pageIndex + 1, band) +
+                            when {
+                                amountMinor == null -> " — no amount could be read"
+                                marker == null -> " — no debit/credit marker after the amount"
+                                else -> " — marker \"$marker\" is not in the legend"
+                            }
+                    }
                     skipped++
                     return@forEach
                 }
@@ -156,7 +167,7 @@ object SbiCardParser {
             periodEnd = period?.groupValues?.get(2)?.toPeriodDate(),
             rows = rows,
             skipped = skipped,
-            control = controlOf(rows, summary, expected),
+            control = controlOf(rows, summary, expected, offending),
         )
     }
 
@@ -242,13 +253,18 @@ object SbiCardParser {
         rows: List<StatementRow>,
         summary: Summary?,
         expected: Int,
+        offending: String?,
     ): StatementControl {
         if (rows.isEmpty()) return StatementControl(false, "No transactions were found.")
         if (summary == null || !summary.isComplete) {
             return StatementControl(false, "The statement summary could not be read.")
         }
         if (rows.size != expected) {
-            return StatementControl(false, "Read ${rows.size} of $expected dated rows.")
+            return StatementControl(
+                false,
+                "Read ${rows.size} of $expected dated rows.",
+                offending,
+            )
         }
         val debits = rows.filter { it.direction == Direction.EXPENSE }.sumOf { it.amountMinor }
         // The summary counts fees, taxes and interest apart from purchases, but both are

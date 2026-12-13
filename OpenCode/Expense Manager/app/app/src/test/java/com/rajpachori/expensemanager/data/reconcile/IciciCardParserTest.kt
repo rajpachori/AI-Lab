@@ -90,4 +90,23 @@ class IciciCardParserTest {
 
         assertNull(IciciCardParser.parse("x.pdf", listOf(page)))
     }
+
+    // F17-S02 / D96: a failed control names the line it stopped on.
+    @Test
+    fun `a line with no amount names itself`() {
+        val statement = parse(secondAmount = null)
+
+        val control = statement.control!!
+        assertFalse(control.ok)
+        assertEquals("Read 1 of 2 transaction lines.", control.detail)
+        val offending = control.offending!!
+        assertTrue(offending, offending.startsWith("Page 1: "))
+        assertTrue(offending, offending.contains("AMAZON PAY"))
+        assertTrue(offending, offending.endsWith("— no amount could be read"))
+    }
+
+    @Test
+    fun `a complete statement names nothing`() {
+        assertNull(parse().control!!.offending)
+    }
 }

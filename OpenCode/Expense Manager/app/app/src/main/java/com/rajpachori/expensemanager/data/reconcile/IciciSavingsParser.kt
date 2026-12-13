@@ -1,6 +1,7 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.model.Direction
+import com.rajpachori.expensemanager.ui.format.formatInr
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -77,18 +78,34 @@ object IciciSavingsParser {
         val drafts = mutableListOf<Draft>()
         var expected = 0
         var skipped = 0
+        var unreadBand: List<StatementWord>? = null
+        var unreadPage = 0
+        var unreadReason: String? = null
+        var unreadDraft = -1
 
-        pageBands.forEach { bands ->
+        pageBands.forEachIndexed { pageIndex, bands ->
             val body = bodyOf(bands)
             val anchorIndexes = body.indices.filter { anchorDate(body[it]) != null }
-            if (anchorIndexes.isEmpty()) return@forEach
+            if (anchorIndexes.isEmpty()) return@forEachIndexed
 
             val start = drafts.size
-            anchorIndexes.forEach { index ->
+            anchorIndexes.forEachIndexed { position, index ->
                 val band = body[index]
                 val date = anchorDate(band)
                 val cells = StatementColumns.moneyIn(band, AMOUNT_START)
-                if (date == null || cells.size != 2) skipped++
+                if (date == null || cells.size != 2) {
+                    if (unreadBand == null) {
+                        unreadBand = band
+                        unreadPage = pageIndex + 1
+                        unreadDraft = start + position
+                        unreadReason = if (date == null) {
+                            "the transaction date could not be read"
+                        } else {
+                            "${cells.size} amount columns were read, expected 2"
+                        }
+                    }
+                    skipped++
+                }
                 val amount = cells.getOrNull(cells.size - 2)
                 val balance = cells.lastOrNull()
                 val isDeposit = amount != null && amount.x1 > DEPOSIT_CUT
@@ -183,7 +200,18 @@ object IciciSavingsParser {
             periodEnd = period?.groupValues?.get(2)?.toDate(periodFormat),
             rows = rows,
             skipped = skipped,
-            control = controlOf(rows, expected),
+            control = controlOf(
+                rows,
+                expected,
+                unreadBand?.let { band ->
+                    StatementOffending.line(
+                        page = unreadPage,
+                        band = band,
+                        description = drafts.getOrNull(unreadDraft)?.narration,
+                        reason = unreadReason,
+                    )
+                },
+            ),
         )
     }
 
@@ -239,14 +267,26 @@ object IciciSavingsParser {
         ?.text
         ?.toDate(dateFormat)
 
-    private fun controlOf(rows: List<StatementRow>, expected: Int): StatementControl {
+    private fun controlOf(
+        rows: List<StatementRow>,
+        expected: Int,
+        unread: String?,
+    ): StatementControl {
         if (expected == 0) return StatementControl(false, "No transactions were found.")
         if (rows.size != expected) {
-            return StatementControl(false, "Read ${rows.size} of $expected dated rows.")
+            return StatementControl(
+                false,
+                "Read ${rows.size} of $expected dated rows.",
+                unread,
+            )
         }
         val first = rows.first()
         val firstBalance = first.balanceMinor
-            ?: return StatementControl(false, "Closing balance missing on ${first.date}.")
+            ?: return StatementControl(
+                false,
+                "Closing balance missing on ${first.date}.",
+                StatementOffending.row(first, "no balance was read on this row"),
+            )
         // The statement prints no opening balance, so derive it from the first row: an
         // expense lowered the balance to reach it, so the previous balance was higher.
         var running = firstBalance -
@@ -254,12 +294,23 @@ object IciciSavingsParser {
             (if (first.direction == Direction.EXPENSE) first.amountMinor else 0L)
         rows.forEach { row ->
             val balance = row.balanceMinor
-                ?: return StatementControl(false, "Closing balance missing on ${row.date}.")
+                ?: return StatementControl(
+                    false,
+                    "Closing balance missing on ${row.date}.",
+                    StatementOffending.row(row, "no balance was read on this row"),
+                )
             val expectedBalance = running -
                 (if (row.direction == Direction.EXPENSE) row.amountMinor else 0L) +
                 (if (row.direction == Direction.NON_EXPENSE) row.amountMinor else 0L)
             if (balance != expectedBalance) {
-                return StatementControl(false, "Balance chain breaks on ${row.date}.")
+                return StatementControl(
+                    false,
+                    "Balance chain breaks on ${row.date}.",
+                    StatementOffending.row(
+                        row,
+                        StatementOffending.balances(balance, expectedBalance),
+                    ),
+                )
             }
             running = balance
         }

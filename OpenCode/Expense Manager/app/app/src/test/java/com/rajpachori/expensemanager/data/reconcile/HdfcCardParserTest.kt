@@ -51,4 +51,34 @@ class HdfcCardParserTest {
         assertTrue(row.description.contains("CREDIT CARD PAYMENT"))
         assertTrue(statement.control?.ok == true)
     }
+
+    // F17-S02 / D96: a line that matched the date|time shape but yielded no amount names
+    // itself, so the person can look at that row on the PDF.
+    @Test
+    fun `a line with no amount names itself`() {
+        val lines = listOf(
+            "Credit Card No. 552260XXXXXX2205",
+            "16/11/2025| 18:08 EMI LIFE STYLE INTERNATIONAL + 192 C 7,252.14 l",
+            "21/11/2025| 00:00 PETRO SURCHARGE WAIVER",
+        )
+
+        val statement = HdfcCardParser.parse("card.pdf", lines)!!
+
+        val control = statement.control!!
+        assertEquals(false, control.ok)
+        assertEquals("Read 1 of 2 transaction lines.", control.detail)
+        val offending = control.offending!!
+        assertTrue(offending, offending.startsWith("Line: "))
+        assertTrue(offending, offending.contains("21/11/2025| 00:00 PETRO SURCHARGE WAIVER"))
+    }
+
+    @Test
+    fun `a complete statement names nothing`() {
+        val lines = listOf(
+            "Credit Card No. 552260XXXXXX2205",
+            "16/11/2025| 18:08 EMI LIFE STYLE INTERNATIONAL + 192 C 7,252.14 l",
+        )
+
+        assertEquals(null, HdfcCardParser.parse("card.pdf", lines)!!.control!!.offending)
+    }
 }

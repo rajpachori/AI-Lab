@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.11** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.12** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -537,6 +537,17 @@ so a different machine builds into `app/app/build/` as usual.
   became 35 matched, 1 possible and 1 missing out of 37. The one remaining possible is a real
   question - a fuel purchase at Rs 434.67 against the app's Rs 430.37, exactly 1% more - and
   the one remaining missing is genuinely absent. 424 unit tests pass. VersionCode is 48.
+- **0.17.12:** a rejected statement names the line that failed it (D96, F17-S02). A control
+  used to report a count - ``Read 3 of 4 dated rows`` - which says something is wrong and
+  nothing about what to look at, and by the results screen the row is gone. Each parser now
+  records the first offending line while it still holds the printed words: the page, the
+  line as printed, the narration when the layout wraps it above and below the date, and the
+  reason (no amount, both columns read, a marker outside the legend, a date that would not
+  parse). A broken balance chain names the row and both figures, printed against expected.
+  The verdict screen and the results card print it under the failed check. Nothing about
+  passing or failing changed, so no statement that passed before fails now: the real SBI
+  savings and card statements still report ok with no line named. 443 unit tests pass.
+  VersionCode is 49.
 - **Repository layout (2026-12-09):** the project moved from `C:\OpenCode\Expense Manager`
   to `C:\AI-Lab\OpenCode\Expense Manager`, one folder inside the private **AI-Lab**
   umbrella repository (git root `C:\AI-Lab`), and GitHub mirrors the same tree. Only
@@ -703,7 +714,7 @@ not require admin changes (D75).
 | 2026-12-11 | ICICI rows carry no clock because neither layout prints one, so same-day ordering and minute-level matching use the date alone | - |
 | 2026-12-11 | SBI savings and SBI credit card statements are still unsupported; the detector routes HDFC and ICICI only (D86, LAB-87/LAB-88) | - |
 | 2026-12-11 | Re-timing a row to its receipt time changes its position in same-day sorting and its minute-level reconciliation match, and an already-exported mismatch Excel will not line up with the new time (D84) | — |
-| 2026-12-11 | The completeness verdict names the failed check but not yet the offending statement row, beyond the date the parser's sentence already includes (D85; LAB-104) | — |
+| 2026-12-13 | A failed control names only the first offending line, so a statement with several bad rows has to be corrected one row at a time to surface the rest (D96) | - |
 | 2026-12-11 | An incomplete statement still runs matching and still shows results; only the mismatch Excel is withheld, so a weak file is diagnosed rather than blocked (D85) | — |
 
 ## How to resume in a fresh session

@@ -794,6 +794,16 @@ private fun StatementReview(
                             style = MaterialTheme.typography.bodySmall,
                             color = if (verdict.ok) InkMuted else ErrorRed,
                         )
+                        // The line the check stopped on (F17-S02, D96). The parser records it
+                        // while the printed words are still available, so the verdict can
+                        // name it instead of leaving a count to argue with.
+                        verdict.offending?.let { line ->
+                            Text(
+                                text = line,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = InkMuted,
+                            )
+                        }
                     }
                 }
             }
@@ -1277,6 +1287,13 @@ private fun OutcomeCard(outcome: ReconcileOutcome) {
                             style = MaterialTheme.typography.bodySmall,
                             color = ErrorRed,
                         )
+                        control.offending?.let { line ->
+                            Text(
+                                text = line,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = InkMuted,
+                            )
+                        }
                     }
                 }
             }

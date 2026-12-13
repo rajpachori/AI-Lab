@@ -41,22 +41,33 @@ object HdfcCardParser {
         }
 
         val rows = mutableListOf<StatementRow>()
+        var unread: String? = null
         lines.forEach { raw ->
             val line = raw.trim()
             val match = linePattern.matchEntire(line) ?: return@forEach
             val (dateText, timeText, rest) = match.destructured
-            val amount = amountPattern.findAll(rest).lastOrNull() ?: return@forEach
+            val amount = amountPattern.findAll(rest).lastOrNull()
+            if (amount == null) {
+                if (unread == null) unread = StatementOffending.text("Line", line)
+                return@forEach
+            }
             val amountMinor = amount.groupValues[1]
                 .replace(",", "")
                 .toBigDecimalOrNull()
                 ?.movePointRight(2)
                 ?.setScale(0, RoundingMode.HALF_UP)
                 ?.toLong()
-                ?: return@forEach
+            if (amountMinor == null) {
+                if (unread == null) unread = StatementOffending.text("Line", line)
+                return@forEach
+            }
             val description = rest.substring(0, amount.range.first)
                 .replace(Regex("""(?:\s*[+-]\s*\d+|\s*[+-])+\s*$"""), "")
                 .trim()
-            if (description.isBlank()) return@forEach
+            if (description.isBlank()) {
+                if (unread == null) unread = StatementOffending.text("Line", line)
+                return@forEach
+            }
 
             val isCredit = Regex("""\+\s*[C₹]\s*[\d,]+\.\d{2}""").containsMatchIn(rest) ||
                 listOf("PAYMENT", "REFUND", "CASHBACK", "REVERSAL", "WAIVER")
@@ -82,7 +93,7 @@ object HdfcCardParser {
             periodStart = periodStart,
             periodEnd = periodEnd,
             rows = rows,
-            control = cardControl(lines, rows),
+            control = cardControl(lines, rows, unread),
         )
     }
 
@@ -93,6 +104,7 @@ object HdfcCardParser {
     private fun cardControl(
         lines: List<String>,
         rows: List<StatementRow>,
+        unread: String?,
     ): StatementControl {
         val transactionLines = lines.count { linePattern.matches(it.trim()) }
         if (transactionLines == 0) {
@@ -102,6 +114,7 @@ object HdfcCardParser {
             return StatementControl(
                 false,
                 "Read ${rows.size} of $transactionLines transaction lines.",
+                unread,
             )
         }
         return StatementControl(true, "$transactionLines transaction lines read.")

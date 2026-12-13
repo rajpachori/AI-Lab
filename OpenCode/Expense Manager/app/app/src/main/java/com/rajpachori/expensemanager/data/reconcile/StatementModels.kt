@@ -49,10 +49,17 @@ data class StatementRow(
     val balanceMinor: Long? = null,
 )
 
-/** Independent parser check: did we read the whole statement? */
+/**
+ * Independent parser check: did we read the whole statement?
+ *
+ * [detail] says which check failed; [offending] names the first line it stopped on
+ * (F17-S02, D96). Both are written by the parser that failed, because only it still has the
+ * printed words — the row is gone by the time the results screen sees the statement.
+ */
 data class StatementControl(
     val ok: Boolean,
     val detail: String,
+    val offending: String? = null,
 )
 
 data class ParsedStatement(
