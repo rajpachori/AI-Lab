@@ -34,7 +34,7 @@ The feature level is modelled as **Epic** unless the project turns out to have a
 | F08 | Exports | 5 | 0.5.0, 0.7.0, D42, D69 |
 | F09 | Persistence, backup and restore | 6 | 0.2.0–0.3.0, 0.14.0, D28, D60, D62 |
 | F10 | Statement reconciliation | 7 | 0.15.0–0.15.3, D64–D67 |
-| F11 | Accounts and identity gate | 6 | 0.15.2, 0.16.0–0.16.3, D66, D68, D70, D71 |
+| F11 | Accounts and identity gate | 6 | 0.15.2, 0.16.0–0.16.3, 0.17.13, D66, D68, D70, D71, D97 |
 | F12 | Backend API (S11) | 6 | Pending, v0.19.0 |
 | F13 | Sync (S12) | 5 | Pending, v0.19.0 |
 | F14 | ICICI and SBI statement profiles | 7 | 0.17.4–0.17.11, D86, D91, D92, D94, D95 |
@@ -275,15 +275,15 @@ looked open after v0.17.0. Only F17-S02 was actually unbuilt.
 ## Still open
 
 1. Board filter for the product view: `project = LAB AND labels = expense-manager`
-   (verified 2026-12-13: 101 items, 83 Done, 18 To Do). Every open item belongs to one of
-   three epics: F12 backend (7 — the epic, LAB-73…77 and LAB-107), F13 sync (6) and F15
-   Play Store readiness (5). F17 is the most recent epic to reach Done, closed on
-   2026-12-13 at v0.17.12; F14 closed the day before when both SBI profiles were verified
-   on the device at v0.17.11.
+   (verified 2026-12-13: 110 items, 91 Done, 19 open — 18 To Do and `LAB-110` In Progress).
+   Apart from `LAB-110`, every open item belongs to one of three epics: F12 backend (7 —
+   the epic, LAB-73…77 and LAB-107), F13 sync (6) and F15 Play Store readiness (5). F17 is
+   the most recent epic to reach Done, closed on 2026-12-13 at v0.17.12; F14 closed the day
+   before when both SBI profiles were verified on the device at v0.17.11.
 
-   Count with a status filter, not from one unfiltered query: the board returns at most
-   100 rows and silently drops the rest, so `LAB-107` was missing from earlier totals and
-   the figure recorded here as "83 Done, 17 To Do" was that cap rather than the board.
+   Count each status side separately. The unfiltered query returns at most 100 rows and
+   silently drops the rest, so an earlier figure here of "83 Done, 17 To Do" was a sample of
+   the first 100 keys rather than the board — the real split was 91 and 18.
 2. Known-gap items not yet turned into tickets — for example per-column export
    selection, an import preview with column remapping, and restore/undo for
    soft-deleted rows. These are documented in `docs/progress.md` under Known gaps /
