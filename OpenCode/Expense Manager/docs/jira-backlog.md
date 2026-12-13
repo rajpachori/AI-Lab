@@ -299,12 +299,19 @@ Raised during device testing. `F04-B01` and `F02-B01` came from the v0.17.0 pass
 | F04-B01 | Transaction rows in Search and All Transactions omit the year | F04 list/search | LAB-108 |
 | F02-B01 | SMS-captured transactions default to 12:00 AM instead of a real time | F02 SMS parsing | LAB-109 |
 | F11-B01 | The Source dropdown lists one account once per institution id | F11 accounts | LAB-110 |
+| F11-B02 | An empty `Add new accounts?` dialog opens over the untouched Reconcile screen | F11 reconcile | LAB-111 |
 
 `F11-B01` is D97: the picker grouped by the row's institution while labelling from the
 confirmed account, so one account stored under `inst_sbi` and `acct_sbi_credit_card_9555`
-appeared twice under one name. Raised 2026-12-13 and fixed in v0.17.13. `LAB-110` is a Bug
-whose parent could not be set after creation through the MCP tool — it belongs under the F11
-epic (`LAB-65`).
+appeared twice under one name. Raised 2026-12-13 and fixed in v0.17.13.
+
+`F11-B02` is D98: the add-accounts dialog was seeded from the draft, and a finished run
+saves an empty account list, so re-entering Reconcile opened the dialog with nothing in it.
+Raised 2026-12-13 and fixed in v0.17.14.
+
+Both `LAB-110` and `LAB-111` are Bugs whose parent could not be set through the MCP tool —
+neither at creation (`parent` is accepted but ignored) nor afterwards. They belong under the
+F11 epic (`LAB-65`).
 
 `F04-B01` is a formatting rule: `formatRowDate` uses `d MMM`, which is right for a
 month- or year-scoped list and wrong for All Transactions and Search.
@@ -429,3 +436,4 @@ Space **LAB**, label `expense-manager` on every item.
 | F04-B01 | LAB-108 |
 | F02-B01 | LAB-109 |
 | F11-B01 | LAB-110 |
+| F11-B02 | LAB-111 |

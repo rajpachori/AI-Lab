@@ -2,6 +2,7 @@ package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.data.Fixtures
 import com.rajpachori.expensemanager.data.accounts.AccountGateReport
+import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.data.accounts.AccountState
 import com.rajpachori.expensemanager.data.accounts.UnresolvedAccountGroup
 import org.junit.Assert.assertEquals
@@ -94,5 +95,28 @@ class ReconcileDraftTest {
 
         assertNull(store.draft)
         assertNull(written)
+    }
+
+    // D98: the add-accounts dialog is opened by having accounts to confirm. A finished run
+    // saves an empty list, and reading that as "show the dialog" popped an empty
+    // `Add new accounts?` over an untouched screen, whose Cancel discarded the batch.
+    @Test
+    fun `nothing to confirm means no dialog`() {
+        assertNull(pendingConfirmations(emptyList()) { false })
+        assertNull(
+            pendingConfirmations(listOf(PendingAccount("SBI", AccountKind.CREDIT_CARD, "9555"))) {
+                true
+            },
+        )
+    }
+
+    @Test
+    fun `only the accounts the catalogue does not know are offered`() {
+        val known = PendingAccount("SBI", AccountKind.CREDIT_CARD, "9555")
+        val unknown = PendingAccount("ICICI", AccountKind.SAVINGS, "4870")
+
+        val offered = pendingConfirmations(listOf(known, unknown)) { it.key == known.key }
+
+        assertEquals(listOf(unknown), offered)
     }
 }

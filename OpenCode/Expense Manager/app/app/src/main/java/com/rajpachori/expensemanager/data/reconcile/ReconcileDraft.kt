@@ -100,6 +100,20 @@ data class ReconcileDraft(
     }
 }
 
+/**
+ * The accounts a dialog still has to ask about, or null when there is nothing to ask (D98).
+ *
+ * The add-accounts dialog is opened by *having* accounts to confirm, not by a stored flag:
+ * a draft saved after a finished run holds an empty list, and treating that as "show the
+ * dialog" popped an empty `Add new accounts?` over an untouched screen, whose Cancel threw
+ * away the batch. Keeping the decision here makes it one rule instead of a null-check at
+ * each call site.
+ */
+internal fun pendingConfirmations(
+    found: List<PendingAccount>,
+    isKnown: (PendingAccount) -> Boolean,
+): List<PendingAccount>? = found.filterNot(isKnown).takeIf { it.isNotEmpty() }
+
 /** Session-scoped holder for the draft; reset only when the run itself is discarded. */
 class ReconcileDraftStore {
 

@@ -79,6 +79,7 @@ import com.rajpachori.expensemanager.data.reconcile.StatementKind
 import com.rajpachori.expensemanager.data.reconcile.StatementVerdicts
 import com.rajpachori.expensemanager.data.reconcile.accountKind
 import com.rajpachori.expensemanager.data.reconcile.label
+import com.rajpachori.expensemanager.data.reconcile.pendingConfirmations
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Institution
 import com.rajpachori.expensemanager.model.Instrument
@@ -142,7 +143,10 @@ fun ReconcileScreen(
     var pendingFailures by remember {
         mutableStateOf(restored?.pendingFailures ?: emptyList<ReconcileOutcome>())
     }
-    var newAccounts by remember { mutableStateOf(restored?.newAccounts) }
+    // The dialog is opened by Continue when there is something to confirm, never restored
+    // from the draft: a saved run carries the accounts it *found*, and an empty list there
+    // means "none", not "ask anyway" (D98).
+    var newAccounts by remember { mutableStateOf<List<PendingAccount>?>(null) }
     var gate by remember { mutableStateOf(restored?.gate) }
 
     // Accounts read from the statements, waiting to be confirmed. Kept apart from the dialog
@@ -386,7 +390,7 @@ fun ReconcileScreen(
         }
     }
 
-    newAccounts?.let { accounts ->
+    newAccounts?.takeIf { it.isNotEmpty() }?.let { accounts ->
         PendingAccountsDialog(
             accounts = accounts,
             title = if (accounts.any { it.needsLastFour }) {
@@ -497,9 +501,9 @@ fun ReconcileScreen(
                         pendingFailures = run.pendingFailures
                         // The stored list was built before those accounts were confirmed, so
                         // re-offering them asks the user to add what they already have.
-                        foundAccounts = run.newAccounts.filter { pending ->
-                            AppGraph.accounts.find(pending.bank, pending.kind, pending.last4) == null
-                        }
+                        foundAccounts = pendingConfirmations(run.newAccounts) { pending ->
+                            AppGraph.accounts.find(pending.bank, pending.kind, pending.last4) != null
+                        }.orEmpty()
                         newAccounts = null
                         stage = run.stage
                         // A draft stopped at the verdict only needs its statements back;
@@ -586,11 +590,9 @@ fun ReconcileScreen(
                     failures = pendingFailures,
                     busy = busy,
                     onContinue = {
-                        newAccounts = foundAccounts
-                            .filter {
-                                AppGraph.accounts.find(it.bank, it.kind, it.last4) == null
-                            }
-                            .takeIf { it.isNotEmpty() }
+                        newAccounts = pendingConfirmations(foundAccounts) { pending ->
+                            AppGraph.accounts.find(pending.bank, pending.kind, pending.last4) != null
+                        }
                         if (newAccounts == null) {
                             checkGate(pendingStatements, pendingFailures)
                         }

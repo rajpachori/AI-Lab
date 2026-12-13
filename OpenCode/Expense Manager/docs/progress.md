@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.13** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.14** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -558,6 +558,14 @@ so a different machine builds into `app/app/build/` as usual.
   ``Instrument.CREDIT_CARD`` whatever its rows recorded, which removes the route by which
   selecting a duplicate rewrote a card purchase. No migration: old rows keep their ids and
   still resolve to the same name. 447 unit tests pass. VersionCode is 50.
+- **0.17.14:** the add-accounts dialog no longer opens empty (D98, F11-B02). Re-entering
+  Reconcile after a finished run showed ``Add new accounts?`` with nothing in it, because
+  the dialog trigger was seeded from the draft, the draft saves the accounts it found, and a
+  finished run leaves that list empty - so the saved value was an empty list while the
+  screen tested only for null. Cancel in that dialog clears the statements, gate and stage,
+  so a stray empty dialog could discard a batch the user came back for. The dialog is now
+  opened only by Continue and only when ``pendingConfirmations`` returns something, with an
+  ``isNotEmpty`` guard at render as well. 449 unit tests pass. VersionCode is 51.
 - **F17 verified (2026-12-13):** the device pass covered all three remaining stories at
   v0.17.12, and the epic is Done. Both real statements still pass, so the failing cases were
   made from copies in a temp directory - a middle page removed from the savings PDF (balance
