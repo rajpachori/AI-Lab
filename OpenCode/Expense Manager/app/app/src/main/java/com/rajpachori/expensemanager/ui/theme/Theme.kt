@@ -7,11 +7,11 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
 private val LightColors = lightColorScheme(
-    primary = BrandBlue,
+    primary = ControlGreen,
     onPrimary = androidx.compose.ui.graphics.Color.White,
     primaryContainer = RowSelected,
     onPrimaryContainer = Ink,
-    secondary = BrandBlueDark,
+    secondary = ControlGreenDark,
     onSecondary = androidx.compose.ui.graphics.Color.White,
     secondaryContainer = ChipBlue,
     onSecondaryContainer = Ink,
@@ -32,11 +32,11 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = DarkPrimary,
+    primary = DarkControlGreen,
     onPrimary = DarkSurface,
     primaryContainer = DarkSurfaceMuted,
     onPrimaryContainer = DarkOnSurface,
-    secondary = BrandBlueMid,
+    secondary = ControlGreenLight,
     onSecondary = DarkOnSurface,
     secondaryContainer = DarkSurfaceMuted,
     onSecondaryContainer = DarkOnSurface,

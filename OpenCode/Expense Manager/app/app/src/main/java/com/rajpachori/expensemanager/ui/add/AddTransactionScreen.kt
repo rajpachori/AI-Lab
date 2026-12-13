@@ -67,8 +67,7 @@ import com.rajpachori.expensemanager.ui.components.HeaderBackground
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatFullTimestamp
 import com.rajpachori.expensemanager.ui.format.parseAmountInput
-import com.rajpachori.expensemanager.ui.theme.BrandBlue
-import com.rajpachori.expensemanager.ui.theme.BrandBlueMid
+import com.rajpachori.expensemanager.ui.theme.ControlGreen
 import com.rajpachori.expensemanager.ui.theme.HeaderControl
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
@@ -275,7 +274,7 @@ fun AddTransactionScreen(
                         },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
-                            checkedTrackColor = BrandBlue,
+                            checkedTrackColor = ControlGreen,
                             uncheckedThumbColor = Color.White,
                             uncheckedTrackColor = Color(0xFFB9C3CF),
                         ),
@@ -297,7 +296,7 @@ fun AddTransactionScreen(
                         onClick = { datePickerOpen = true },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(dateLabel(occurredAt), color = BrandBlue)
+                        Text(dateLabel(occurredAt), color = ControlGreen)
                     }
                     OutlinedButton(
                         onClick = { timePickerOpen = true },
@@ -305,7 +304,7 @@ fun AddTransactionScreen(
                     ) {
                         Text(
                             text = timeFormat.format(occurredAt.atZone(AppZone)),
-                            color = BrandBlue,
+                            color = ControlGreen,
                         )
                     }
                 }
@@ -360,7 +359,7 @@ fun AddTransactionScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = HeaderControl),
+                colors = ButtonDefaults.buttonColors(containerColor = ControlGreen),
             ) {
                 if (state.saving) {
                     CircularProgressIndicator(
@@ -431,7 +430,7 @@ private fun TransactionDatePicker(
                     } ?: onDismiss()
                 },
             ) {
-                Text("OK", color = BrandBlue)
+                Text("OK", color = ControlGreen)
             }
         },
         dismissButton = {
@@ -474,7 +473,7 @@ private fun TransactionTimePicker(
                     onPick(LocalTime.of(state.hour, state.minute))
                 },
             ) {
-                Text("OK", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                Text("OK", color = ControlGreen, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {

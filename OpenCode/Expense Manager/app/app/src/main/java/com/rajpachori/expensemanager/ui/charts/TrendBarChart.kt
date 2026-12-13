@@ -21,14 +21,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rajpachori.expensemanager.ui.format.formatWholeRupees
-import com.rajpachori.expensemanager.ui.theme.BrandBlue
-import com.rajpachori.expensemanager.ui.theme.ChartCyan
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
@@ -102,6 +102,9 @@ fun SpendingTrendCard(
                     val ratio = point.amountMinor.toFloat() / max.toFloat()
                     val barHeight = (92f * ratio).coerceIn(3f, 92f).dp
                     val description = "${point.year}, ${formatWholeRupees(point.amountMinor)}"
+                    // One colour per year (D99), taken from the shared chart palette so
+                    // twelve years of history never read as a single blue block.
+                    val barColor = trendBarColor(point.year)
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -122,7 +125,15 @@ fun SpendingTrendCard(
                                     if (point.amountMinor == 0L) {
                                         Brush.verticalGradient(listOf(DividerGrey, DividerGrey))
                                     } else {
-                                        Brush.verticalGradient(listOf(ChartCyan, BrandBlue))
+                                        // A light-to-base gradient keeps the depth the
+                                        // single-blue bars had without tying the strip to
+                                        // one hue.
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                lerp(barColor, Color.White, 0.32f),
+                                                barColor,
+                                            ),
+                                        )
                                     },
                                 ),
                         )

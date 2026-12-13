@@ -272,6 +272,27 @@ looked open after v0.17.0. Only F17-S02 was actually unbuilt.
 | F17-S03 | Results show a per-statement coverage breakdown | LAB-105 | Done |
 | F17-S04 | Skipped and unsupported files are listed with a reason | LAB-106 | Done |
 
+
+### F18 - Green accent and multi-colour category markers
+
+Shipped in **v0.17.15** (epic LAB-112). A visual round requested on 2026-12-13: the
+controls turn green, the category glyphs and the trend bars stop being one blue, the
+All Transactions ring shrinks, and the launcher icon becomes the supplied rupee mark.
+D99 is the rule behind it - green means press, blue means selected - and it reverses
+D47's control colour only, not its structure.
+
+| Local | Story | Jira | Status |
+| --- | --- | --- | --- |
+| F18-S01 | Controls are green `#15803D` while a selected row stays blue | LAB-113 | Done |
+| F18-S02 | Every category glyph carries its own colour on every screen | LAB-114 | Done |
+| F18-S03 | The trend bars use one colour per year and the total ring is smaller | LAB-115 | Done |
+| F18-S04 | The launcher icon is the rupee-cycle mark on a white field | LAB-116 | Done |
+
+Building F18-S02 exposed a palette defect worth recording: `chartPalette` had 28
+colours for 28 categories plus `Uncategorized`, so Maintenance and Uncategorized shared
+`ChartSlate`. A 29th colour, `ChartRust`, now carries Maintenance and the grey stays
+with "unknown". `CategoryPaletteTest` fails if two built-in categories ever share a
+colour again.
 ## Still open
 
 1. Board filter for the product view: `project = LAB AND labels = expense-manager`
@@ -437,3 +458,8 @@ Space **LAB**, label `expense-manager` on every item.
 | F02-B01 | LAB-109 |
 | F11-B01 | LAB-110 |
 | F11-B02 | LAB-111 |
+| F18 (Epic) | LAB-112 |
+| F18-S01 | LAB-113 |
+| F18-S02 | LAB-114 |
+| F18-S03 | LAB-115 |
+| F18-S04 | LAB-116 |

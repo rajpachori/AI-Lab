@@ -18,6 +18,19 @@ val HeaderStart = Color(0xFF60A5FA)
 val HeaderEnd = Color(0xFF3B82F6)
 val HeaderControl = Color(0xFF3B82F6)
 
+/**
+ * D99: controls are green, selection stays blue. `HeaderControl` keeps the selected tree
+ * row and the Categories All row; every button, chip and switch uses the green family.
+ *
+ * `#15803D` rather than a vivid green because it is 5.0:1 against white in both
+ * directions - white on it, and it as text on the canvas - while the control blue it
+ * replaces was 3.68:1 with white text. It is also not `IncomeGreen`, which already
+ * means a credit in a row's amount.
+ */
+val ControlGreen = Color(0xFF15803D)
+val ControlGreenDark = Color(0xFF166534)
+val ControlGreenLight = Color(0xFF22C55E)
+
 val RowSelected = Color(0xFFDBEAFE)
 val RowSelectedAlt = Color(0xFFEAF2FF)
 val ChipBlue = Color(0xFFE8F0FE)
@@ -72,11 +85,16 @@ val ChartAqua = Color(0xFF14B8A6)
 val ChartPeriwinkle = Color(0xFF6366F1)
 val ChartApricot = Color(0xFFFB923C)
 val ChartLime = Color(0xFF65A30D)
+// D99 needed a twenty-ninth colour: the 28-colour palette was already one short of the
+// 28 categories plus Uncategorized, so Maintenance and Uncategorized shared a grey.
+// Rust keeps the grey for "unknown" and gives repairs their own warm tone.
+val ChartRust = Color(0xFF7C2D12)
 
 // Dark equivalents: same hues, so the app does not look like a different product.
 val DarkSurface = Color(0xFF0B1220)
 val DarkSurfaceCard = Color(0xFF151F2E)
 val DarkSurfaceMuted = Color(0xFF1E293B)
 val DarkPrimary = Color(0xFF93B4FF)
+val DarkControlGreen = Color(0xFF4ADE80)
 val DarkOnSurface = Color(0xFFE8EEF7)
 val DarkOnSurfaceMuted = Color(0xFFA9B6C7)

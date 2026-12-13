@@ -89,7 +89,7 @@ import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.HeaderBackground
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatInr
-import com.rajpachori.expensemanager.ui.theme.BrandBlue
+import com.rajpachori.expensemanager.ui.theme.ControlGreen
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
 import com.rajpachori.expensemanager.ui.theme.IncomeGreen
@@ -563,7 +563,7 @@ fun ReconcileScreen(
                 onClick = { picker.launch(arrayOf("application/pdf")) },
                 enabled = !busy && gate == null,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                colors = ButtonDefaults.buttonColors(containerColor = ControlGreen),
             ) {
                 if (busy) {
                     CircularProgressIndicator(
@@ -650,7 +650,7 @@ fun ReconcileScreen(
                         onClick = { checkGate(pendingStatements, pendingFailures) },
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandBlue),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ControlGreen),
                     ) {
                         Text("Rerun matching", fontWeight = FontWeight.SemiBold)
                     }
@@ -716,7 +716,7 @@ fun ReconcileScreen(
                         },
                         enabled = !incomplete,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                        colors = ButtonDefaults.buttonColors(containerColor = ControlGreen),
                     ) {
                         Text("Save mismatch Excel", fontWeight = FontWeight.SemiBold)
                     }
@@ -825,7 +825,7 @@ private fun StatementReview(
                 onClick = onContinue,
                 enabled = !busy && statements.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                colors = ButtonDefaults.buttonColors(containerColor = ControlGreen),
             ) {
                 if (busy) {
                     CircularProgressIndicator(
@@ -883,7 +883,7 @@ private fun ResumeBanner(
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Button(
                     onClick = onResume,
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                    colors = ButtonDefaults.buttonColors(containerColor = ControlGreen),
                 ) {
                     Text("Resume", fontWeight = FontWeight.SemiBold)
                 }
@@ -985,7 +985,7 @@ private fun PendingAccountsDialog(
                     if (blocking == null) onConfirm(resolved) else error = blocking
                 },
             ) {
-                Text("Add and continue", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                Text("Add and continue", color = ControlGreen, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
@@ -1054,7 +1054,7 @@ private fun ResolveGroupCard(
                 TextButton(
                     onClick = { selected = group.transactions.map { it.id }.toSet() },
                 ) {
-                    Text("Select all", color = BrandBlue)
+                    Text("Select all", color = ControlGreen)
                 }
                 TextButton(onClick = { selected = emptySet() }) {
                     Text("Clear", color = InkMuted)
@@ -1106,7 +1106,7 @@ private fun ResolveGroupCard(
                                 Text(
                                     text = if (open) "Hide SMS" else "Show SMS",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = BrandBlue,
+                                    color = ControlGreen,
                                 )
                             }
                             if (open) {
@@ -1142,7 +1142,7 @@ private fun ResolveGroupCard(
                         onClick = { onAssign(selectedRows, account) },
                         enabled = selectedRows.isNotEmpty(),
                     ) {
-                        Text(account.displayName, color = BrandBlue)
+                        Text(account.displayName, color = ControlGreen)
                     }
                 }
                 if (group.state == AccountState.UNKNOWN && group.bank != null && group.last4 != null) {
@@ -1153,7 +1153,7 @@ private fun ResolveGroupCard(
                         ) {
                             Text(
                                 "Add ${if (group.kind == AccountKind.CREDIT_CARD) "card" else "account"}",
-                                color = BrandBlue,
+                                color = ControlGreen,
                             )
                         }
                     } else {
@@ -1161,13 +1161,13 @@ private fun ResolveGroupCard(
                             onClick = { onAdd(selectedRows, AccountKind.SAVINGS) },
                             enabled = selectedRows.isNotEmpty(),
                         ) {
-                            Text("Add as savings", color = BrandBlue)
+                            Text("Add as savings", color = ControlGreen)
                         }
                         OutlinedButton(
                             onClick = { onAdd(selectedRows, AccountKind.CREDIT_CARD) },
                             enabled = selectedRows.isNotEmpty(),
                         ) {
-                            Text("Add as card", color = BrandBlue)
+                            Text("Add as card", color = ControlGreen)
                         }
                     }
                 }

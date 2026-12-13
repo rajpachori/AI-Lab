@@ -46,7 +46,7 @@ import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.HeaderBackground
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
-import com.rajpachori.expensemanager.ui.theme.BrandBlue
+import com.rajpachori.expensemanager.ui.theme.ControlGreen
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
 import com.rajpachori.expensemanager.ui.theme.Ink
@@ -128,7 +128,7 @@ fun AccountsScreen(
             Button(
                 onClick = { addOpen = true },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                colors = ButtonDefaults.buttonColors(containerColor = ControlGreen),
             ) {
                 Text("Add account", fontWeight = FontWeight.SemiBold)
             }
@@ -185,7 +185,7 @@ fun AccountsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                             ) {
                                 OutlinedButton(onClick = { renameTarget = account }) {
-                                    Text("Rename", color = BrandBlue)
+                                    Text("Rename", color = ControlGreen)
                                 }
                                 OutlinedButton(onClick = { removeTarget = account }) {
                                     Text("Remove", color = ErrorRed)
@@ -366,7 +366,7 @@ private fun AddAccountDialog(
                     }
                 },
             ) {
-                Text("Add", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                Text("Add", color = ControlGreen, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
@@ -404,7 +404,7 @@ private fun RenameAccountDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSave(label.ifBlank { null }) }) {
-                Text("Save", color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                Text("Save", color = ControlGreen, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {

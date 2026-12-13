@@ -19,20 +19,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rajpachori.expensemanager.ui.theme.HeaderEnd
-import com.rajpachori.expensemanager.ui.theme.HeaderStart
+import com.rajpachori.expensemanager.ui.theme.ControlGreen
+import com.rajpachori.expensemanager.ui.theme.ControlGreenLight
 import com.rajpachori.expensemanager.ui.theme.Ink
 
 /**
  * The circular total from mockup 3 (TXN-03). The arrow points at spending, and the
  * amount uses the same `MoneyText` as everywhere else so the ring cannot disagree
  * with the rows or the tree.
+ *
+ * 180dp rather than 228dp, in the control green (D99): the ring is the header's
+ * summary, and the smaller diameter gives the rows below it back a screen's worth of
+ * space without shrinking the amount.
  */
 @Composable
 fun TotalRing(
     amountMinor: Long,
     modifier: Modifier = Modifier,
-    diameter: Dp = 228.dp,
+    diameter: Dp = 180.dp,
 ) {
     Box(
         modifier = modifier.size(diameter),
@@ -41,7 +45,7 @@ fun TotalRing(
         Canvas(Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.sweepGradient(
-                    listOf(HeaderStart, HeaderEnd, HeaderStart),
+                    listOf(ControlGreenLight, ControlGreen, ControlGreenLight),
                 ),
                 style = Stroke(width = 12.dp.toPx()),
             )
@@ -50,17 +54,20 @@ fun TotalRing(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
-                    .background(HeaderEnd),
+                    .background(ControlGreen),
                 contentAlignment = Alignment.Center,
             ) {
-                ArrowUpRightIcon(size = 22.dp, tint = Color.White)
+                ArrowUpRightIcon(size = 18.dp, tint = Color.White)
             }
             Spacer(Modifier.height(10.dp))
             MoneyText(
                 amountMinor = amountMinor,
-                style = MaterialTheme.typography.headlineLarge,
+                style = when (ringAmountSize(amountMinor)) {
+                    RingAmountSize.LARGE -> MaterialTheme.typography.headlineLarge
+                    RingAmountSize.MEDIUM -> MaterialTheme.typography.headlineMedium
+                },
                 color = Ink,
             )
         }

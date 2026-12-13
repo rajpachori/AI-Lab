@@ -48,7 +48,7 @@ import com.rajpachori.expensemanager.ui.components.SearchIcon
 import com.rajpachori.expensemanager.ui.components.TransactionRow
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatRowDate
-import com.rajpachori.expensemanager.ui.theme.BrandBlue
+import com.rajpachori.expensemanager.ui.theme.ControlGreen
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.Ink
@@ -105,7 +105,7 @@ fun SearchScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = BrandBlue,
+                    containerColor = ControlGreen,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White,
                 ),
@@ -137,7 +137,7 @@ fun SearchScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(Spacing.xxxl),
-                    color = BrandBlue,
+                    color = ControlGreen,
                 )
 
                 state.error != null -> Text(

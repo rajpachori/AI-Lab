@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rajpachori.expensemanager.ui.theme.BrandBlue
+import com.rajpachori.expensemanager.ui.theme.ControlGreen
 
 /**
  * Tree icons are drawn rather than pulled from an icon dependency: the mockups
@@ -23,7 +23,7 @@ import com.rajpachori.expensemanager.ui.theme.BrandBlue
 @Composable
 fun FolderIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 18.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -52,7 +52,7 @@ fun FolderIcon(
 
 @Composable
 fun CalendarIcon(    modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 17.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -98,7 +98,7 @@ fun CalendarIcon(    modifier: Modifier = Modifier,
 @Composable
 fun NoteIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 18.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -128,7 +128,7 @@ fun NoteIcon(
 @Composable
 fun MailIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 18.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -159,7 +159,7 @@ fun MailIcon(
 @Composable
 fun LockIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 18.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -233,7 +233,7 @@ fun BackArrowIcon(
 @Composable
 fun MenuIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 22.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -256,7 +256,7 @@ fun MenuIcon(
 @Composable
 fun SearchIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 22.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -285,7 +285,7 @@ fun SearchIcon(
 @Composable
 fun FilterIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 22.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -316,7 +316,7 @@ fun FilterIcon(
 @Composable
 fun MoreVertIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 22.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -336,7 +336,7 @@ fun MoreVertIcon(
 @Composable
 fun InstitutionCardIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 20.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -370,7 +370,7 @@ fun InstitutionCardIcon(
 @Composable
 fun ChevronDownIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 14.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -397,7 +397,7 @@ fun ChevronDownIcon(
 @Composable
 fun ArrowUpRightIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 20.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -432,7 +432,7 @@ fun ArrowUpRightIcon(
 @Composable
 fun StatementIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 22.dp,
 ) {
     Canvas(modifier.size(size)) {
@@ -469,7 +469,7 @@ fun StatementIcon(
 @Composable
 fun AddListIcon(
     modifier: Modifier = Modifier,
-    tint: Color = BrandBlue,
+    tint: Color = ControlGreen,
     size: Dp = 22.dp,
 ) {
     Canvas(modifier.size(size)) {

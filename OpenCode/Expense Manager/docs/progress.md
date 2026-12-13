@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.14** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.15** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -566,6 +566,18 @@ so a different machine builds into `app/app/build/` as usual.
   so a stray empty dialog could discard a batch the user came back for. The dialog is now
   opened only by Continue and only when ``pendingConfirmations`` returns something, with an
   ``isNotEmpty`` guard at render as well. 449 unit tests pass. VersionCode is 51.
+- **0.17.15:** a visual round (D99, F18). Controls - Trends/Categories, direction chips,
+  every button, text button, switch, spinner and the All Transactions ring - turn green
+  ``#15803D``; a selected tree row and the Categories All row stay blue ``#3B82F6``, so blue
+  keeps one job. The ring drops from 228dp to 180dp and steps its total down a size when
+  the string is longer than nine characters, because the chord it sits on shrank by 55dp.
+  Each category glyph takes its own colour from the same palette the donut uses, on a 12%
+  tint of that colour, and each year's trend bar gets its own colour instead of the single
+  cyan-to-blue gradient. That exposed a real palette defect: 28 colours for 28 categories
+  plus Uncategorized meant Maintenance and Uncategorized shared a grey, so a 29th colour
+  was added. The launcher icon is the supplied rupee-cycle mark: white adaptive background,
+  the logo keyed out of its white field into the 66dp safe zone, and a black monochrome
+  layer for Android 13 themed icons. 459 unit tests pass. VersionCode is 52.
 - **F17 verified (2026-12-13):** the device pass covered all three remaining stories at
   v0.17.12, and the epic is Done. Both real statements still pass, so the failing cases were
   made from copies in a temp directory - a middle page removed from the savings PDF (balance
