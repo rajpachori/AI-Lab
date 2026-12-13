@@ -580,7 +580,7 @@ so a different machine builds into `app/app/build/` as usual.
   layer for Android 13 themed icons. 459 unit tests pass. VersionCode is 52.
 - **0.17.16:** the green is withdrawn (D100). On device it read as awkward, so every
   control - buttons, text buttons, switches, spinners, the direction chips, the
-  Trends/Categories chips and the default icon tint - is blue ``#1D4ED8`` again, and the
+  Trends/Categories chips - is blue ``#1D4ED8`` again, and the
   All Transactions ring is back to the header-gradient sweep with a ``#3B82F6`` disc.
   The ring keeps its 180dp diameter and its step-down, and the multi-colour category
   glyphs, the per-year trend bars and the rupee-cycle launcher icon are untouched.
@@ -590,6 +590,9 @@ so a different machine builds into `app/app/build/` as usual.
   6.70:1 and unifies both. ``ControlGreen``, ``ControlGreenDark``, ``ControlGreenLight``
   and ``DarkControlGreen`` are gone; ``ControlBlue`` replaces them. 460 unit tests pass.
   VersionCode is 53.
+  The 14 icon defaults are the one exception: they read ``MaterialTheme.colorScheme.primary``
+  rather than a fixed blue, because a pinned ``#1D4ED8`` on the dark surface is 2.73:1 -
+  worse than the 3.73:1 the green managed - while the theme primary is ``#93B4FF`` in dark.
 - **F17 verified (2026-12-13):** the device pass covered all three remaining stories at
   v0.17.12, and the epic is Done. Both real statements still pass, so the failing cases were
   made from copies in a temp directory - a middle page removed from the savings PDF (balance
