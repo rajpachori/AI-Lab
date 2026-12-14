@@ -338,6 +338,8 @@ header .sub { opacity: .93; font-size: 13.5px; margin-top: 3px; }
 header code { background: rgba(255,255,255,.2); padding: 1px 6px; border-radius: 5px; }
 main { padding: 22px 30px 40px; max-width: 1180px; }
 h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 30px 0 12px; }
+/* Names the source of a section, so two runs of the same gates cannot be confused. */
+h2 .src { text-transform: none; letter-spacing: 0; font-weight: 500; margin-left: 7px; opacity: .85; }
 .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(238px, 1fr)); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 17px; }
 .card h3 { margin: 0 0 9px; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
@@ -382,7 +384,7 @@ $headWhen = if ($headParts.Count -ge 3) { $headParts[2] } else { '' }
 [void]$sb.AppendLine('</header><main>')
 
 # --- gates
-[void]$sb.AppendLine('<h2>Gates</h2><div class="grid">')
+[void]$sb.AppendLine("<h2>Gates <span class=""src"" title=""$(Esc $buildDir)"">last local build</span></h2><div class=""grid"">")
 
 [void]$sb.AppendLine('<div class="card"><h3>Unit tests</h3>')
 if ($tests.Ran) {
@@ -434,7 +436,7 @@ if ($apk.Present) {
 [void]$sb.AppendLine('</div></div>')
 
 # --- continuous integration
-[void]$sb.AppendLine('<h2>Continuous integration</h2>')
+[void]$sb.AppendLine('<h2>Continuous integration <span class="src">on Jenkins, from a clean checkout of origin/main</span></h2>')
 if ($ci.Number -gt 0) {
     $ciAsOf = if ($ci.AsOf) { ([datetime]$ci.AsOf).ToLocalTime().ToString('yyyy-MM-dd HH:mm') } else { 'unknown' }
     $ciKind = if ($ci.Result -eq 'SUCCESS') { 'pass' } else { 'fail' }
