@@ -69,7 +69,10 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
   `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"`.
 - The same four tasks also run on the local Jenkins controller: job
   `expense-manager-verify` from `Jenkinsfile`, on `http://127.0.0.1:8080`, with a JUnit
-  trend and the dashboard CI card (D105). Setup and traps are in `docs/pipeline.md`.
+  trend and the dashboard CI card (D105). The controller is LTS **2.580.3** and its MCP
+  endpoint is wired into `opencode.jsonc` as `mcp.servers.jenkins`, which reads its
+  credential from `JENKINS_MCP_AUTH` in the environment - never commit that value (D106).
+  Setup, upgrade steps and traps are in `docs/pipeline.md`.
 
 ## Non-negotiable product rules
 

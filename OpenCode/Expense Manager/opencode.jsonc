@@ -43,6 +43,19 @@
         "type": "remote",
         "url": "https://mcp.atlassian.com/v2/mcp",
       },
+      // Local Jenkins MCP server (D106). It authenticates with HTTP Basic, so OAuth is
+      // off and the credential is the base64 of "user:api-token". That value lives in
+      // JENKINS_MCP_AUTH in the environment, never in this file, because this file is
+      // committed. The plugin speaks MCP 2025-06-18, so skip the 2026-07-28 probe.
+      "jenkins": {
+        "type": "remote",
+        "url": "http://localhost:8080/mcp-server/mcp",
+        "oauth": false,
+        "protocol": "legacy",
+        "headers": {
+          "Authorization": "Basic {env:JENKINS_MCP_AUTH}",
+        },
+      },
     },
   },
 

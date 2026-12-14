@@ -89,11 +89,12 @@ Expect a large container (the SDK is downloaded inside it, and is lost between r
 `--reuse` keeps the container), and expect the artifact upload step to fail; everything
 before it is the signal.
 
-### Jenkins (D105)
+### Jenkins (D105, D106)
 
-The controller was already installed on this machine (2.452.2, `JENKINS_HOME` at
-`C:\ProgramData\Jenkins\.jenkins`, Windows service running as `LocalSystem`). It only needed
-a job, so this is the cheapest carrier available: no account, no container, no quota.
+The controller was already installed on this machine (then 2.452.2, now **LTS 2.580.3** -
+see "Upgrade and MCP" below), `JENKINS_HOME` at `C:\ProgramData\Jenkins\.jenkins`, Windows
+service running as `LocalSystem`. It only needed a job, so this is the cheapest carrier
+available: no account, no container, no quota.
 
 `OpenCode/Expense Manager/Jenkinsfile` is the source of truth. The job is
 `expense-manager-verify` - Pipeline from SCM, `https://github.com/rajpachori/AI-Lab.git`,
@@ -152,11 +153,57 @@ build added `--httpListenAddress=127.0.0.1` to its `<arguments>`. The pre-change
 go back. Before the change Jenkins was reachable from the LAN on `:::8080` while running an
 unpatched LTS with `FullControlOnceLoggedIn` authorization.
 
-**Known limitation.** The changelog on each build is empty: `git 2.55` removed
-`git whatchanged` ("nominated for removal", exit 128) and the installed git plugin 5.2.2 still
-calls it, so `Unable to retrieve changeset` is logged. It costs the commit list on the job
-page and nothing else - the build itself is green. Expected to clear with the plugin upgrade
-planned for the controller.
+**Changelog: fixed by the upgrade.** Builds used to log `Unable to retrieve changeset` because
+`git 2.55` removed `git whatchanged` while plugin 5.2.2 still called it. Git plugin 5.11.1 no
+longer does, so build #6 and later carry a real changeset. Builds #1-#5 predate the fix.
+
+## Upgrade and MCP
+
+**The jump.** 2.452.2 to LTS 2.580.3, by replacing `C:\Program Files\Jenkins\Jenkins.war` -
+deliberately **not** with the MSI installer, which can rewrite `jenkins.xml` and silently drop
+the loopback bind. The war was verified against `get.jenkins.io/war-stable/2.580.3/jenkins.war.sha256`
+before it was copied. Java 21.0.3 already met the 2.555.1+ requirement (21 or 25), so the JDK
+did not change. The same edit raised `-Xmx256m` to `-Xmx1g`, which 97 plugins and an MCP server
+want. All 97 plugins stayed active across the jump.
+
+**Rollback.** `C:\ProgramData\Jenkins\.jenkins.bak-20261214-211019` - 5711 files, 581.6 MB,
+taken with the service stopped, plus `Jenkins.war.2.452.2` and `jenkins.xml.before-upgrade`
+next to the install. 2.452.2 is also re-downloadable from `get.jenkins.io`, so the old core
+never depends on that copy.
+
+**MCP.** The official `mcp-server` plugin (0.239) turns the controller into an MCP server.
+It needs core >= 2.541.3, which is what finally forced the upgrade, and it pulls `git` 5.11.1,
+`jackson3-api` and `commons-lang3-api` 3.21.0. Endpoint: `http://localhost:8080/mcp-server/mcp`
+(Streamable HTTP; `/sse` and `/mcp-server/stateless` also exist). Auth is HTTP Basic with a
+Jenkins API token, so **the agent can do whatever that user can** - including `triggerBuild`,
+`rebuildBuild`, `replayBuild` and `cancelBuild`. Only loopback can reach it, which is part of
+why the bind matters.
+
+It is registered in `opencode.jsonc` under `mcp.servers.jenkins`:
+
+```jsonc
+"jenkins": {
+  "type": "remote",
+  "url": "http://localhost:8080/mcp-server/mcp",
+  "oauth": false,
+  "protocol": "legacy",
+  "headers": { "Authorization": "Basic {env:JENKINS_MCP_AUTH}" },
+}
+```
+
+`oauth: false` because the server takes a header credential, and `protocol: legacy` because the
+plugin speaks MCP 2025-06-18 rather than 2026-07-28. The credential is the base64 of
+`user:api-token`, held in the user environment so it never enters this repository:
+
+```powershell
+setx JENKINS_MCP_AUTH ([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('admin:<api-token>')))
+```
+
+A running OpenCode picks the variable up only after it restarts, because a process cannot gain
+environment it was started without. Verify with `opencode mcp list`, or in-session with
+`tools.jenkins.whoAmI`. Note the CLI origin check: `jenkins-cli.jar` against
+`http://127.0.0.1:8080` fails with `Unexpected request origin` because the controller's own URL
+is `http://localhost:8080` - use the same host the controller is configured with.
 
 ## How to read a failure
 
