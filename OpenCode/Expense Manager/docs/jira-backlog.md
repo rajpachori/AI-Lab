@@ -309,13 +309,13 @@ ratios so the figure cannot drift back.
 ## Still open
 
 1. Board filter for the product view: `project = LAB AND labels = expense-manager`
-   (verified 2026-12-13: 117 items, 97 Done, 20 open — 18 To Do, and `LAB-110` and
-   `LAB-111` In Progress).
-   Apart from `LAB-110` and `LAB-111`, every open item belongs to one of three epics: F12
-   backend (7 — the epic, LAB-73…77 and LAB-107), F13 sync (6) and F15 Play Store
-   readiness (5). F18 is the most recent epic to reach Done, shipped at v0.17.15 and
-   amended at v0.17.16; before it F17 closed on 2026-12-13 at v0.17.12, and F14 the day
-   before when both SBI profiles were verified on the device at v0.17.11.
+   (verified 2026-12-14: 117 items, 99 Done, 18 open — all To Do, nothing In Progress).
+   Every open item belongs to one of three epics: F12 backend (7 — the epic, LAB-73…77
+   and LAB-107), F13 sync (6) and F15 Play Store readiness (5). F18 is the most recent
+   epic to reach Done, shipped at v0.17.15 and amended at v0.17.16; before it F17 closed
+   on 2026-12-13 at v0.17.12, and F14 the day before when both SBI profiles were verified
+   on the device at v0.17.11. The last two defects, `LAB-110` and `LAB-111`, were closed
+   on 2026-12-14, so nothing outside those three epics is open.
 
    Count each status side separately. The unfiltered query returns at most 100 rows and
    silently drops the rest, so an earlier figure here of "83 Done, 17 To Do" was a sample of
@@ -328,18 +328,23 @@ ratios so the figure cannot drift back.
 ## Defects found while testing
 
 Raised during device testing. `F04-B01` and `F02-B01` came from the v0.17.0 pass on
-2026-12-10 and are Done; `F11-B01` was raised 2026-12-13 and shipped in v0.17.13.
+2026-12-10 and shipped in v0.17.12; `F11-B01` and `F11-B02` were raised 2026-12-13 and
+shipped in v0.17.13 and v0.17.14. All four are Done.
 
-| Local | Defect | Under | Jira |
-| --- | --- | --- | --- |
-| F04-B01 | Transaction rows in Search and All Transactions omit the year | F04 list/search | LAB-108 |
-| F02-B01 | SMS-captured transactions default to 12:00 AM instead of a real time | F02 SMS parsing | LAB-109 |
-| F11-B01 | The Source dropdown lists one account once per institution id | F11 accounts | LAB-110 |
-| F11-B02 | An empty `Add new accounts?` dialog opens over the untouched Reconcile screen | F11 reconcile | LAB-111 |
+| Local | Defect | Under | Jira | Status |
+| --- | --- | --- | --- | --- |
+| F04-B01 | Transaction rows in Search and All Transactions omit the year | F04 list/search | LAB-108 | Done |
+| F02-B01 | SMS-captured transactions default to 12:00 AM instead of a real time | F02 SMS parsing | LAB-109 | Done |
+| F11-B01 | The Source dropdown lists one account once per institution id | F11 accounts | LAB-110 | Done |
+| F11-B02 | An empty `Add new accounts?` dialog opens over the untouched Reconcile screen | F11 reconcile | LAB-111 | Done |
 
 `F11-B01` is D97: the picker grouped by the row's institution while labelling from the
 confirmed account, so one account stored under `inst_sbi` and `acct_sbi_credit_card_9555`
 appeared twice under one name. Raised 2026-12-13 and fixed in v0.17.13.
+`F11-B02` is D98: the draft stored an empty account list after a finished run while the
+screen tested only for null, so any non-null list opened the dialog and its Cancel could
+throw away a batch. Fixed in v0.17.14. Both were closed on the board on 2026-12-14, once
+the fixes had been confirmed on device.
 
 `F11-B02` is D98: the add-accounts dialog was seeded from the draft, and a finished run
 saves an empty account list, so re-entering Reconcile opened the dialog with nothing in it.
