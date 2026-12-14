@@ -39,6 +39,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -462,10 +463,10 @@ fun TreeScreen(
     val pendingRange = pendingImportRange
     if (pendingTable != null && pendingRange != null) {
         var selectedYear by remember(pendingRange) {
-            mutableStateOf(pendingRange.lastMonth.year)
+            mutableIntStateOf(pendingRange.lastMonth.year)
         }
         var selectedMonth by remember(pendingRange) {
-            mutableStateOf(pendingRange.lastMonth.monthValue)
+            mutableIntStateOf(pendingRange.lastMonth.monthValue)
         }
         val firstYear = pendingRange.firstMonth.year
         val lastYear = pendingRange.lastMonth.year

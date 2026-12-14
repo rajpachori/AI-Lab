@@ -38,6 +38,27 @@ android {
     buildFeatures {
         compose = true
     }
+
+    lint {
+        // Errors fail the build; warnings only appear in the report. A "a newer Compose
+        // BOM exists" warning must never block a release, and the warnings this project
+        // already had are frozen in lint-baseline.xml below.
+        abortOnError = true
+        warningsAsErrors = false
+
+        // Freeze what v0.17.16 already contained (19 UseKtx style suggestions and three
+        // TLS-trust warnings inside the PdfBox bundled jars, neither of which is ours to
+        // fix here). Only new findings fail, which is what makes the gate adoptable.
+        baseline = file("lint-baseline.xml")
+
+        // Dependency-update advice belongs to a bot (step 4 of the pipeline plan), not to
+        // a correctness gate: these three fire on every run and block nothing.
+        disable += setOf(
+            "AndroidGradlePluginVersion",
+            "GradleDependency",
+            "NewerVersionAvailable",
+        )
+    }
 }
 
 dependencies {
@@ -53,7 +74,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
-    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    implementation(libs.pdfbox.android)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

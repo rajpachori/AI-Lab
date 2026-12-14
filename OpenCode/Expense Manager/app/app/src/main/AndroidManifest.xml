@@ -8,6 +8,16 @@
     -->
     <uses-permission android:name="android.permission.READ_SMS" />
 
+    <!--
+        READ_SMS implies the telephony feature, which would hide the app from tablets,
+        Chromebooks and anything else without a SIM. The app is perfectly usable there -
+        manual entry, bulk import, statements and reconciliation never touch the inbox -
+        so the feature is explicitly optional (lint: PermissionImpliesUnsupportedChromeOsHardware).
+    -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+
     <application
         android:name=".ExpenseManagerApplication"
         android:allowBackup="true"
