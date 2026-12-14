@@ -50,6 +50,16 @@ commit, not an accident of adopting the tool.
 
 ## How to read a failure
 
+The quickest route to all of it at once is the dashboard (D103):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\dashboard.ps1" -Open
+```
+
+It renders the four gates, the five pipeline steps from the table above, the Jira board and
+the recent commits into `build-artifacts/dashboard.html`. It reads the reports below rather
+than duplicating them, so it is only as fresh as the last build.
+
 ```powershell
 cd app
 .\gradlew.bat :app:testDebugUnitTest :app:ktlintCheck :app:lintDebug :app:assembleDebug --console=plain

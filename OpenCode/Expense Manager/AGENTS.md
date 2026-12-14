@@ -145,7 +145,9 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
 | `opencode.jsonc` | Watcher ignores for build/APK artefacts, signing-material denies, git-safety rules, `experimental.todo` |
 | `.opencode/plugins/release-guard.ts` | Blocks a `Release vX.Y.Z` commit that skips the ritual |
 | `.opencode/commands/state.md` | `/state` — version, last commit, remote sync, dirty files |
-| `.opencode/commands/verify.md` | `/verify` — tests plus debug build, report only |
+| `.opencode/commands/verify.md` | `/verify` — tests, ktlint, lint and debug build, report only |
+| `.opencode/commands/dashboard.md` | `/dashboard` — regenerate the pipeline dashboard and open it (D103) |
+| `tools/dashboard.ps1` | Generates `build-artifacts/dashboard.html` from the reports, git and Jira |
 | `.opencode/commands/apk.md` | `/apk` — rebuild and refresh the sideload copy |
 | `.opencode/commands/ticket.md` | `/ticket <KEY>` — ingest a Jira issue into the PRD |
 | `.opencode/skills/` | `release`, `statement-profile`, `sms-fixture`, `reconcile-debug`, `jira-requirements` |

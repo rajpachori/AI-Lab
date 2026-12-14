@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-12-14T12:49:30Z",
+  "source": "Atlassian MCP, project = LAB AND labels = expense-manager",
+  "note": "Fallback for tools/dashboard.ps1 when no Jira credentials are set. Rewritten whenever the board is queried; the dashboard shows this timestamp so staleness is visible.",
+  "totals": {
+    "total": 117,
+    "done": 99,
+    "open": 18,
+    "toDo": 18,
+    "inProgress": 0
+  },
+  "openByEpic": [
+    { "key": "LAB-72", "name": "F12 Backend API", "open": 7 },
+    { "key": "LAB-78", "name": "F13 Sync", "open": 6 },
+    { "key": "LAB-92", "name": "F15 Play Store readiness", "open": 5 }
+  ],
+  "openItems": [
+    { "key": "LAB-72", "summary": "Backend API (S11)", "status": "To Do" },
+    { "key": "LAB-73", "summary": "Implement the API contract endpoints from docs/api-contract.md", "status": "To Do" },
+    { "key": "LAB-74", "summary": "Issue real OTPs and JWT sessions over the login flow", "status": "To Do" },
+    { "key": "LAB-75", "summary": "Persist transactions server-side with the app's model", "status": "To Do" },
+    { "key": "LAB-76", "summary": "Contract tests cover every endpoint the app calls", "status": "To Do" },
+    { "key": "LAB-77", "summary": "Local run and deployment configuration", "status": "To Do" },
+    { "key": "LAB-78", "summary": "Sync (S12)", "status": "To Do" },
+    { "key": "LAB-79", "summary": "HTTP repository implementing TransactionRepository against the backend", "status": "To Do" },
+    { "key": "LAB-80", "summary": "Local cache replacing the JSON snapshot", "status": "To Do" },
+    { "key": "LAB-81", "summary": "Offline-first sync with retry and conflict resolution", "status": "To Do" },
+    { "key": "LAB-82", "summary": "One-time migration from the JSON snapshot", "status": "To Do" },
+    { "key": "LAB-83", "summary": "Surface sync state in the UI", "status": "To Do" },
+    { "key": "LAB-92", "summary": "Play Store readiness", "status": "To Do" },
+    { "key": "LAB-93", "summary": "Declare and justify READ_SMS in the Play Console", "status": "To Do" },
+    { "key": "LAB-94", "summary": "Produce a signed release build and Play-compatible bundle", "status": "To Do" },
+    { "key": "LAB-95", "summary": "Publish privacy policy and terms copy linked from the app", "status": "To Do" },
+    { "key": "LAB-96", "summary": "Verify backup restore on a clean install", "status": "To Do" },
+    { "key": "LAB-107", "summary": "Decide backend architecture: hosting, database, auth and cost", "status": "To Do" }
+  ],
+  "recentDone": [
+    { "key": "LAB-110", "summary": "The Source dropdown lists one account once per institution id", "updated": "2026-12-14T06:36+0000" },
+    { "key": "LAB-111", "summary": "An empty Add new accounts dialog opens over the untouched Reconcile screen", "updated": "2026-12-14T06:36+0000" },
+    { "key": "LAB-117", "summary": "The green is withdrawn: controls and the ring return to blue", "updated": "2026-12-13T18:18+0000" },
+    { "key": "LAB-113", "summary": "Controls are green while a selected row stays blue", "updated": "2026-12-13T18:16+0000" },
+    { "key": "LAB-115", "summary": "The trend bars use one colour per year and the total ring is smaller", "updated": "2026-12-13T18:16+0000" },
+    { "key": "LAB-112", "summary": "Green accent and multi-colour category markers", "updated": "2026-12-13T17:53+0000" }
+  ]
+}
