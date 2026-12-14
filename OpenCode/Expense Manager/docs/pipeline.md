@@ -16,7 +16,7 @@ configuration at all yet) and the accuracy gates below.
 | ① | Git/GitHub MCP | not started | Read-only on a branch; then the release-guard blind-spot experiment |
 | ② | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ③ | Static analysis / quality gate | not started | SonarQube Cloud + its MCP server (both free on a public repo) |
-| ④ | CI/CD on GitHub Actions | not started | Verify workflow first; signing comes with F15 |
+| ④ | CI/CD on GitHub Actions | **verify workflow written, first GitHub run blocked** | D104 - `act` validated it; account billing lock blocks the runner |
 | ⑤ | Automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
 
 ## ② Local harness
@@ -47,6 +47,39 @@ lowercase route *builder*, which the compiler rejected.
 **One trade-off recorded.** The style is `android_studio` and line length is off, so the
 gate enforces layout but not width. Raising `max_line_length` later is a deliberate
 commit, not an accident of adopting the tool.
+
+## ④ CI on GitHub Actions
+
+**Workflow written and locally validated; the first real run is blocked on the account.**
+
+`.github/workflows/verify.yml` runs the same four tasks as `/verify` on `ubuntu-latest`:
+push and pull request (filtered to `OpenCode/Expense Manager/**`), plus `workflow_dispatch`.
+`permissions: contents: read`, one superseded run cancelled per ref, `gradle/actions`
+caching (read-only on PRs), reports and APK uploaded even on failure, and
+`tools/verify-summary.py` writing the local dashboard's table into the job summary.
+
+Status of the first attempts:
+
+| Attempt | Outcome | Lesson |
+| --- | --- | --- |
+| `gh run watch` | `The job was not started because your account is locked due to a billing issue.` | Actions is gated on the *account*, not the repo; public repos are unmetered but not exempt. Resolve at `github.com/settings/billing`, then `gh workflow run Verify`. |
+| `actionlint 1.7.12` | 0 findings | YAML, expression contexts and step inputs are valid. |
+| `act` run 1 | `./gradlew: Permission denied` (exit 126) | The repo tracked `gradlew` as mode 100644. Fixed in the index; the workflow also `chmod +x` because `act` copies a Windows tree where no POSIX bit exists. |
+| `act` run 2 | **build green**: 460 tests, 0 violations, lint clean, APK 22.7 MB. Failed only at `upload-artifact` | `actions/upload-artifact` needs `ACTIONS_RUNTIME_TOKEN`, which `act` cannot provide. Expected, and not a workflow defect. |
+
+`platforms;android-37.2` and `build-tools;36.0.0` were confirmed published in Google's SDK
+repository before the run, so the pinned `sdkmanager` packages are valid names.
+
+Running it locally (needs Docker Desktop, `winget install nektos.act`):
+
+```powershell
+act workflow_dispatch -j verify -P ubuntu-latest=catthehacker/ubuntu:act-latest
+```
+
+`workflow_dispatch` is used rather than `push` so the `paths` filter does not skip the job.
+Expect a large container (the SDK is downloaded inside it, and is lost between runs unless
+`--reuse` keeps the container), and expect the artifact upload step to fail; everything
+before it is the signal.
 
 ## How to read a failure
 

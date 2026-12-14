@@ -75,6 +75,10 @@ jobs:
 
       - name: Verify
         run: |
+          # GitHub's checkout honours the 100755 bit committed in this repo. `act` bind-mounts
+          # a Windows working tree instead, where no such bit exists, so one chmod covers both
+          # and costs nothing on a runner.
+          chmod +x ./gradlew
           ./gradlew :app:testDebugUnitTest :app:ktlintCheck :app:lintDebug \
             :app:assembleDebug --console=plain
 
