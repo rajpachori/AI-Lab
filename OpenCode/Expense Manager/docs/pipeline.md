@@ -166,6 +166,13 @@ before it was copied. Java 21.0.3 already met the 2.555.1+ requirement (21 or 25
 did not change. The same edit raised `-Xmx256m` to `-Xmx1g`, which 97 plugins and an MCP server
 want. All 97 plugins stayed active across the jump.
 
+**Plugins.** The remaining 47 outstanding updates then went in as one batch - the CLI takes
+several sources at once - followed by a single `safe-restart`. The controller now reports
+**99 plugins, 0 inactive, 0 updates outstanding**, and build #7 is green on the refreshed
+`workflow-cps`, `pipeline-model-definition` and `junit`. Because plugin payloads are static
+while the controller is idle, `C:\ProgramData\Jenkins\pre-plugins-update-20261214-212730`
+(2045 files, 412 MB) is a usable rollback for this step without stopping the service.
+
 **Rollback.** `C:\ProgramData\Jenkins\.jenkins.bak-20261214-211019` - 5711 files, 581.6 MB,
 taken with the service stopped, plus `Jenkins.war.2.452.2` and `jenkins.xml.before-upgrade`
 next to the install. 2.452.2 is also re-downloadable from `get.jenkins.io`, so the old core
