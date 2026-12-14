@@ -217,6 +217,23 @@ return 403, and anonymous still gets 403. The pre-switch `config.xml` copy is
 administrative work from the UI; the agent uses the `jenkinsadmin` token (`mcp-agent`), which
 is also what `JENKINS_USER` / `JENKINS_API_TOKEN` / `JENKINS_MCP_AUTH` carry.
 
+**Account lifecycle trap.** Deleting `jenkinsadmin` in the UI does not lose the grants - the
+matrix stores permissions by username, so recreating an account with the same name inherits
+the same three permissions - but it does invalidate its API tokens, `mcp-agent` included.
+The agent then gets 401 (the namespace may drop from the OpenCode catalog) and the dashboard
+falls back to `docs/ci-snapshot.json`. The account is also token-only unless a password is
+set: the creation script generated a random password and wrote only the token to
+`%TEMP%\jenkins-upgrade\new-agent-cred.json`, never printing it. Recovery: signed in as
+`admin` or `rajpachori`, open `http://localhost:8080/script` - the Jenkins **Script Console**,
+not PowerShell; pasting Groovy into a terminal fails on `def` and `{}` - and run a Groovy
+snippet that calls `realm.createAccount('jenkinsadmin', pw)` and
+`generateNewToken('mcp-agent')`, writing the plain value to that temp JSON instead of
+printing it. Then `setx JENKINS_USER jenkinsadmin`, `setx JENKINS_API_TOKEN` and
+`setx JENKINS_MCP_AUTH` (base64 of `jenkinsadmin:<token>`), delete the temp file, restart the
+OpenCode background service from a fresh terminal, and verify `tools.jenkins.whoAmI` returns
+`jenkinsadmin`. The UI password is set or reset separately as an admin at
+`/manage/securityRealm/`; changing the password does not affect the token.
+
 A running OpenCode picks the variables up only after the **background service** restarts, not
 the window: a process cannot gain environment it was started without, and the desktop app is a
 client of `opencode-cli.exe`. Restart it from a terminal opened *after* the `setx` calls, or
