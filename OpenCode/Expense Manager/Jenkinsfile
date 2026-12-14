@@ -37,6 +37,24 @@ pipeline {
     }
 
     stages {
+        stage('Checkout') {
+            steps {
+                // The job uses lightweight=true: Jenkins reads only this file from
+                // the repository before the build starts, so the working tree has
+                // to be materialised here.
+                //
+                // It is also what avoids a Windows MAX_PATH trap. The hidden
+                // @script directory carries a 64-character commit hash, which put
+                // the longest test paths at 264 characters - four over the limit -
+                // and the checkout died with "Filename too long". This workspace
+                // path puts the same files at 192. Note that core.longpaths is not
+                // set for the service account, so there is only ~68 characters of
+                // headroom before this bites again; if a path gets deeper, set
+                // `git config --system core.longpaths true` rather than renaming.
+                checkout scm
+            }
+        }
+
         stage('Preconditions') {
             steps {
                 // Asserts the toolchain before Gradle spends a minute failing
