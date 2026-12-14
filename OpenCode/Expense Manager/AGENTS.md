@@ -74,6 +74,9 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
   credential from `JENKINS_MCP_AUTH` in the environment - never commit that value (D106).
   The agent authenticates as the restricted `jenkinsadmin` user (Overall/Read, Job/Read,
   Job/Build only; D108), not `admin`. Setup, upgrade steps and traps are in `docs/pipeline.md`.
+- GitHub is read-only through the official remote MCP server (`mcp.servers.github`, D109):
+  `X-MCP-Readonly` is enforced server-side and `GITHUB_MCP_AUTH` (the `gh` CLI token) lives
+  in the user environment. No write tool is exposed.
 
 ## Non-negotiable product rules
 

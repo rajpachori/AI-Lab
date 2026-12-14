@@ -13,11 +13,39 @@ configuration at all yet) and the accuracy gates below.
 
 | # | Step | State | Notes |
 | --- | --- | --- | --- |
-| ① | Git/GitHub MCP | not started | Read-only on a branch; then the release-guard blind-spot experiment |
+| ① | Git/GitHub MCP | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ② | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ③ | Static analysis / quality gate | not started | SonarQube Cloud + its MCP server (both free on a public repo) |
 | ④ | CI/CD | **done (D104, D105)** | Jenkins runs the four gates on this machine; the Actions workflow is ready but its runner is blocked by an account billing lock |
 | ⑤ | Automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
+
+## ① GitHub MCP
+
+**Read-only (D109).** The official GitHub remote MCP server is registered in
+`opencode.jsonc` as `mcp.servers.github`: `https://api.githubcopilot.com/mcp/`,
+`oauth: false`, `protocol: legacy` (the server speaks MCP 2025-06-18), with headers:
+
+```jsonc
+"headers": {
+  "Authorization": "Bearer {env:GITHUB_MCP_AUTH}",
+  "X-MCP-Readonly": "true",
+  "X-MCP-Toolsets": "repos,issues,pull_requests",
+}
+```
+
+`GITHUB_MCP_AUTH` holds the existing `gh` CLI OAuth token at user scope - the value is
+never printed or committed. Read-only is enforced **server-side** by `X-MCP-Readonly`, so
+the catalog is 22 read tools and contains no create/update/delete/push/merge tool. Verified
+through OpenCode: `list_branches` returned `main`, `get_file_contents` read `AGENTS.md`,
+and `list_commits` returned the latest commits on `main`. A dedicated fine-grained
+read-only PAT would narrow the token itself and is only an env swap.
+
+**Release-guard blind spot (not probed).** `.opencode/plugins/release-guard.ts` hooks only
+the local `shell` tool (`permission.hook("evaluate")` plus `tool.execute.before`). A
+commit created through a GitHub MCP write tool would run server-side and never pass that
+hook. That is a code-inspection finding; the scratch-branch experiment with a temporary
+write credential was not run. The real control for that is branch protection or a
+ruleset on `main`, not a client-side plugin.
 
 ## ② Local harness
 
