@@ -182,9 +182,9 @@ never depends on that copy.
 It needs core >= 2.541.3, which is what finally forced the upgrade, and it pulls `git` 5.11.1,
 `jackson3-api` and `commons-lang3-api` 3.21.0. Endpoint: `http://localhost:8080/mcp-server/mcp`
 (Streamable HTTP; `/sse` and `/mcp-server/stateless` also exist). Auth is HTTP Basic with a
-Jenkins API token, so **the agent can do whatever that user can** - including `triggerBuild`,
-`rebuildBuild`, `replayBuild` and `cancelBuild`. Only loopback can reach it, which is part of
-why the bind matters.
+Jenkins API token, so **the agent can do whatever that user can** - which is why it runs as
+the restricted `jenkinsadmin` user (D108, below) rather than `admin`. Only loopback can reach
+it, which is part of why the bind matters.
 
 It is registered in `opencode.jsonc` under `mcp.servers.jenkins`:
 
@@ -203,12 +203,25 @@ plugin speaks MCP 2025-06-18 rather than 2026-07-28. The credential is the base6
 `user:api-token`, held in the user environment so it never enters this repository:
 
 ```powershell
-setx JENKINS_MCP_AUTH ([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('admin:<api-token>')))
+setx JENKINS_MCP_AUTH ([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('jenkinsadmin:<api-token>')))
 ```
 
-A running OpenCode picks the variable up only after it restarts, because a process cannot gain
-environment it was started without. Verify with `opencode mcp list`, or in-session with
-`tools.jenkins.whoAmI`. Note the CLI origin check: `jenkins-cli.jar` against
+**Least privilege (D108).** The controller started on `FullControlOnceLoggedInAuthorizationStrategy`
+- every logged-in user had full control - so a second account alone would have been another
+admin. It was switched to `GlobalMatrixAuthorizationStrategy` (matrix-auth 3.3): `admin` and
+`rajpachori` keep all 52 permissions; `jenkinsadmin` has exactly `hudson.model.Hudson.Read`,
+`hudson.model.Item.Read` and `hudson.model.Item.Build`. That is enough for the dashboard card
+and the MCP read tools plus `triggerBuild`; `pluginManager`, the script console and `/manage`
+return 403, and anonymous still gets 403. The pre-switch `config.xml` copy is
+`%TEMP%\jenkins-upgrade\config.before-jenkinsadmin.xml`. The `admin` token stays available for
+administrative work from the UI; the agent uses the `jenkinsadmin` token (`mcp-agent`), which
+is also what `JENKINS_USER` / `JENKINS_API_TOKEN` / `JENKINS_MCP_AUTH` carry.
+
+A running OpenCode picks the variables up only after the **background service** restarts, not
+the window: a process cannot gain environment it was started without, and the desktop app is a
+client of `opencode-cli.exe`. Restart it from a terminal opened *after* the `setx` calls, or
+refresh that terminal's environment first - restarting from an old terminal hands the service
+its stale environment. Verify with `tools.jenkins.whoAmI` in-session. Note the CLI origin check: `jenkins-cli.jar` against
 `http://127.0.0.1:8080` fails with `Unexpected request origin` because the controller's own URL
 is `http://localhost:8080` - use the same host the controller is configured with.
 

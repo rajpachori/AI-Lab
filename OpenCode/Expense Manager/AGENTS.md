@@ -72,7 +72,8 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
   trend and the dashboard CI card (D105). The controller is LTS **2.580.3** and its MCP
   endpoint is wired into `opencode.jsonc` as `mcp.servers.jenkins`, which reads its
   credential from `JENKINS_MCP_AUTH` in the environment - never commit that value (D106).
-  Setup, upgrade steps and traps are in `docs/pipeline.md`.
+  The agent authenticates as the restricted `jenkinsadmin` user (Overall/Read, Job/Read,
+  Job/Build only; D108), not `admin`. Setup, upgrade steps and traps are in `docs/pipeline.md`.
 
 ## Non-negotiable product rules
 
