@@ -34,6 +34,7 @@ C:\AI-Lab                            git root, private repo `AI-Lab`
       ui/theme/                      colour, type and spacing tokens
     app/app/src/test/java/...        JUnit 4 unit tests
     docs/                            requirements, decisions, progress, install
+    Jenkinsfile                      the four gates on the local Jenkins controller (D105)
     build-artifacts/                 sideload APK (git-ignored)
 ```
 
@@ -66,6 +67,9 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
 
 - If Gradle cannot find a JDK:
   `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"`.
+- The same four tasks also run on the local Jenkins controller: job
+  `expense-manager-verify` from `Jenkinsfile`, on `http://127.0.0.1:8080`, with a JUnit
+  trend and the dashboard CI card (D105). Setup and traps are in `docs/pipeline.md`.
 
 ## Non-negotiable product rules
 

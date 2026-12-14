@@ -16,7 +16,7 @@ configuration at all yet) and the accuracy gates below.
 | ① | Git/GitHub MCP | not started | Read-only on a branch; then the release-guard blind-spot experiment |
 | ② | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ③ | Static analysis / quality gate | not started | SonarQube Cloud + its MCP server (both free on a public repo) |
-| ④ | CI/CD on GitHub Actions | **verify workflow written, first GitHub run blocked** | D104 - `act` validated it; account billing lock blocks the runner |
+| ④ | CI/CD | **done (D104, D105)** | Jenkins runs the four gates on this machine; the Actions workflow is ready but its runner is blocked by an account billing lock |
 | ⑤ | Automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
 
 ## ② Local harness
@@ -48,9 +48,17 @@ lowercase route *builder*, which the compiler rejected.
 gate enforces layout but not width. Raising `max_line_length` later is a deliberate
 commit, not an accident of adopting the tool.
 
-## ④ CI on GitHub Actions
+## ④ CI
 
-**Workflow written and locally validated; the first real run is blocked on the account.**
+Two carriers run the same four gates: Jenkins on this machine, which is the live one, and a
+GitHub Actions workflow kept as the portable mirror.
+
+| Carrier | State | Notes |
+| --- | --- | --- |
+| **Jenkins** | **done, green (D105)** | Job `expense-manager-verify`, builds in ~7m 43s cold |
+| **GitHub Actions** | workflow written, runner blocked (D104) | The *account* is billing-locked, not the repository |
+
+### GitHub Actions (D104)
 
 `.github/workflows/verify.yml` runs the same four tasks as `/verify` on `ubuntu-latest`:
 push and pull request (filtered to `OpenCode/Expense Manager/**`), plus `workflow_dispatch`.
@@ -80,6 +88,75 @@ act workflow_dispatch -j verify -P ubuntu-latest=catthehacker/ubuntu:act-latest
 Expect a large container (the SDK is downloaded inside it, and is lost between runs unless
 `--reuse` keeps the container), and expect the artifact upload step to fail; everything
 before it is the signal.
+
+### Jenkins (D105)
+
+The controller was already installed on this machine (2.452.2, `JENKINS_HOME` at
+`C:\ProgramData\Jenkins\.jenkins`, Windows service running as `LocalSystem`). It only needed
+a job, so this is the cheapest carrier available: no account, no container, no quota.
+
+`OpenCode/Expense Manager/Jenkinsfile` is the source of truth. The job is
+`expense-manager-verify` - Pipeline from SCM, `https://github.com/rajpachori/AI-Lab.git`,
+branch `*/main`, script path `OpenCode/Expense Manager/Jenkinsfile`, **`lightweight=true`**.
+
+Stages: `Checkout`, `Preconditions`, `Unit tests`, `Formatting (ktlint)`, `Android Lint`,
+`Debug APK`. `post { always { ... } }` publishes the JUnit XML and archives the APK, the
+lint HTML and the three ktlint reports - the same artefacts the dashboard reads, and present
+even when a gate fails.
+
+Three values are set in the pipeline rather than inherited, because the service is
+`LocalSystem` and its profile is `C:\Windows\system32\config\systemprofile`:
+
+| Variable | Value | Why |
+| --- | --- | --- |
+| `JAVA_HOME` | `C:/Program Files/Android/Android Studio/jbr` | The build wants JDK 25, the JBR that Studio ships. The controller itself runs on JDK 21. |
+| `ANDROID_HOME` | `C:/Users/rajpa/AppData/Local/Android/Sdk` | `local.properties` is gitignored, so a fresh checkout has no `sdk.dir`. |
+| `GRADLE_USER_HOME` | `C:/ProgramData/Jenkins/gradle-home` | Keeps the cache and the wrapper distribution out of the SYSTEM profile, where nobody can seed or inspect it. Seeded once from `~/.gradle` (`wrapper/dists`, `caches/modules-2`), so the Gradle distribution is reused instead of re-downloaded. |
+
+`Preconditions` asserts all of the above exists and fails fast with a readable message; it is
+what turns a silent 8-minute Gradle failure into a five-second one.
+
+**The Windows trap worth remembering.** The first build died at checkout with
+`Filename too long`. Jenkins reads the Jenkinsfile from a hidden
+`…\expense-manager-verify@script\<64-char-commit-hash>\` directory; the longest test path is
+127 characters, and that prefix pushed it to **264** - four over `MAX_PATH`. The OS has
+`LongPathsEnabled = 1` but git's `core.longpaths` is unset, so git honours the old limit
+anyway. `lightweight=true` plus an explicit `checkout scm` moves the tree to the 192-character
+workspace path. That leaves about 68 characters of headroom: if a path gets deeper, set
+`git config --system core.longpaths true` rather than renaming the test.
+
+Running it, from the UI or from a shell:
+
+```powershell
+$env:JENKINS_URL = 'http://127.0.0.1:8080'
+$env:JENKINS_USER = 'admin'
+$env:JENKINS_API_TOKEN = '<user config -> API Token>'
+curl.exe -u "$($env:JENKINS_USER):$($env:JENKINS_API_TOKEN)" `
+  -X POST "$env:JENKINS_URL/job/expense-manager-verify/build"
+```
+
+`curl` needs `-g` when a URL contains `[`, which Jenkins API `tree=` queries do.
+
+The same three variables switch the dashboard's CI card from the snapshot to a live query:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\dashboard.ps1" -Open
+```
+
+Without them the card falls back to `docs/ci-snapshot.json`, so the page renders with Jenkins
+switched off. The token is never written to the repository.
+
+**Bound to loopback.** The service definition is `C:\Program Files\Jenkins\jenkins.xml`; the
+build added `--httpListenAddress=127.0.0.1` to its `<arguments>`. The pre-change copy is
+`jenkins.xml.bak-20261214-201427` next to it - remove the argument and restart the service to
+go back. Before the change Jenkins was reachable from the LAN on `:::8080` while running an
+unpatched LTS with `FullControlOnceLoggedIn` authorization.
+
+**Known limitation.** The changelog on each build is empty: `git 2.55` removed
+`git whatchanged` ("nominated for removal", exit 128) and the installed git plugin 5.2.2 still
+calls it, so `Unable to retrieve changeset` is logged. It costs the commit list on the job
+page and nothing else - the build itself is green. Expected to clear with the plugin upgrade
+planned for the controller.
 
 ## How to read a failure
 

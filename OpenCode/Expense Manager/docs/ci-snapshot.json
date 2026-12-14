@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-12-14T15:05:00Z",
+  "job": "expense-manager-verify",
+  "url": "http://127.0.0.1:8080/job/expense-manager-verify/",
+  "lastBuild": {
+    "number": 2,
+    "result": "SUCCESS",
+    "durationSec": 463,
+    "timestamp": "2026-12-14T14:52:52Z"
+  },
+  "tests": {
+    "total": 460,
+    "failures": 0,
+    "skipped": 0
+  },
+  "recent": [
+    { "number": 2, "result": "SUCCESS", "durationSec": 463 },
+    { "number": 1, "result": "FAILURE", "durationSec": 4 }
+  ]
+}

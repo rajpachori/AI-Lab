@@ -20,6 +20,9 @@ What it reads, and therefore what it cannot disagree with:
 - `docs/pipeline.md` — the five pipeline steps and their state
 - `docs/jira-snapshot.json`, or the Jira REST API when `JIRA_SITE`, `JIRA_EMAIL` and
   `JIRA_API_TOKEN` are set — board totals, open work, recently closed
+- `docs/ci-snapshot.json`, or the Jenkins REST API when `JENKINS_URL`, `JENKINS_USER`
+  and `JENKINS_API_TOKEN` are set — last build, its result and duration, tests on the
+  runner, and the last eight builds
 
 Notes:
 
@@ -30,3 +33,6 @@ Notes:
 - Without Jira credentials the board section comes from the snapshot and shows its
   timestamp. To refresh it, re-query the board over MCP and rewrite
   `docs/jira-snapshot.json`.
+- Without Jenkins credentials the CI card also falls back to its snapshot. The API token
+  lives in the environment only: never write it into `docs/ci-snapshot.json` or anywhere
+  else in the repository.

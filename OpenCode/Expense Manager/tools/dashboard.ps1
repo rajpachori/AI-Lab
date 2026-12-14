@@ -243,6 +243,77 @@ if ($snapshot) {
     $jira.Recent = @($snapshot.recentDone)
 }
 
+# ---------------------------------------------------------------- continuous integration
+
+# Same shape as the Jira block: query the controller when credentials are in the
+# environment, otherwise fall back to a committed snapshot so the page still
+# renders when Jenkins is off. The token is never stored in the repository.
+$ci = [pscustomobject]@{
+    Source = 'none'; AsOf = ''; Job = ''; Url = ''
+    Number = 0; Result = ''; DurationSec = 0; Tests = 0; Failures = 0; Skipped = 0; Recent = @()
+}
+$ciSnapshotPath = Join-Path $projectRoot 'docs\ci-snapshot.json'
+$ciSnapshot = $null
+if (Test-Path $ciSnapshotPath) {
+    $ciSnapshot = Get-Content -LiteralPath $ciSnapshotPath -Raw -Encoding UTF8 | ConvertFrom-Json
+}
+
+$ciLive = $false
+if ($env:JENKINS_URL -and $env:JENKINS_USER -and $env:JENKINS_API_TOKEN) {
+    try {
+        $pair = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(('{0}:{1}' -f $env:JENKINS_USER, $env:JENKINS_API_TOKEN)))
+        $ciHeaders = @{ Authorization = "Basic $pair"; Accept = 'application/json' }
+        $ciBase = $env:JENKINS_URL.TrimEnd('/')
+        $ciJob = if ($ciSnapshot -and $ciSnapshot.job) { $ciSnapshot.job } else { 'expense-manager-verify' }
+        $lb = Invoke-RestMethod -Uri "$ciBase/job/$ciJob/lastBuild/api/json?tree=number,result,duration,url" -Headers $ciHeaders -TimeoutSec 20
+        $ci.Source = 'live'
+        $ci.AsOf = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mmZ')
+        $ci.Job = $ciJob
+        $ci.Url = $lb.url
+        $ci.Number = $lb.number
+        $ci.Result = $lb.result
+        $ci.DurationSec = [math]::Round($lb.duration / 1000)
+        # A build that died before the tests ran has no report; that is not an error here.
+        # Note: TestResult exports passCount, not totalCount - asking for totalCount
+        # returns the field missing rather than an error, which silently reads as zero.
+        try {
+            $tr = Invoke-RestMethod -Uri "$ciBase/job/$ciJob/$($lb.number)/testReport/api/json?tree=passCount,failCount,skipCount" -Headers $ciHeaders -TimeoutSec 20
+            $ci.Tests = [int]$tr.passCount + [int]$tr.failCount
+            $ci.Failures = $tr.failCount
+            $ci.Skipped = $tr.skipCount
+        } catch { }
+        $hist = Invoke-RestMethod -Uri "$ciBase/job/$ciJob/api/json?tree=builds%5Bnumber,result,duration%5D" -Headers $ciHeaders -TimeoutSec 20
+        $ci.Recent = @(@($hist.builds) | Select-Object -First 8 | ForEach-Object {
+            [pscustomobject]@{ number = $_.number; result = $_.result; durationSec = [math]::Round($_.duration / 1000) }
+        })
+        $ciLive = $true
+    } catch {
+        $ci.Source = 'snapshot (live query failed)'
+    }
+}
+
+if (-not $ciLive) {
+    if ($ciSnapshot) {
+        if ($ci.Source -ne 'snapshot (live query failed)') { $ci.Source = 'snapshot' }
+        $ci.AsOf = $ciSnapshot.generatedAt
+        $ci.Job = $ciSnapshot.job
+        $ci.Url = $ciSnapshot.url
+        if ($ciSnapshot.lastBuild) {
+            $ci.Number = $ciSnapshot.lastBuild.number
+            $ci.Result = $ciSnapshot.lastBuild.result
+            $ci.DurationSec = $ciSnapshot.lastBuild.durationSec
+        }
+        if ($ciSnapshot.tests) {
+            $ci.Tests = $ciSnapshot.tests.total
+            $ci.Failures = $ciSnapshot.tests.failures
+            $ci.Skipped = $ciSnapshot.tests.skipped
+        }
+        $ci.Recent = @($ciSnapshot.recent)
+    } else {
+        $ci.Source = 'snapshot missing'
+    }
+}
+
 # ---------------------------------------------------------------- html
 
 $testsOk = $tests.Ran -and $tests.Failures -eq 0 -and $tests.Errors -eq 0
@@ -361,6 +432,47 @@ if ($apk.Present) {
     [void]$sb.AppendLine('<div class="big muted">-</div><div class="detail">Not built yet</div>')
 }
 [void]$sb.AppendLine('</div></div>')
+
+# --- continuous integration
+[void]$sb.AppendLine('<h2>Continuous integration</h2>')
+if ($ci.Number -gt 0) {
+    $ciAsOf = if ($ci.AsOf) { ([datetime]$ci.AsOf).ToLocalTime().ToString('yyyy-MM-dd HH:mm') } else { 'unknown' }
+    $ciKind = if ($ci.Result -eq 'SUCCESS') { 'pass' } else { 'fail' }
+    $ciMins = [math]::Floor($ci.DurationSec / 60)
+    $ciSecs = [int]($ci.DurationSec % 60)
+    $ciDur = if ($ciMins -gt 0) { "$($ciMins)m $($ciSecs)s" } else { "$($ciSecs)s" }
+    $ciNoFailures = ($ci.Failures -eq 0)
+    $ciLink = if ($ci.Url) { "<a href=""$(Esc $ci.Url)"">open on Jenkins</a>" } else { '' }
+
+    [void]$sb.AppendLine('<div class="grid">')
+    [void]$sb.AppendLine('<div class="card"><h3>Last build</h3>')
+    [void]$sb.AppendLine("<div class=""big"">#$(Num $ci.Number)<span class=""unit""> $ciDur</span></div>")
+    [void]$sb.AppendLine("<div class=""detail"">$(Badge $ci.Result $ciKind) $(Esc $ci.Job)</div>")
+    [void]$sb.AppendLine("<div class=""detail"">$ciLink</div>")
+    [void]$sb.AppendLine("<div class=""detail"">$(Badge $ci.Source 'info') as of $(Esc $ciAsOf)</div></div>")
+
+    [void]$sb.AppendLine('<div class="card"><h3>Tests on the runner</h3>')
+    [void]$sb.AppendLine("<div class=""big"">$(Num $ci.Tests)<span class=""unit""> tests</span></div>")
+    $ciTestKind = if ($ciNoFailures) { 'pass' } else { 'fail' }
+    $ciTestLabel = if ($ciNoFailures) { 'no failures' } else { "$($ci.Failures) failed" }
+    [void]$sb.AppendLine("<div class=""detail"">$(Badge $ciTestLabel $ciTestKind) $($ci.Skipped) skipped</div>")
+    [void]$sb.AppendLine('<div class="detail">Published by the JUnit step, so the job page keeps a trend across builds.</div></div>')
+    [void]$sb.AppendLine('</div>')
+
+    if ($ci.Recent.Count -gt 1) {
+        [void]$sb.AppendLine('<div style="margin-top:14px"><table><tr><th>Build</th><th>Result</th><th>Duration</th></tr>')
+        foreach ($r in $ci.Recent) {
+            $rKind = if ($r.result -eq 'SUCCESS') { 'pass' } else { 'fail' }
+            $rs = [int]$r.durationSec
+            $rm = [math]::Floor($rs / 60)
+            $rd = if ($rm -gt 0) { "$($rm)m $($rs % 60)s" } else { "$($rs)s" }
+            [void]$sb.AppendLine("<tr><td>#$(Num $r.number)</td><td>$(Badge $r.result $rKind)</td><td class=""muted"">$(Esc $rd)</td></tr>")
+        }
+        [void]$sb.AppendLine('</table></div>')
+    }
+} else {
+    [void]$sb.AppendLine('<div class="card">No CI runs recorded. Set <code>JENKINS_URL</code>, <code>JENKINS_USER</code> and <code>JENKINS_API_TOKEN</code>, or write <code>docs/ci-snapshot.json</code>.</div>')
+}
 
 # --- pipeline
 [void]$sb.AppendLine('<h2>Pipeline plan</h2>')
