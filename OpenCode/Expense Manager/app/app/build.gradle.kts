@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ktlint)
 }
 
 android {
@@ -25,7 +26,7 @@ android {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
+                "proguard-rules.pro"
             )
         }
     }
@@ -53,11 +54,19 @@ android {
 
         // Dependency-update advice belongs to a bot (step 4 of the pipeline plan), not to
         // a correctness gate: these three fire on every run and block nothing.
-        disable += setOf(
-            "AndroidGradlePluginVersion",
-            "GradleDependency",
-            "NewerVersionAvailable",
-        )
+        disable += "AndroidGradlePluginVersion"
+        disable += "GradleDependency"
+        disable += "NewerVersionAvailable"
+    }
+
+    ktlint {
+        // Pinned so a formatting gate does not change under us (see the catalog comment).
+        version.set(libs.versions.ktlintCli.get())
+        // Keep the console report: /verify and CI read it, the XML is for tools.
+        outputToConsole.set(true)
+        outputColorName.set("RED")
+        // The formatter owns layout; lint owns correctness. Both are in /verify.
+        ignoreFailures.set(false)
     }
 }
 

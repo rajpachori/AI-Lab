@@ -44,10 +44,12 @@ so this file and the project `.opencode/` directory are discovered.
 
 ```powershell
 cd app
-.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain
+.\gradlew.bat :app:testDebugUnitTest :app:ktlintCheck :app:lintDebug :app:assembleDebug --console=plain
 ```
 
 - Every unit test must pass (460 tests, 0 failures at v0.17.16).
+- `:app:ktlintCheck` is the formatting gate: `android_studio` style, composables exempt from
+  the lowercase-function rule, line length off. Fix with `:app:ktlintFormat`, never by hand.
 - `:app:lintDebug` gates **errors only**; warnings are reported but never block. Debt that
   predates the gate is frozen in `app/app/lint-baseline.xml`, so only a new finding fails.
   The baseline is reviewed when it changes — never regenerate it to silence a real error.

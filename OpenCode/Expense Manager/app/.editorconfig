@@ -1,0 +1,14 @@
+# ktlint settings (D102). The Gradle root is this folder, so both the app module and the
+# build scripts inherit this file.
+root = true
+
+[*.{kt,kts}]
+# Android Studio's style rather than ktlint's own: the code was written in it, so the
+# first formatting pass reflows layout instead of rewriting how functions are wrapped.
+ktlint_code_style = android_studio
+# Compose composables are PascalCase by convention, so the lowercase-function rule must
+# not apply to them. Without this, all 82 composable names report a false positive.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# Line length is off to begin with. Turning it on reflows every long explanatory comment
+# in one commit; it can be raised deliberately later once the tree is stable.
+max_line_length = off

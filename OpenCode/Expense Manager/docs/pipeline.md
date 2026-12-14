@@ -14,14 +14,14 @@ configuration at all yet) and the accuracy gates below.
 | # | Step | State | Notes |
 | --- | --- | --- | --- |
 | ① | Git/GitHub MCP | not started | Read-only on a branch; then the release-guard blind-spot experiment |
-| ② | Local build, lint and test harness | **lint done; ktlint pending** | D101 |
+| ② | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ③ | Static analysis / quality gate | not started | SonarQube Cloud + its MCP server (both free on a public repo) |
 | ④ | CI/CD on GitHub Actions | not started | Verify workflow first; signing comes with F15 |
 | ⑤ | Automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
 
 ## ② Local harness
 
-**Done (D101).**
+**Done (D101, D102).**
 
 - `:app:lintDebug` is part of `/verify` and of the `AGENTS.md` build command.
 - Errors fail the build; warnings are reported and never block.
@@ -32,19 +32,32 @@ configuration at all yet) and the accuracy gates below.
   `<monochrome>` icon layer that v0.17.15 shipped but never referenced, the redundant
   `mipmap-anydpi-v26` folder, and PdfBox's inline coordinate.
 - Dependency-update checks are disabled — a bot owns that job (step ④).
+- `:app:ktlintCheck` is the formatting gate: ktlint 1.8.0, `android_studio` style,
+  `max_line_length` off, composables exempt from the lowercase rule. Fix with
+  `:app:ktlintFormat`; the settings live in `app/.editorconfig`.
 
-**Pending: ktlint.** Deliberately its own session, because the first run is one
-formatting commit touching most files. `max_line_length` off to begin with.
+**What a formatting pass teaches.** ktlint auto-fixes layout but *cannot* fix names, so
+the first run left 106 main-source violations that had to be edited by hand: 82 were
+composables falsely flagged (fixed by config, not code), 16 `const val` properties
+became `SCREAMING_SNAKE_CASE`, four files were renamed after their single class, and one
+dangling KDoc became a line comment. The 460 tests caught the only real breakage — a
+case-insensitive `-replace` used for the constant rename also rewrote the call sites of a
+lowercase route *builder*, which the compiler rejected.
+
+**One trade-off recorded.** The style is `android_studio` and line length is off, so the
+gate enforces layout but not width. Raising `max_line_length` later is a deliberate
+commit, not an accident of adopting the tool.
 
 ## How to read a failure
 
 ```powershell
 cd app
-.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain
+.\gradlew.bat :app:testDebugUnitTest :app:ktlintCheck :app:lintDebug :app:assembleDebug --console=plain
 ```
 
 | Output | Where |
 | --- | --- |
+| ktlint | `%LOCALAPPDATA%\Temp\opencode\em-build\app\reports\ktlint\<task>\<task>.txt` |
 | lint, browsable | `%LOCALAPPDATA%\Temp\opencode\em-build\app\reports\lint-results-debug.html` |
 | lint, plain text | `%LOCALAPPDATA%\Temp\opencode\em-build\app\intermediates\lint_intermediate_text_report\debug\lintReportDebug\lint-results-debug.txt` |
 | lint, for tools | `...\app\reports\lint-results-debug.sarif` |

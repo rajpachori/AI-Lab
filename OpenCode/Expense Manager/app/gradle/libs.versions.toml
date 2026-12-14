@@ -8,6 +8,10 @@ navigation = "2.10.2"
 coroutines = "1.11.0"
 pdfbox = "2.0.27.0"
 junit = "4.13.2"
+# ktlint CLI. 1.8.0 is the last stable of the 1.x line; 2.0.0 moved the Maven
+# coordinates (io.github.ktlint.core) and is days old, so the upgrade is left to the
+# dependency bot rather than taken blind on the formatting pass that introduces the tool.
+ktlintCli = "1.8.0"
 
 [libraries]
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -34,3 +38,6 @@ pdfbox-android = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfbo
 android-application = { id = "com.android.application", version.ref = "agp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+# 14.1.0 was the release that added "Android projects with the new DSL, i.e. built-in
+# Kotlin" - which is exactly AGP 9 without kotlin-android.
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version = "14.2.0" }
