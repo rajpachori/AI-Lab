@@ -106,6 +106,6 @@ object StatementDetector {
     /** `XXXX XXXX XXXX XX55`, the card number SBI prints with only its tail in the clear. */
     private val maskedCardNumberPattern = Regex(
         """X{4}\s+X{4}\s+X{4}\s+[X\d]{4}""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
 }

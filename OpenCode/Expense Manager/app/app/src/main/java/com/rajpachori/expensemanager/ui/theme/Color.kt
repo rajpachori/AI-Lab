@@ -87,6 +87,7 @@ val ChartAqua = Color(0xFF14B8A6)
 val ChartPeriwinkle = Color(0xFF6366F1)
 val ChartApricot = Color(0xFFFB923C)
 val ChartLime = Color(0xFF65A30D)
+
 // D99 needed a twenty-ninth colour: the 28-colour palette was already one short of the
 // 28 categories plus Uncategorized, so Maintenance and Uncategorized shared a grey.
 // Rust keeps the grey for "unknown" and gives repairs their own warm tone.

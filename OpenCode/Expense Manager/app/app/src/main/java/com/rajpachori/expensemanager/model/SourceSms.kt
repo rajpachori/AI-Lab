@@ -22,7 +22,7 @@ data class SourceSms(
      * row's own timestamp while loading (D83). Such a value is a lower bound, not a
      * fact, so it is never presented as "Received …" on Transaction Info.
      */
-    val receivedAtKnown: Boolean = true,
+    val receivedAtKnown: Boolean = true
 ) {
     /**
      * The single identity used for duplicate prevention (SMS-09, AC-10):
@@ -38,5 +38,4 @@ data class SourceSms(
 }
 
 /** References arrive with spaces, hyphens and mixed case across bank templates. */
-internal fun String.normalizedReference(): String =
-    filter { it.isLetterOrDigit() }.uppercase()
+internal fun String.normalizedReference(): String = filter { it.isLetterOrDigit() }.uppercase()

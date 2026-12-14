@@ -36,7 +36,7 @@ object HdfcSavingsParser {
         var reference: String,
         var withdrawal: Long?,
         var deposit: Long?,
-        var balance: Long?,
+        var balance: Long?
     )
 
     fun parse(fileName: String, pages: List<StatementPage>): ParsedStatement? {
@@ -47,7 +47,7 @@ object HdfcSavingsParser {
             ?: return null
         val period = Regex(
             """Statement\s*From\s*:?\s*(\d{2}/\d{2}/\d{4}).*?To\s*:?\s*(\d{2}/\d{2}/\d{4})""",
-            RegexOption.DOT_MATCHES_ALL,
+            RegexOption.DOT_MATCHES_ALL
         ).find(allText)
         val periodStart = period?.groupValues?.get(1)?.let { runCatching { LocalDate.parse(it, fullDateFormat) }.getOrNull() }
         val periodEnd = period?.groupValues?.get(2)?.let { runCatching { LocalDate.parse(it, fullDateFormat) }.getOrNull() }
@@ -75,7 +75,7 @@ object HdfcSavingsParser {
                         reference = wordsIn(line, page.width, REF_START, REF_END).replace(" ", ""),
                         withdrawal = amountIn(line, page.width, WITHDRAWAL_START, WITHDRAWAL_END),
                         deposit = amountIn(line, page.width, DEPOSIT_START, DEPOSIT_END),
-                        balance = amountIn(line, page.width, BALANCE_START, BALANCE_END),
+                        balance = amountIn(line, page.width, BALANCE_START, BALANCE_END)
                     )
                 } else {
                     val open = current ?: continue@lineLoop
@@ -100,7 +100,7 @@ object HdfcSavingsParser {
                 reference = draft.reference.ifBlank { null },
                 kind = StatementKind.HDFC_SAVINGS,
                 accountLast4 = last4,
-                balanceMinor = draft.balance,
+                balanceMinor = draft.balance
             )
         }
 
@@ -112,7 +112,7 @@ object HdfcSavingsParser {
             periodEnd = periodEnd,
             rows = rows,
             skipped = skipped,
-            control = balanceControl(rows),
+            control = balanceControl(rows)
         )
     }
 
@@ -127,7 +127,7 @@ object HdfcSavingsParser {
             ?: return StatementControl(
                 false,
                 "Closing balance missing on ${first.date}.",
-                StatementOffending.row(first, "no balance was read on this row"),
+                StatementOffending.row(first, "no balance was read on this row")
             )
         val opening = firstBalance -
             (if (first.direction == Direction.NON_EXPENSE) first.amountMinor else 0L) +
@@ -138,7 +138,7 @@ object HdfcSavingsParser {
                 ?: return StatementControl(
                     false,
                     "Closing balance missing on ${row.date}.",
-                    StatementOffending.row(row, "no balance was read on this row"),
+                    StatementOffending.row(row, "no balance was read on this row")
                 )
             val expected = running -
                 (if (row.direction == Direction.EXPENSE) row.amountMinor else 0L) +
@@ -147,7 +147,7 @@ object HdfcSavingsParser {
                 return StatementControl(
                     false,
                     "Balance chain breaks on ${row.date}.",
-                    StatementOffending.row(row, StatementOffending.balances(balance, expected)),
+                    StatementOffending.row(row, StatementOffending.balances(balance, expected))
                 )
             }
             running = balance
@@ -173,14 +173,13 @@ object HdfcSavingsParser {
         return lines.map { it.sortedBy { w -> w.x0 } }
     }
 
-    private fun center(word: StatementWord, width: Float): Float =
-        if (width <= 0f) 0f else ((word.x0 + word.x1) / 2f) / width
+    private fun center(word: StatementWord, width: Float): Float = if (width <= 0f) 0f else ((word.x0 + word.x1) / 2f) / width
 
     private fun wordsIn(
         line: List<StatementWord>,
         width: Float,
         start: Float,
-        end: Float,
+        end: Float
     ): String = line
         .filter { center(it, width) in start..end }
         .joinToString(" ") { it.text }
@@ -191,7 +190,7 @@ object HdfcSavingsParser {
         line: List<StatementWord>,
         width: Float,
         start: Float,
-        end: Float,
+        end: Float
     ): Long? = line
         .firstOrNull { center(it, width) in start..end && amountPattern.matches(it.text) }
         ?.text

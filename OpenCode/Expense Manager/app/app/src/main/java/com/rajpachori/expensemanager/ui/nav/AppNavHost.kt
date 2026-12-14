@@ -1,12 +1,12 @@
 package com.rajpachori.expensemanager.ui.nav
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import android.net.Uri
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
@@ -22,24 +22,24 @@ import com.rajpachori.expensemanager.ui.transactions.TransactionListScreen
 import com.rajpachori.expensemanager.ui.tree.TreeScreen
 
 private object Routes {
-    const val Terms = "terms"
-    const val Tree = "tree"
-    const val AddTransaction = "add-transaction"
-    const val BulkImport = "bulk-import"
-    const val Reconcile = "reconcile"
-    const val Accounts = "accounts"
-    const val Search = "search"
+    const val TERMS = "terms"
+    const val TREE = "tree"
+    const val ADD_TRANSACTION = "add-transaction"
+    const val BULK_IMPORT = "bulk-import"
+    const val RECONCILE = "reconcile"
+    const val ACCOUNTS = "accounts"
+    const val SEARCH = "search"
 
     /**
      * `-1` means "not set", because navigation arguments cannot be null. Scope decides
      * which of year/month are read, so the unused one is ignored on the way in.
      */
-    const val Transactions =
+    const val TRANSACTIONS =
         "transactions?scope={scope}&year={year}&month={month}&openFilter={openFilter}"
 
-    const val TransactionInfo = "transaction/{transactionId}"
+    const val TRANSACTION_INFO = "transaction/{transactionId}"
 
-    const val CategoryTransactions =
+    const val CATEGORY_TRANSACTIONS =
         "category-transactions?categoryId={categoryId}&categoryName={categoryName}" +
             "&scope={scope}&year={year}&month={month}"
 
@@ -63,52 +63,52 @@ private object Routes {
 fun AppNavHost() {
     val navController = rememberNavController()
 
-    NavHost(navController = navController, startDestination = Routes.Tree) {
-        composable(Routes.Terms) {
+    NavHost(navController = navController, startDestination = Routes.TREE) {
+        composable(Routes.TERMS) {
             TermsScreen(onBack = { navController.popBackStack() })
         }
-        composable(Routes.AddTransaction) {
+        composable(Routes.ADD_TRANSACTION) {
             AddTransactionScreen(
                 onBack = { navController.popBackStack() },
-                onSaved = { navController.popBackStack() },
+                onSaved = { navController.popBackStack() }
             )
         }
-        composable(Routes.BulkImport) {
+        composable(Routes.BULK_IMPORT) {
             BulkImportScreen(onBack = { navController.popBackStack() })
         }
-        composable(Routes.Reconcile) {
+        composable(Routes.RECONCILE) {
             ReconcileScreen(onBack = { navController.popBackStack() })
         }
-        composable(Routes.Accounts) {
+        composable(Routes.ACCOUNTS) {
             AccountsScreen(onBack = { navController.popBackStack() })
         }
-        composable(Routes.Search) {
+        composable(Routes.SEARCH) {
             SearchScreen(
                 onBack = { navController.popBackStack() },
                 onOpenTransaction = { transactionId ->
                     navController.navigate("transaction/$transactionId")
-                },
+                }
             )
         }
-        composable(Routes.Tree) {
+        composable(Routes.TREE) {
             TreeScreen(
                 onOpenPeriod = { period -> navController.navigate(Routes.transactions(period)) },
                 onOpenCategory = { category, period ->
                     navController.navigate(Routes.category(category, period))
                 },
-                onAddTransaction = { navController.navigate(Routes.AddTransaction) },
-                onBulkImport = { navController.navigate(Routes.BulkImport) },
-                onReconcile = { navController.navigate(Routes.Reconcile) },
-                onAccounts = { navController.navigate(Routes.Accounts) },
-                onSearch = { navController.navigate(Routes.Search) },
+                onAddTransaction = { navController.navigate(Routes.ADD_TRANSACTION) },
+                onBulkImport = { navController.navigate(Routes.BULK_IMPORT) },
+                onReconcile = { navController.navigate(Routes.RECONCILE) },
+                onAccounts = { navController.navigate(Routes.ACCOUNTS) },
+                onSearch = { navController.navigate(Routes.SEARCH) },
                 onFilter = {
                     navController.navigate(Routes.transactions(PeriodSelection.All, openFilter = true))
                 },
-                onShowTerms = { navController.navigate(Routes.Terms) },
+                onShowTerms = { navController.navigate(Routes.TERMS) }
             )
         }
         composable(
-            route = Routes.Transactions,
+            route = Routes.TRANSACTIONS,
             arguments = listOf(
                 navArgument("scope") {
                     type = NavType.StringType
@@ -125,8 +125,8 @@ fun AppNavHost() {
                 navArgument("openFilter") {
                     type = NavType.IntType
                     defaultValue = 0
-                },
-            ),
+                }
+            )
         ) { entry ->
             val arguments = entry.arguments
             val period = PeriodSelection(
@@ -134,7 +134,7 @@ fun AppNavHost() {
                     ?.let { runCatching { Scope.valueOf(it) }.getOrNull() }
                     ?: Scope.ALL,
                 year = arguments?.getInt("year")?.takeIf { it > 0 },
-                month = arguments?.getInt("month")?.takeIf { it > 0 },
+                month = arguments?.getInt("month")?.takeIf { it > 0 }
             )
             TransactionListScreen(
                 period = period,
@@ -143,12 +143,12 @@ fun AppNavHost() {
                 onOpenTransaction = { transactionId ->
                     navController.navigate("transaction/$transactionId")
                 },
-                onAddTransaction = { navController.navigate(Routes.AddTransaction) },
-                onBulkImport = { navController.navigate(Routes.BulkImport) },
+                onAddTransaction = { navController.navigate(Routes.ADD_TRANSACTION) },
+                onBulkImport = { navController.navigate(Routes.BULK_IMPORT) }
             )
         }
         composable(
-            route = Routes.CategoryTransactions,
+            route = Routes.CATEGORY_TRANSACTIONS,
             arguments = listOf(
                 navArgument("categoryId") { type = NavType.StringType },
                 navArgument("categoryName") { type = NavType.StringType },
@@ -163,8 +163,8 @@ fun AppNavHost() {
                 navArgument("month") {
                     type = NavType.IntType
                     defaultValue = -1
-                },
-            ),
+                }
+            )
         ) { entry ->
             val arguments = entry.arguments
             val period = PeriodSelection(
@@ -172,7 +172,7 @@ fun AppNavHost() {
                     ?.let { runCatching { Scope.valueOf(it) }.getOrNull() }
                     ?: Scope.ALL,
                 year = arguments?.getInt("year")?.takeIf { it > 0 },
-                month = arguments?.getInt("month")?.takeIf { it > 0 },
+                month = arguments?.getInt("month")?.takeIf { it > 0 }
             )
             val categoryName = arguments?.getString("categoryName").orEmpty()
             TransactionListScreen(
@@ -183,19 +183,19 @@ fun AppNavHost() {
                 onOpenTransaction = { transactionId ->
                     navController.navigate("transaction/$transactionId")
                 },
-                onAddTransaction = { navController.navigate(Routes.AddTransaction) },
-                onBulkImport = { navController.navigate(Routes.BulkImport) },
+                onAddTransaction = { navController.navigate(Routes.ADD_TRANSACTION) },
+                onBulkImport = { navController.navigate(Routes.BULK_IMPORT) }
             )
         }
         composable(
-            route = Routes.TransactionInfo,
+            route = Routes.TRANSACTION_INFO,
             arguments = listOf(
-                navArgument("transactionId") { type = NavType.StringType },
-            ),
+                navArgument("transactionId") { type = NavType.StringType }
+            )
         ) { entry ->
             TransactionInfoScreen(
                 transactionId = entry.arguments?.getString("transactionId").orEmpty(),
-                onBack = { navController.popBackStack() },
+                onBack = { navController.popBackStack() }
             )
         }
     }

@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 data class DriveBackupState(
     val linked: Boolean = false,
     val lastSavedAtMillis: Long? = null,
-    val lastError: String? = null,
+    val lastError: String? = null
 )
 
 /**
@@ -37,7 +37,7 @@ class DriveBackupManager(
     context: Context,
     private val snapshotProvider: suspend () -> List<Transaction>,
     /** The account name each row is written under (D88); null falls back to the instrument. */
-    private val accountLabel: (Transaction) -> String? = { null },
+    private val accountLabel: (Transaction) -> String? = { null }
 ) {
     private val appContext = context.applicationContext
     private val preferences =
@@ -66,7 +66,7 @@ class DriveBackupManager(
         }
         _state.value = DriveBackupState(
             linked = savedUri() != null,
-            lastSavedAtMillis = preferences.getLong(KEY_LAST_SAVED, 0L).takeIf { it > 0 },
+            lastSavedAtMillis = preferences.getLong(KEY_LAST_SAVED, 0L).takeIf { it > 0 }
         )
     }
 
@@ -85,7 +85,7 @@ class DriveBackupManager(
     fun link(uri: Uri): Boolean {
         if (!takeWritePermission(uri)) {
             _state.value = _state.value.copy(
-                lastError = "Android did not grant permanent access to that file.",
+                lastError = "Android did not grant permanent access to that file."
             )
             return false
         }
@@ -115,7 +115,7 @@ class DriveBackupManager(
         if (written && old != null && old != newUri) {
             if (!deleteDocument(old)) {
                 _state.value = _state.value.copy(
-                    lastError = "Copied to the new location, but the old file could not be deleted.",
+                    lastError = "Copied to the new location, but the old file could not be deleted."
                 )
             }
         }
@@ -160,7 +160,7 @@ class DriveBackupManager(
             _state.value = _state.value.copy(
                 linked = true,
                 lastSavedAtMillis = System.currentTimeMillis(),
-                lastError = null,
+                lastError = null
             )
             true
         }.getOrElse { failure ->
@@ -169,7 +169,7 @@ class DriveBackupManager(
                 .apply()
             _state.value = _state.value.copy(
                 linked = true,
-                lastError = "Last backup failed. Will retry on the next change.",
+                lastError = "Last backup failed. Will retry on the next change."
             )
             false
         }
@@ -177,16 +177,15 @@ class DriveBackupManager(
 
     private fun savedUri(): Uri? = preferences.getString(KEY_URI, null)?.let(Uri::parse)
 
-    private fun hasWritePermission(uri: Uri): Boolean =
-        appContext.contentResolver.persistedUriPermissions.any {
-            it.uri == uri && it.isWritePermission
-        }
+    private fun hasWritePermission(uri: Uri): Boolean = appContext.contentResolver.persistedUriPermissions.any {
+        it.uri == uri && it.isWritePermission
+    }
 
     private fun takeWritePermission(uri: Uri): Boolean {
         runCatching {
             appContext.contentResolver.takePersistableUriPermission(
                 uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             )
         }
         return hasWritePermission(uri)
@@ -196,7 +195,7 @@ class DriveBackupManager(
         runCatching {
             appContext.contentResolver.releasePersistableUriPermission(
                 uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             )
         }
     }

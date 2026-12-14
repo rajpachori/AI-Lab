@@ -21,11 +21,11 @@ class SmsImportCoordinatorTest {
 
     private fun coordinator(
         repository: FakeTransactionRepository = FakeTransactionRepository(),
-        demo: FakeDemo = FakeDemo(),
+        demo: FakeDemo = FakeDemo()
     ) = SmsImportCoordinator(
         repository = repository,
         importer = SmsImporter(repository),
-        demoData = demo,
+        demoData = demo
     )
 
     @Test

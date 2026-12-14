@@ -5,33 +5,32 @@ import com.rajpachori.expensemanager.data.accounts.AccountGateReport
 import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.data.accounts.AccountState
 import com.rajpachori.expensemanager.data.accounts.UnresolvedAccountGroup
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.YearMonth
 
 class ReconcileDraftTest {
 
     private val first = Fixtures.transactions[0]
     private val second = Fixtures.transactions[1]
 
-    private fun group(vararg rows: com.rajpachori.expensemanager.model.Transaction) =
-        UnresolvedAccountGroup(
-            bank = "SBI",
-            kind = null,
-            last4 = null,
-            state = AccountState.MISSING,
-            transactions = rows.toList(),
-        )
+    private fun group(vararg rows: com.rajpachori.expensemanager.model.Transaction) = UnresolvedAccountGroup(
+        bank = "SBI",
+        kind = null,
+        last4 = null,
+        state = AccountState.MISSING,
+        transactions = rows.toList()
+    )
 
     private fun draft(
         mismatches: List<com.rajpachori.expensemanager.model.Transaction> = listOf(first),
-        groups: List<UnresolvedAccountGroup> = listOf(group(first, second)),
+        groups: List<UnresolvedAccountGroup> = listOf(group(first, second))
     ) = ReconcileDraft(
         from = YearMonth.of(2026, 11),
         to = YearMonth.of(2026, 11),
         gate = AccountGateReport(exact = 1, cashOrWallet = 0, groups = groups),
-        mismatches = mismatches,
+        mismatches = mismatches
     )
 
     @Test
@@ -106,7 +105,7 @@ class ReconcileDraftTest {
         assertNull(
             pendingConfirmations(listOf(PendingAccount("SBI", AccountKind.CREDIT_CARD, "9555"))) {
                 true
-            },
+            }
         )
     }
 

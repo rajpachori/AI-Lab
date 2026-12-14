@@ -23,7 +23,7 @@ internal object TransactionHeader {
         "NARRATION",
         "PARTICULARS",
         "PAYEE",
-        "DETAILS",
+        "DETAILS"
     )
     private val sourceNames = listOf("SOURCE", "ACCOUNT", "BANK", "PAID FROM", "PAYMENT SOURCE")
     private val expenseNames = listOf("EXPENSE")
@@ -41,11 +41,10 @@ internal object TransactionHeader {
         val expense: Int,
         val category: Int,
         val tags: Int,
-        val note: Int,
+        val note: Int
     )
 
-    fun normalize(raw: String): String =
-        raw.removePrefix("\uFEFF").trim().uppercase(Locale.ROOT)
+    fun normalize(raw: String): String = raw.removePrefix("\uFEFF").trim().uppercase(Locale.ROOT)
 
     /** The first row in the first [limit] that looks like a transaction header. */
     fun headerRowIndex(rows: List<List<String>>, limit: Int = 25): Int {
@@ -71,7 +70,7 @@ internal object TransactionHeader {
             expense = headers.indexAny(expenseNames),
             category = headers.indexAny(categoryNames),
             tags = headers.indexAny(tagNames),
-            note = headers.indexAny(noteNames),
+            note = headers.indexAny(noteNames)
         )
     }
 

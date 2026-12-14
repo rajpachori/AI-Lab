@@ -6,5 +6,5 @@ package com.rajpachori.expensemanager.model
 data class Institution(
     val id: String,
     val name: String,
-    val accountSuffix: String?,
+    val accountSuffix: String?
 )

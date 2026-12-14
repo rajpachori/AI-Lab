@@ -5,10 +5,10 @@ import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.Transaction
+import java.time.LocalDateTime
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDateTime
 
 class SearchMatcherTest {
 
@@ -22,7 +22,7 @@ class SearchMatcherTest {
         category = Categories.Dining,
         institution = null,
         occurredAt = LocalDateTime.of(2026, 11, 26, 9, 30).atZone(AppZone).toInstant(),
-        notes = "Met Anshita",
+        notes = "Met Anshita"
     )
 
     @Test

@@ -17,7 +17,7 @@ import java.util.Locale
 data class SourceAccount(
     val label: String,
     val instrument: Instrument,
-    val institution: Institution?,
+    val institution: Institution?
 ) {
     fun toPaymentSource(): PaymentSource = PaymentSource(instrument, institution)
 
@@ -36,24 +36,27 @@ data class SourceAccount(
                             (institution.accountSuffix?.let { " $it" } ?: "")
                         ),
                     instrument = transaction.instrument,
-                    institution = institution,
+                    institution = institution
                 )
             }
             return when (transaction.instrument) {
                 Instrument.CASH -> Cash
+
                 Instrument.BANK -> Bank
+
                 Instrument.UNKNOWN -> SourceAccount("Not available", Instrument.UNKNOWN, null)
+
                 else -> SourceAccount(
                     label = transaction.instrument.label,
                     instrument = transaction.instrument,
-                    institution = null,
+                    institution = null
                 )
             }
         }
 
         suspend fun all(
             repository: TransactionRepository,
-            accountOf: (Transaction) -> Account? = { null },
+            accountOf: (Transaction) -> Account? = { null }
         ): List<SourceAccount> {
             val rows = runCatching { repository.snapshot() }.getOrDefault(emptyList())
 
@@ -78,6 +81,7 @@ data class SourceAccount(
                     // instrument off the rows is what offered `ICICI 8002` beside
                     // `ICICI Card 8002` and would have rewritten the row on selection (D88).
                     account?.kind == AccountKind.CREDIT_CARD -> Instrument.CREDIT_CARD
+
                     else -> group.map { it.instrument }
                         .firstOrNull { it != Instrument.UNKNOWN && it != Instrument.CASH }
                         ?: Instrument.BANK
@@ -89,17 +93,16 @@ data class SourceAccount(
                     // entry stores the account rather than whichever spelling came first.
                     // That is what stops the duplicates being created again (D97).
                     institution = account?.let { Institution(it.id, it.bank, it.last4) }
-                        ?: institution,
+                        ?: institution
                 )
             }.filter { it.label.isNotBlank() }
 
             return listOf(Cash, Bank) + options
         }
 
-        private fun fallbackLabel(institution: Institution, instrument: Instrument): String =
-            institution.name +
-                (if (instrument == Instrument.CREDIT_CARD) " Card" else "") +
-                (institution.accountSuffix?.let { " $it" } ?: "")
+        private fun fallbackLabel(institution: Institution, instrument: Instrument): String = institution.name +
+            (if (instrument == Instrument.CREDIT_CARD) " Card" else "") +
+            (institution.accountSuffix?.let { " $it" } ?: "")
 
         /**
          * A row's source identity for duplicate detection (D88): the account, not the

@@ -9,5 +9,5 @@ enum class Instrument(val label: String) {
     WALLET("Wallet"),
     BANK("Bank"),
     CASH("Cash"),
-    UNKNOWN("Unknown"),
+    UNKNOWN("Unknown")
 }

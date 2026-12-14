@@ -1,20 +1,20 @@
 package com.rajpachori.expensemanager.ui.format
 
 import com.rajpachori.expensemanager.model.AppZone
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDateTime
 
 class DateFormatTest {
 
-    private fun at(year: Int, month: Int, day: Int, hour: Int = 11, minute: Int = 2) =
-        LocalDateTime.of(year, month, day, hour, minute).atZone(AppZone).toInstant()
+    private fun at(year: Int, month: Int, day: Int, hour: Int = 11, minute: Int = 2) = LocalDateTime.of(year, month, day, hour, minute).atZone(AppZone).toInstant()
 
     @Test
     fun `row date matches the list mockup`() {
         assertEquals("30 Jun", formatRowDate(at(2026, 6, 30)))
         assertEquals("29 Jun", formatRowDate(at(2026, 6, 29)))
     }
+
     @Test
     fun `row date includes the year when the list spans years`() {
         assertEquals("30 Jun 2026", formatRowDate(at(2026, 6, 30), includeYear = true))
@@ -37,7 +37,7 @@ class DateFormatTest {
     fun `an explicit clock is shown as it is`() {
         assertEquals(
             "Tue, 30th Jun 2026, 11:02 AM",
-            formatTransactionTimestamp(at(2026, 6, 30), timeMissing = false),
+            formatTransactionTimestamp(at(2026, 6, 30), timeMissing = false)
         )
     }
 
@@ -49,8 +49,8 @@ class DateFormatTest {
             formatTransactionTimestamp(
                 occurredAt = at(2026, 12, 9, 10, 41),
                 timeMissing = true,
-                arrivalAt = at(2026, 12, 9, 10, 41),
-            ),
+                arrivalAt = at(2026, 12, 9, 10, 41)
+            )
         )
     }
 
@@ -63,8 +63,8 @@ class DateFormatTest {
             formatTransactionTimestamp(
                 occurredAt = at(2026, 12, 9, 0, 0),
                 timeMissing = true,
-                arrivalAt = at(2026, 12, 9, 10, 41),
-            ),
+                arrivalAt = at(2026, 12, 9, 10, 41)
+            )
         )
     }
 
@@ -76,8 +76,8 @@ class DateFormatTest {
                 occurredAt = at(2026, 12, 9, 0, 0),
                 timeMissing = true,
                 // A late-night arrival that lands after midnight must not shift the date.
-                arrivalAt = at(2026, 12, 9, 23, 58),
-            ),
+                arrivalAt = at(2026, 12, 9, 23, 58)
+            )
         )
     }
 
@@ -85,7 +85,7 @@ class DateFormatTest {
     fun `no clock and no known arrival falls back to the date alone`() {
         assertEquals(
             "Tue, 30th Jun 2026 · Time not in source",
-            formatTransactionTimestamp(at(2026, 6, 30, 0, 0), timeMissing = true),
+            formatTransactionTimestamp(at(2026, 6, 30, 0, 0), timeMissing = true)
         )
     }
 

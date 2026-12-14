@@ -1,7 +1,7 @@
 package com.rajpachori.expensemanager.data.storage
 
-import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.data.Categories
+import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Institution
@@ -9,10 +9,10 @@ import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.ParseStatus
 import com.rajpachori.expensemanager.model.SourceSms
 import com.rajpachori.expensemanager.model.Transaction
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.time.Instant
 import java.time.LocalTime
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 /**
  * The on-disk (and later Drive) representation. It stores soft-deleted rows too:
@@ -50,13 +50,13 @@ data class StoredTransaction(
     val smsBody: String? = null,
     val smsMessageId: String? = null,
     val smsReference: String? = null,
-    val smsFingerprint: String? = null,
+    val smsFingerprint: String? = null
 )
 
 @Serializable
 data class TransactionSnapshot(
     val version: Int = 1,
-    val transactions: List<StoredTransaction> = emptyList(),
+    val transactions: List<StoredTransaction> = emptyList()
 )
 
 object TransactionCodec {
@@ -66,8 +66,7 @@ object TransactionCodec {
         encodeDefaults = true
     }
 
-    fun encode(rows: List<Transaction>): String =
-        json.encodeToString(TransactionSnapshot(transactions = rows.map(::toStored)))
+    fun encode(rows: List<Transaction>): String = json.encodeToString(TransactionSnapshot(transactions = rows.map(::toStored)))
 
     /** Null means the file is unreadable, not that it is empty. */
     fun decode(text: String): List<Transaction>? = runCatching {
@@ -105,7 +104,7 @@ object TransactionCodec {
             smsBody = sms?.body,
             smsMessageId = sms?.messageId,
             smsReference = sms?.reference,
-            smsFingerprint = sms?.fingerprint,
+            smsFingerprint = sms?.fingerprint
         )
     }
 
@@ -117,7 +116,7 @@ object TransactionCodec {
             Institution(
                 id = it,
                 name = stored.institutionName.orEmpty(),
-                accountSuffix = stored.accountSuffix,
+                accountSuffix = stored.accountSuffix
             )
         }
         val sourceSms = stored.smsSender?.let { sender ->
@@ -132,7 +131,7 @@ object TransactionCodec {
                 messageId = stored.smsMessageId,
                 reference = stored.smsReference,
                 fingerprint = stored.smsFingerprint,
-                receivedAtKnown = storedReceivedAt != null,
+                receivedAtKnown = storedReceivedAt != null
             )
         }
         val occurredAt = Instant.ofEpochMilli(stored.occurredAtEpochMillis)
@@ -154,17 +153,15 @@ object TransactionCodec {
                 ?: (occurredAt.atZone(AppZone).toLocalTime() == LocalTime.MIDNIGHT),
             sourceSms = sourceSms,
             userEdited = stored.userEdited,
-            deleted = stored.deleted,
+            deleted = stored.deleted
         )
     }
 
-    private inline fun <reified T : Enum<T>> enumOrDefault(name: String, fallback: T): T =
-        runCatching { enumValueOf<T>(name) }.getOrDefault(fallback)
+    private inline fun <reified T : Enum<T>> enumOrDefault(name: String, fallback: T): T = runCatching { enumValueOf<T>(name) }.getOrDefault(fallback)
 
     /**
      * Old backups stored INCOME, TRANSFER and REFUND as directions. All three now
      * mean Non Expense; only an exact EXPENSE keeps contributing to totals (D55).
      */
-    private fun directionOf(name: String): Direction =
-        if (name == Direction.EXPENSE.name) Direction.EXPENSE else Direction.NON_EXPENSE
+    private fun directionOf(name: String): Direction = if (name == Direction.EXPENSE.name) Direction.EXPENSE else Direction.NON_EXPENSE
 }

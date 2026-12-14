@@ -18,7 +18,7 @@ import java.time.Instant
  */
 class ReconcileDraftFileStorage(
     private val file: File,
-    private val maxAge: Duration = Duration.ofDays(30),
+    private val maxAge: Duration = Duration.ofDays(30)
 ) {
 
     /** Null when there is no draft, it is unreadable, or it is too old to resume. */
@@ -68,10 +68,9 @@ class ReconcileDraftFileStorage(
     }
 
     /** Reads just the save time, so an unreadable body still cannot resurrect an old draft. */
-    private fun savedAtOf(text: String): Long =
-        Regex(""""savedAtEpochMillis"\s*:\s*(\d+)""").find(text)
-            ?.groupValues
-            ?.get(1)
-            ?.toLong()
-            ?: 0L
+    private fun savedAtOf(text: String): Long = Regex(""""savedAtEpochMillis"\s*:\s*(\d+)""").find(text)
+        ?.groupValues
+        ?.get(1)
+        ?.toLong()
+        ?: 0L
 }

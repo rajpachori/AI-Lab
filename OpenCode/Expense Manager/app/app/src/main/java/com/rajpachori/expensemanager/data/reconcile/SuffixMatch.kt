@@ -14,8 +14,7 @@ import com.rajpachori.expensemanager.data.accounts.AccountNumbers
  * would. The rule itself lives in [AccountNumbers] because the identity gate needs the same
  * one (D90).
  */
-internal fun suffixMatches(fullLast4: String, maskedSuffix: String?): Boolean =
-    AccountNumbers.maskMatches(fullLast4, maskedSuffix)
+internal fun suffixMatches(fullLast4: String, maskedSuffix: String?): Boolean = AccountNumbers.maskMatches(fullLast4, maskedSuffix)
 
 /**
  * Do two printed forms agree, whichever one is the shorter?
@@ -30,5 +29,4 @@ internal fun suffixMatches(fullLast4: String, maskedSuffix: String?): Boolean =
  * This is matching evidence only. An identity still needs four digits (D90) - a short mask is
  * never promoted to an account of its own by this.
  */
-internal fun suffixAgrees(printed: String?, masked: String?): Boolean =
-    suffixMatches(printed.orEmpty(), masked) || suffixMatches(masked.orEmpty(), printed)
+internal fun suffixAgrees(printed: String?, masked: String?): Boolean = suffixMatches(printed.orEmpty(), masked) || suffixMatches(masked.orEmpty(), printed)

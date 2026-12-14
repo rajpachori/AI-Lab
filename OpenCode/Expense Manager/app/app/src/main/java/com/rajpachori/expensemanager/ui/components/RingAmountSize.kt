@@ -18,12 +18,10 @@ internal enum class RingAmountSize {
     LARGE,
 
     /** `headlineMedium` - anything longer, including every total with a decimal. */
-    MEDIUM,
+    MEDIUM
 }
 
-internal fun ringAmountSize(formatted: String): RingAmountSize =
-    if (formatted.length <= 9) RingAmountSize.LARGE else RingAmountSize.MEDIUM
+internal fun ringAmountSize(formatted: String): RingAmountSize = if (formatted.length <= 9) RingAmountSize.LARGE else RingAmountSize.MEDIUM
 
 /** The ring's own entry point: sizes the string the ring is about to print. */
-internal fun ringAmountSize(amountMinor: Long): RingAmountSize =
-    ringAmountSize(formatInr(amountMinor))
+internal fun ringAmountSize(amountMinor: Long): RingAmountSize = ringAmountSize(formatInr(amountMinor))

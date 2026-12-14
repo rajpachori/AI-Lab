@@ -6,6 +6,7 @@ import com.rajpachori.expensemanager.data.Fixtures
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.SourceSms
 import com.rajpachori.expensemanager.model.Transaction
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,7 +14,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 class TransactionFileStorageTest {
 
@@ -36,8 +36,8 @@ class TransactionFileStorageTest {
             body = "ICICI Bank Debit Card XX870 spent INR 499 at Kims Hospital B.",
             messageId = "sms_1",
             reference = "123456789012",
-            fingerprint = "abc123",
-        ),
+            fingerprint = "abc123"
+        )
     )
 
     @Test

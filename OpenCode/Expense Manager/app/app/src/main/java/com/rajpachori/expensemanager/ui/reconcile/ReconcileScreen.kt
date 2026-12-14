@@ -50,8 +50,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -59,10 +59,10 @@ import androidx.compose.ui.unit.dp
 import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.data.SourceAccount
 import com.rajpachori.expensemanager.data.accounts.Account
+import com.rajpachori.expensemanager.data.accounts.AccountGateReport
 import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.data.accounts.AccountNumbers
 import com.rajpachori.expensemanager.data.accounts.AccountState
-import com.rajpachori.expensemanager.data.accounts.AccountGateReport
 import com.rajpachori.expensemanager.data.accounts.IdentityGate
 import com.rajpachori.expensemanager.data.accounts.UnresolvedAccountGroup
 import com.rajpachori.expensemanager.data.export.TransactionExports
@@ -89,8 +89,8 @@ import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.HeaderBackground
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatInr
-import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
 import com.rajpachori.expensemanager.ui.theme.IncomeGreen
 import com.rajpachori.expensemanager.ui.theme.Ink
@@ -99,12 +99,12 @@ import com.rajpachori.expensemanager.ui.theme.Spacing
 import com.rajpachori.expensemanager.ui.theme.SurfaceCard
 import com.rajpachori.expensemanager.ui.theme.SurfaceMuted
 import com.rajpachori.expensemanager.ui.theme.WarningOrange
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val monthLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
 private val rowDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
@@ -112,7 +112,7 @@ private val rowDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd M
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReconcileScreen(
-    onBack: () -> Unit,
+    onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -175,8 +175,8 @@ fun ReconcileScreen(
                 pendingStatements = pendingStatements,
                 pendingFailures = pendingFailures,
                 gate = gate,
-                newAccounts = foundAccounts,
-            ),
+                newAccounts = foundAccounts
+            )
         )
     }
 
@@ -267,15 +267,17 @@ fun ReconcileScreen(
                             } else {
                                 Instrument.BANK
                             }
+
                         account.kind == AccountKind.CREDIT_CARD -> Instrument.CREDIT_CARD
+
                         else -> transaction.instrument
                     }
                     AppGraph.transactions.patch(
                         transaction.id,
                         source = PaymentSource(
                             instrument = instrument,
-                            institution = Institution(account.id, account.bank, account.last4),
-                        ),
+                            institution = Institution(account.id, account.bank, account.last4)
+                        )
                     )
                 }
             }
@@ -287,7 +289,7 @@ fun ReconcileScreen(
     fun addAndAssign(
         rows: List<Transaction>,
         group: UnresolvedAccountGroup,
-        kind: AccountKind?,
+        kind: AccountKind?
     ) {
         val bank = group.bank ?: return
         val last4 = group.last4 ?: return
@@ -310,7 +312,7 @@ fun ReconcileScreen(
                 rows.forEach { transaction ->
                     AppGraph.transactions.patch(
                         transaction.id,
-                        source = PaymentSource(instrument, null),
+                        source = PaymentSource(instrument, null)
                     )
                 }
             }
@@ -320,7 +322,7 @@ fun ReconcileScreen(
     }
 
     val saveLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(TransactionExports.XLSX_MIME),
+        ActivityResultContracts.CreateDocument(TransactionExports.XLSX_MIME)
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -329,20 +331,20 @@ fun ReconcileScreen(
                     val bytes = XlsxWriter.write(
                         mismatches,
                         includeTotal = false,
-                        accountLabel = { row -> AppGraph.accountLabel(row) },
+                        accountLabel = { row -> AppGraph.accountLabel(row) }
                     )
                     context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
                         ?: error("No output stream")
                 }.isSuccess
             }
             snackbarHostState.showSnackbar(
-                if (saved) "Mismatch Excel saved" else "Could not save the Excel file",
+                if (saved) "Mismatch Excel saved" else "Could not save the Excel file"
             )
         }
     }
 
     val picker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenMultipleDocuments(),
+        ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
         scope.launch {
@@ -424,7 +426,7 @@ fun ReconcileScreen(
                 scope.launch {
                     snackbarHostState.showSnackbar("Reconciliation cancelled")
                 }
-            },
+            }
         )
     }
 
@@ -445,7 +447,7 @@ fun ReconcileScreen(
             onCancel = {
                 completing = null
                 completingRows = emptyList()
-            },
+            }
         )
     }
 
@@ -459,7 +461,7 @@ fun ReconcileScreen(
                         Text(
                             text = "Reconcile statements",
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.SemiBold
                         )
                     },
                     navigationIcon = {
@@ -470,11 +472,11 @@ fun ReconcileScreen(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                         titleContentColor = Color.White,
-                        navigationIconContentColor = Color.White,
-                    ),
+                        navigationIconContentColor = Color.White
+                    )
                 )
             }
-        },
+        }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -482,7 +484,7 @@ fun ReconcileScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.xxl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             val unfinished = pendingRestore
             if (unfinished != null) {
@@ -516,7 +518,7 @@ fun ReconcileScreen(
                         AppGraph.reconcileDraft.takePendingRestore()
                         pendingRestore = null
                         clearResults()
-                    },
+                    }
                 )
             }
 
@@ -524,18 +526,18 @@ fun ReconcileScreen(
                 text = "Choose the duration first",
                 style = MaterialTheme.typography.titleMedium,
                 color = Ink,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = "Only statement rows inside this range are matched. Every bank/card " +
                     "row must have a confirmed account before reconciliation can run.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkMuted,
+                color = InkMuted
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 MonthDropdown(
                     label = "From",
@@ -545,7 +547,7 @@ fun ReconcileScreen(
                     onSelect = {
                         from = it
                         if (to < from) to = from
-                    },
+                    }
                 )
                 MonthDropdown(
                     label = "To",
@@ -555,7 +557,7 @@ fun ReconcileScreen(
                     onSelect = {
                         to = it
                         if (from > to) from = to
-                    },
+                    }
                 )
             }
 
@@ -563,13 +565,13 @@ fun ReconcileScreen(
                 onClick = { picker.launch(arrayOf("application/pdf")) },
                 enabled = !busy && gate == null,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
+                colors = ButtonDefaults.buttonColors(containerColor = ControlBlue)
             ) {
                 if (busy) {
                     CircularProgressIndicator(
                         modifier = Modifier.height(18.dp),
                         color = Color.White,
-                        strokeWidth = 2.dp,
+                        strokeWidth = 2.dp
                     )
                 } else {
                     Text("Select PDF statements", fontWeight = FontWeight.SemiBold)
@@ -580,7 +582,7 @@ fun ReconcileScreen(
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ErrorRed,
+                    color = ErrorRed
                 )
             }
 
@@ -597,7 +599,7 @@ fun ReconcileScreen(
                             checkGate(pendingStatements, pendingFailures)
                         }
                     },
-                    onChooseAgain = { clearResults() },
+                    onChooseAgain = { clearResults() }
                 )
             }
 
@@ -607,13 +609,13 @@ fun ReconcileScreen(
                     text = "Resolve accounts before reconciling",
                     style = MaterialTheme.typography.titleMedium,
                     color = Ink,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = "${pendingGate.unresolved} bank/card rows need an account. " +
                         "Cash and wallet rows are outside reconciliation.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ErrorRed,
+                    color = ErrorRed
                 )
                 pendingGate.groups.forEach { group ->
                     ResolveGroupCard(
@@ -622,7 +624,7 @@ fun ReconcileScreen(
                         onAssign = { rows, account -> assign(rows, account) },
                         onAdd = { rows, kind -> addAndAssign(rows, group, kind) },
                         onCash = { rows -> assignCashOrWallet(rows, Instrument.CASH) },
-                        onWallet = { rows -> assignCashOrWallet(rows, Instrument.WALLET) },
+                        onWallet = { rows -> assignCashOrWallet(rows, Instrument.WALLET) }
                     )
                 }
             }
@@ -631,13 +633,13 @@ fun ReconcileScreen(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "Results",
                         style = MaterialTheme.typography.titleMedium,
                         color = Ink,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                     TextButton(onClick = { clearResults() }) {
                         Text("Clear", color = InkMuted)
@@ -650,7 +652,7 @@ fun ReconcileScreen(
                         onClick = { checkGate(pendingStatements, pendingFailures) },
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ControlBlue),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ControlBlue)
                     ) {
                         Text("Rerun matching", fontWeight = FontWeight.SemiBold)
                     }
@@ -675,16 +677,19 @@ fun ReconcileScreen(
                         } else {
                             ErrorRed
                         },
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = when {
                             incomplete -> "Statement not fully parsed. Fix the parser before exporting."
+
                             missingRows == 0 && probableRows == 0 -> "Complete for this duration."
+
                             matchedRows == 0 && probableRows == 0 ->
                                 "No transactions found on the statement's account for this " +
                                     "duration. Check that this is the account your SMS " +
                                     "transactions are recorded against."
+
                             else -> "$missingRows missing, $probableRows probable."
                         },
                         style = MaterialTheme.typography.bodyMedium,
@@ -692,7 +697,7 @@ fun ReconcileScreen(
                             InkMuted
                         } else {
                             ErrorRed
-                        },
+                        }
                     )
                 }
 
@@ -703,7 +708,7 @@ fun ReconcileScreen(
                         "${mismatches.size} mismatch rows ready for review."
                     },
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (mismatches.isEmpty()) InkMuted else Ink,
+                    color = if (mismatches.isEmpty()) InkMuted else Ink
                 )
 
                 if (mismatches.isNotEmpty()) {
@@ -711,12 +716,12 @@ fun ReconcileScreen(
                         onClick = {
                             saveLauncher.launch(
                                 "Mismatches_${from.format(DateTimeFormatter.ofPattern("yyyyMM"))}" +
-                                    "_${to.format(DateTimeFormatter.ofPattern("yyyyMM"))}.xlsx",
+                                    "_${to.format(DateTimeFormatter.ofPattern("yyyyMM"))}.xlsx"
                             )
                         },
                         enabled = !incomplete,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
+                        colors = ButtonDefaults.buttonColors(containerColor = ControlBlue)
                     ) {
                         Text("Save mismatch Excel", fontWeight = FontWeight.SemiBold)
                     }
@@ -728,7 +733,7 @@ fun ReconcileScreen(
                 text = "Matched rows are never changed. The Excel uses the standard import " +
                     "columns with CATEGORY = Uncategorized.",
                 style = MaterialTheme.typography.bodySmall,
-                color = InkMuted,
+                color = InkMuted
             )
         }
     }
@@ -746,7 +751,7 @@ private fun StatementReview(
     failures: List<ReconcileOutcome>,
     busy: Boolean,
     onContinue: () -> Unit,
-    onChooseAgain: () -> Unit,
+    onChooseAgain: () -> Unit
 ) {
     val verdicts = remember(statements, failures) {
         StatementVerdicts.of(statements, failures)
@@ -755,46 +760,46 @@ private fun StatementReview(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = SurfaceCard,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(16.dp)
     ) {
         Column(
             modifier = Modifier.padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Text(
                 text = "Check the statements first",
                 style = MaterialTheme.typography.titleMedium,
                 color = Ink,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = StatementVerdicts.summary(verdicts),
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkMuted,
+                color = InkMuted
             )
 
             verdicts.forEach { verdict ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     Text(
                         text = if (verdict.ok) "✓" else "✗",
                         style = MaterialTheme.typography.titleMedium,
                         color = if (verdict.ok) IncomeGreen else ErrorRed,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = verdict.fileName,
                             style = MaterialTheme.typography.bodyMedium,
                             color = Ink,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = verdict.detail,
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (verdict.ok) InkMuted else ErrorRed,
+                            color = if (verdict.ok) InkMuted else ErrorRed
                         )
                         // The line the check stopped on (F17-S02, D96). The parser records it
                         // while the printed words are still available, so the verdict can
@@ -803,7 +808,7 @@ private fun StatementReview(
                             Text(
                                 text = line,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = InkMuted,
+                                color = InkMuted
                             )
                         }
                     }
@@ -817,7 +822,7 @@ private fun StatementReview(
                     text = "An incomplete statement cannot be exported as a mismatch " +
                         "Excel, even if matching runs.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = WarningOrange,
+                    color = WarningOrange
                 )
             }
 
@@ -825,13 +830,13 @@ private fun StatementReview(
                 onClick = onContinue,
                 enabled = !busy && statements.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
+                colors = ButtonDefaults.buttonColors(containerColor = ControlBlue)
             ) {
                 if (busy) {
                     CircularProgressIndicator(
                         modifier = Modifier.height(18.dp),
                         color = Color.White,
-                        strokeWidth = 2.dp,
+                        strokeWidth = 2.dp
                     )
                 } else {
                     Text("Continue to matching", fontWeight = FontWeight.SemiBold)
@@ -852,23 +857,23 @@ private fun StatementReview(
 private fun ResumeBanner(
     draft: ReconcileDraft,
     onResume: () -> Unit,
-    onDiscard: () -> Unit,
+    onDiscard: () -> Unit
 ) {
     val statements = draft.statementsForRerun
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = SurfaceMuted,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(16.dp)
     ) {
         Column(
             modifier = Modifier.padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             Text(
                 text = "Unfinished reconciliation",
                 style = MaterialTheme.typography.titleMedium,
                 color = Ink,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = buildString {
@@ -878,12 +883,12 @@ private fun ResumeBanner(
                     append(if (statements.size == 1) "1 statement" else "${statements.size} statements")
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkMuted,
+                color = InkMuted
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Button(
                     onClick = onResume,
-                    colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
+                    colors = ButtonDefaults.buttonColors(containerColor = ControlBlue)
                 ) {
                     Text("Resume", fontWeight = FontWeight.SemiBold)
                 }
@@ -906,7 +911,7 @@ private fun PendingAccountsDialog(
     title: String,
     intro: String,
     onConfirm: (Map<String, String>) -> Unit,
-    onCancel: () -> Unit,
+    onCancel: () -> Unit
 ) {
     // The field starts empty even when the statement printed a partial mask. Pre-filling it
     // with "870" left no room to type the leading digit, and the SBI card's two-digit mask
@@ -925,14 +930,14 @@ private fun PendingAccountsDialog(
                 Text(
                     text = intro,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = InkMuted,
+                    color = InkMuted
                 )
                 accounts.forEach { pending ->
                     Text(
                         text = "• ${pending.display}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Ink,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                     if (pending.needsLastFour) {
                         OutlinedTextField(
@@ -948,11 +953,11 @@ private fun PendingAccountsDialog(
                             supportingText = {
                                 Text(
                                     "Must end with ${pending.last4}. Copy them from the " +
-                                        "card or statement, never from an SMS.",
+                                        "card or statement, never from an SMS."
                                 )
                             },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -960,7 +965,7 @@ private fun PendingAccountsDialog(
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
-                        color = ErrorRed,
+                        color = ErrorRed
                     )
                 }
             }
@@ -974,16 +979,20 @@ private fun PendingAccountsDialog(
                         val typed = inputs[pending.key].orEmpty()
                         val mask = AccountNumbers.digitsOf(pending.last4).orEmpty()
                         when {
-                            typed.length != AccountNumbers.LENGTH -> problem =
-                                "Enter all four digits for ${pending.display}."
-                            mask.isNotEmpty() && !typed.endsWith(mask) -> problem =
-                                "The four digits for ${pending.display} must end with $mask."
+                            typed.length != AccountNumbers.LENGTH ->
+                                problem =
+                                    "Enter all four digits for ${pending.display}."
+
+                            mask.isNotEmpty() && !typed.endsWith(mask) ->
+                                problem =
+                                    "The four digits for ${pending.display} must end with $mask."
+
                             else -> resolved[pending.key] = typed
                         }
                     }
                     val blocking = problem
                     if (blocking == null) onConfirm(resolved) else error = blocking
-                },
+                }
             ) {
                 Text("Add and continue", color = ControlBlue, fontWeight = FontWeight.SemiBold)
             }
@@ -991,7 +1000,7 @@ private fun PendingAccountsDialog(
         dismissButton = {
             TextButton(onClick = onCancel) { Text("Cancel", color = InkMuted) }
         },
-        containerColor = Color.White,
+        containerColor = Color.White
     )
 }
 
@@ -1003,7 +1012,7 @@ private fun ResolveGroupCard(
     onAssign: (List<Transaction>, Account) -> Unit,
     onAdd: (List<Transaction>, AccountKind?) -> Unit,
     onCash: (List<Transaction>) -> Unit,
-    onWallet: (List<Transaction>) -> Unit,
+    onWallet: (List<Transaction>) -> Unit
 ) {
     var selected by remember(group) {
         mutableStateOf(group.transactions.map { it.id }.toSet())
@@ -1023,11 +1032,11 @@ private fun ResolveGroupCard(
     Surface(
         color = SurfaceCard,
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             val label = buildString {
                 append(group.bank ?: "Unknown bank")
@@ -1037,7 +1046,7 @@ private fun ResolveGroupCard(
                 text = "$label · $typeLabel · ${group.transactions.size} rows",
                 style = MaterialTheme.typography.titleSmall,
                 color = Ink,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = when (group.state) {
@@ -1047,12 +1056,12 @@ private fun ResolveGroupCard(
                     else -> ""
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = InkMuted,
+                color = InkMuted
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 TextButton(
-                    onClick = { selected = group.transactions.map { it.id }.toSet() },
+                    onClick = { selected = group.transactions.map { it.id }.toSet() }
                 ) {
                     Text("Select all", color = ControlBlue)
                 }
@@ -1062,7 +1071,7 @@ private fun ResolveGroupCard(
                 Text(
                     text = "${selectedRows.size} selected",
                     style = MaterialTheme.typography.bodySmall,
-                    color = InkMuted,
+                    color = InkMuted
                 )
             }
 
@@ -1077,36 +1086,36 @@ private fun ResolveGroupCard(
                             } else {
                                 selected - transaction.id
                             }
-                        },
+                        }
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = rowDateFormat.format(
-                                transaction.occurredAt.atZone(AppZone).toLocalDate(),
+                                transaction.occurredAt.atZone(AppZone).toLocalDate()
                             ) + " · " + transaction.merchant,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Ink,
+                            color = Ink
                         )
                         Text(
                             text = "${formatInr(transaction.amountMinor)} · " +
                                 "${transaction.direction.accessibleLabel} · " +
                                 SourceAccount.of(
                                     transaction,
-                                    AppGraph.accounts.accountFor(transaction)?.displayName,
+                                    AppGraph.accounts.accountFor(transaction)?.displayName
                                 ).label,
                             style = MaterialTheme.typography.bodySmall,
-                            color = InkMuted,
+                            color = InkMuted
                         )
                         transaction.sourceSms?.body?.takeIf { it.isNotBlank() }?.let { body ->
                             val open = smsOpen[transaction.id] != false
                             TextButton(
                                 onClick = { smsOpen[transaction.id] = !open },
-                                contentPadding = PaddingValues(0.dp),
+                                contentPadding = PaddingValues(0.dp)
                             ) {
                                 Text(
                                     text = if (open) "Hide SMS" else "Show SMS",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = ControlBlue,
+                                    color = ControlBlue
                                 )
                             }
                             if (open) {
@@ -1115,18 +1124,18 @@ private fun ResolveGroupCard(
                                     shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(bottom = Spacing.sm),
+                                        .padding(bottom = Spacing.sm)
                                 ) {
                                     Column(modifier = Modifier.padding(Spacing.sm)) {
                                         Text(
                                             text = "SMS from ${transaction.sourceSms.sender}",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = InkMuted,
+                                            color = InkMuted
                                         )
                                         Text(
                                             text = body,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = Ink,
+                                            color = Ink
                                         )
                                     }
                                 }
@@ -1140,7 +1149,7 @@ private fun ResolveGroupCard(
                 candidates.forEach { account ->
                     OutlinedButton(
                         onClick = { onAssign(selectedRows, account) },
-                        enabled = selectedRows.isNotEmpty(),
+                        enabled = selectedRows.isNotEmpty()
                     ) {
                         Text(account.displayName, color = ControlBlue)
                     }
@@ -1149,23 +1158,23 @@ private fun ResolveGroupCard(
                     if (group.kind != null) {
                         OutlinedButton(
                             onClick = { onAdd(selectedRows, group.kind) },
-                            enabled = selectedRows.isNotEmpty(),
+                            enabled = selectedRows.isNotEmpty()
                         ) {
                             Text(
                                 "Add ${if (group.kind == AccountKind.CREDIT_CARD) "card" else "account"}",
-                                color = ControlBlue,
+                                color = ControlBlue
                             )
                         }
                     } else {
                         OutlinedButton(
                             onClick = { onAdd(selectedRows, AccountKind.SAVINGS) },
-                            enabled = selectedRows.isNotEmpty(),
+                            enabled = selectedRows.isNotEmpty()
                         ) {
                             Text("Add as savings", color = ControlBlue)
                         }
                         OutlinedButton(
                             onClick = { onAdd(selectedRows, AccountKind.CREDIT_CARD) },
-                            enabled = selectedRows.isNotEmpty(),
+                            enabled = selectedRows.isNotEmpty()
                         ) {
                             Text("Add as card", color = ControlBlue)
                         }
@@ -1173,13 +1182,13 @@ private fun ResolveGroupCard(
                 }
                 OutlinedButton(
                     onClick = { onCash(selectedRows) },
-                    enabled = selectedRows.isNotEmpty(),
+                    enabled = selectedRows.isNotEmpty()
                 ) {
                     Text("Cash", color = InkMuted)
                 }
                 OutlinedButton(
                     onClick = { onWallet(selectedRows) },
-                    enabled = selectedRows.isNotEmpty(),
+                    enabled = selectedRows.isNotEmpty()
                 ) {
                     Text("Wallet", color = InkMuted)
                 }
@@ -1189,7 +1198,7 @@ private fun ResolveGroupCard(
                     text = "No confirmed ${group.bank ?: "bank"} account yet. " +
                         "Add it from Menu → Accounts, then run reconciliation again.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = ErrorRed,
+                    color = ErrorRed
                 )
             }
         }
@@ -1203,13 +1212,13 @@ private fun MonthDropdown(
     selected: YearMonth,
     options: List<YearMonth>,
     modifier: Modifier = Modifier,
-    onSelect: (YearMonth) -> Unit,
+    onSelect: (YearMonth) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
         expanded = open,
         onExpandedChange = { open = it },
-        modifier = modifier,
+        modifier = modifier
     ) {
         OutlinedTextField(
             value = selected.format(monthLabel),
@@ -1219,11 +1228,11 @@ private fun MonthDropdown(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
             modifier = Modifier
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                .fillMaxWidth(),
+                .fillMaxWidth()
         )
         ExposedDropdownMenu(
             expanded = open,
-            onDismissRequest = { open = false },
+            onDismissRequest = { open = false }
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
@@ -1231,7 +1240,7 @@ private fun MonthDropdown(
                     onClick = {
                         open = false
                         onSelect(option)
-                    },
+                    }
                 )
             }
         }
@@ -1243,43 +1252,43 @@ private fun OutcomeCard(outcome: ReconcileOutcome) {
     Surface(
         color = SurfaceCard,
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = outcome.file.fileName,
                 style = MaterialTheme.typography.titleSmall,
                 color = Ink,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold
             )
             if (outcome.error != null) {
                 Text(
                     text = outcome.error,
                     style = MaterialTheme.typography.bodySmall,
-                    color = ErrorRed,
+                    color = ErrorRed
                 )
             } else {
                 Text(
                     text = "${outcome.file.kind.label} · " +
                         "ending ${outcome.file.accountLast4}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = InkMuted,
+                    color = InkMuted
                 )
                 Text(
                     text = "${outcome.parsedRows} rows · ${outcome.matched} matched · " +
                         "${outcome.probable} probable · ${outcome.missing} missing",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Ink,
+                    color = Ink
                 )
                 if (outcome.matched == 0 && outcome.probable == 0 && outcome.parsedRows > 0) {
                     Text(
                         text = "Nothing on this account matched. Check that the statement " +
                             "and your transactions use the same account.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = ErrorRed,
+                        color = ErrorRed
                     )
                 }
                 outcome.file.control?.let { control ->
@@ -1287,13 +1296,13 @@ private fun OutcomeCard(outcome: ReconcileOutcome) {
                         Text(
                             text = "Statement not fully parsed: ${control.detail}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = ErrorRed,
+                            color = ErrorRed
                         )
                         control.offending?.let { line ->
                             Text(
                                 text = line,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = InkMuted,
+                                color = InkMuted
                             )
                         }
                     }
@@ -1309,7 +1318,7 @@ private fun displayName(context: Context, uri: Uri): String {
         arrayOf(OpenableColumns.DISPLAY_NAME),
         null,
         null,
-        null,
+        null
     )?.use { cursor ->
         if (cursor.moveToFirst()) {
             return cursor.getString(0) ?: "statement.pdf"
@@ -1325,7 +1334,7 @@ private fun unsupported(name: String, reason: String) = ReconcileOutcome(
         accountLast4 = "",
         periodStart = null,
         periodEnd = null,
-        rows = emptyList(),
+        rows = emptyList()
     ),
     parsedRows = 0,
     matched = 0,
@@ -1335,7 +1344,7 @@ private fun unsupported(name: String, reason: String) = ReconcileOutcome(
     // so it cannot go stale again, and the reason names what the detector saw, so a stale
     // APK can be told apart from the wrong PDF without another round trip (D92).
     error = "Unsupported statement layout. $reason Supported: " +
-        StatementKind.entries.joinToString { it.label } + ".",
+        StatementKind.entries.joinToString { it.label } + "."
 )
 
 private fun failed(name: String, message: String) = ReconcileOutcome(
@@ -1345,11 +1354,11 @@ private fun failed(name: String, message: String) = ReconcileOutcome(
         accountLast4 = "",
         periodStart = null,
         periodEnd = null,
-        rows = emptyList(),
+        rows = emptyList()
     ),
     parsedRows = 0,
     matched = 0,
     probable = 0,
     missing = 0,
-    error = message,
+    error = message
 )

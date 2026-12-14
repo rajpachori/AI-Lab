@@ -58,7 +58,7 @@ class TableReaderTest {
 
         assertEquals(
             listOf("DATE", "TIME", "MONTH", "MERCHANT", "AMOUNT", "SOURCE", "EXPENSE", "CATEGORY", "TAGS", "NOTE"),
-            table.first(),
+            table.first()
         )
         assertEquals(rows.first().merchant, table[1][3])
         assertTrue(table.size >= 3)
@@ -73,7 +73,7 @@ class TableReaderTest {
             sheet = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>" +
                 "<row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c></row>" +
                 "<row r=\"2\"><c r=\"A2\" t=\"s\"><v>1</v></c><c r=\"B2\"><v>250</v></c></row>" +
-                "</sheetData></worksheet>",
+                "</sheetData></worksheet>"
         )
 
         val table = TableReader.read(bytes)

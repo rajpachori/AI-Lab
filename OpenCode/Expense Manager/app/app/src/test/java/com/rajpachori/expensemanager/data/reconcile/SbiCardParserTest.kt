@@ -1,12 +1,12 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.model.Direction
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class SbiCardParserTest {
 
@@ -16,7 +16,7 @@ class SbiCardParserTest {
         printedDebits: String = "2,000.00",
         printedCredits: String = "5,000.00",
         printedFees: String = "0.00",
-        includeSummary: Boolean = true,
+        includeSummary: Boolean = true
     ) = SbiCardParser.parse(
         "sbi-card.pdf",
         listOf(
@@ -26,9 +26,9 @@ class SbiCardParserTest {
                 printedDebits = printedDebits,
                 printedCredits = printedCredits,
                 printedFees = printedFees,
-                includeSummary = includeSummary,
-            ),
-        ),
+                includeSummary = includeSummary
+            )
+        )
     )!!
 
     @Test
@@ -63,7 +63,7 @@ class SbiCardParserTest {
     fun `a card number printing all four digits is kept whole`() {
         val statement = SbiCardParser.parse(
             "sbi-card.pdf",
-            listOf(StatementFixtures.sbiCardPage(maskedCard = "2655")),
+            listOf(StatementFixtures.sbiCardPage(maskedCard = "2655"))
         )!!
 
         assertEquals("2655", statement.accountLast4)
@@ -100,7 +100,7 @@ class SbiCardParserTest {
         // of the first page's, so no absolute x can be trusted (D92).
         val statement = SbiCardParser.parse(
             "sbi-card.pdf",
-            listOf(StatementFixtures.sbiCardNextPage()),
+            listOf(StatementFixtures.sbiCardNextPage())
         )!!
 
         assertEquals(1, statement.rows.size)
@@ -185,11 +185,12 @@ class SbiCardParserTest {
             width = 611f,
             height = 1008f,
             lines = emptyList(),
-            words = listOf(StatementFixtures.word("ACCOUNT", 22f, 277.9f)),
+            words = listOf(StatementFixtures.word("ACCOUNT", 22f, 277.9f))
         )
 
         assertNull(SbiCardParser.parse("x.pdf", listOf(withoutMask)))
     }
+
     // F17-S02 / D96: a failed control names the line it stopped on, not only a count.
     @Test
     fun `an unread marker names the line it could not read`() {

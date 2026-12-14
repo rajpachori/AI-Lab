@@ -16,14 +16,14 @@ import java.util.Locale
 object HdfcCardParser {
 
     private val linePattern = Regex(
-        """^(\d{2}/\d{2}/\d{4})\s*\|\s*(\d{2}:\d{2})\s+(.+)$""",
+        """^(\d{2}/\d{2}/\d{4})\s*\|\s*(\d{2}:\d{2})\s+(.+)$"""
     )
     private val amountPattern = Regex("""[C₹]\s*([\d,]+\.\d{2})""")
     private val dateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ENGLISH)
     private val timeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
     private val periodPattern = Regex(
         """Billing Period\s+(\d{1,2}\s+\w{3},?\s+\d{4})\s*-\s*(\d{1,2}\s+\w{3},?\s+\d{4})""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val periodFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 
@@ -82,7 +82,7 @@ object HdfcCardParser {
                 reference = Regex("""Ref#\s*(\d+)""", RegexOption.IGNORE_CASE)
                     .find(description)?.groupValues?.get(1),
                 kind = StatementKind.HDFC_CARD,
-                accountLast4 = last4,
+                accountLast4 = last4
             )
         }
 
@@ -93,7 +93,7 @@ object HdfcCardParser {
             periodStart = periodStart,
             periodEnd = periodEnd,
             rows = rows,
-            control = cardControl(lines, rows, unread),
+            control = cardControl(lines, rows, unread)
         )
     }
 
@@ -104,7 +104,7 @@ object HdfcCardParser {
     private fun cardControl(
         lines: List<String>,
         rows: List<StatementRow>,
-        unread: String?,
+        unread: String?
     ): StatementControl {
         val transactionLines = lines.count { linePattern.matches(it.trim()) }
         if (transactionLines == 0) {
@@ -114,7 +114,7 @@ object HdfcCardParser {
             return StatementControl(
                 false,
                 "Read ${rows.size} of $transactionLines transaction lines.",
-                unread,
+                unread
             )
         }
         return StatementControl(true, "$transactionLines transaction lines read.")

@@ -14,8 +14,7 @@ import org.junit.Test
  */
 class MerchantSimilarityTest {
 
-    private fun score(description: String, merchant: String) =
-        MerchantSimilarity.similarity(description, merchant)
+    private fun score(description: String, merchant: String) = MerchantSimilarity.similarity(description, merchant)
 
     @Test
     fun `a squashed sms merchant still resembles the printed description`() {
@@ -86,7 +85,7 @@ class MerchantSimilarityTest {
         val names = listOf(
             "HALLI SANTHE VEGETABLE IN" to "Hallisanthevegetables",
             "NNR SUPER MARKET IN" to "Nnr super market in",
-            "ZUDIO A UNIT OF TRENT IN" to "Zudioaunitoftrent",
+            "ZUDIO A UNIT OF TRENT IN" to "Zudioaunitoftrent"
         )
         names.forEach { (description, merchant) ->
             val value = score(description, merchant)

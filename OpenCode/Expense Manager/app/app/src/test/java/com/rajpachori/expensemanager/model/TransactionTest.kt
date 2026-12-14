@@ -1,24 +1,23 @@
 package com.rajpachori.expensemanager.model
 
 import com.rajpachori.expensemanager.data.Categories
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.Instant
 
 class TransactionTest {
 
-    private fun transaction(direction: Direction, category: Category = Categories.Groceries) =
-        Transaction(
-            id = "t",
-            merchant = "Store",
-            description = null,
-            amountMinor = 50_000,
-            direction = direction,
-            instrument = Instrument.UNKNOWN,
-            category = category,
-            institution = null,
-            occurredAt = Instant.EPOCH,
-        )
+    private fun transaction(direction: Direction, category: Category = Categories.Groceries) = Transaction(
+        id = "t",
+        merchant = "Store",
+        description = null,
+        amountMinor = 50_000,
+        direction = direction,
+        instrument = Instrument.UNKNOWN,
+        category = category,
+        institution = null,
+        occurredAt = Instant.EPOCH
+    )
 
     @Test
     fun `expense contributes its amount`() {
@@ -34,7 +33,7 @@ class TransactionTest {
     fun `refund category contributes nothing even when marked expense`() {
         assertEquals(
             0L,
-            transaction(Direction.EXPENSE, Categories.Refund).contributionMinor,
+            transaction(Direction.EXPENSE, Categories.Refund).contributionMinor
         )
     }
 }

@@ -7,5 +7,5 @@ package com.rajpachori.expensemanager.model
  */
 data class PaymentSource(
     val instrument: Instrument,
-    val institution: Institution?,
+    val institution: Institution?
 )

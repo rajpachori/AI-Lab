@@ -15,6 +15,5 @@ object SmsImportPolicy {
     val StartDate: LocalDate = LocalDate.of(2024, 1, 1)
     val StartInstant: Instant = StartDate.atStartOfDay(AppZone).toInstant()
 
-    fun isWithinHistory(occurredAt: Instant): Boolean =
-        !occurredAt.isBefore(StartInstant)
+    fun isWithinHistory(occurredAt: Instant): Boolean = !occurredAt.isBefore(StartInstant)
 }

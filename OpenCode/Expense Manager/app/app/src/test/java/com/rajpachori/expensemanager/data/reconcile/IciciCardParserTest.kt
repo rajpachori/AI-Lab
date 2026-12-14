@@ -1,18 +1,18 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.model.Direction
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class IciciCardParserTest {
 
     private fun parse(secondAmount: String? = "348.80") = IciciCardParser.parse(
         "icici-card.pdf",
-        listOf(StatementFixtures.iciciCardPage(secondAmount)),
+        listOf(StatementFixtures.iciciCardPage(secondAmount))
     )!!
 
     @Test
@@ -85,7 +85,7 @@ class IciciCardParserTest {
             width = 595f,
             height = 842f,
             lines = emptyList(),
-            words = listOf(StatementFixtures.word("01/01/2026", 208f, 411f)),
+            words = listOf(StatementFixtures.word("01/01/2026", 208f, 411f))
         )
 
         assertNull(IciciCardParser.parse("x.pdf", listOf(page)))

@@ -31,8 +31,7 @@ class TransactionListViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(period: PeriodSelection = PeriodSelection.month(2026, 6)) =
-        TransactionListViewModel(period, FakeTransactionRepository())
+    private fun viewModel(period: PeriodSelection = PeriodSelection.month(2026, 6)) = TransactionListViewModel(period, FakeTransactionRepository())
 
     @Test
     fun `month shows its total and newest first rows`() = runTest {
@@ -95,7 +94,7 @@ class TransactionListViewModelTest {
         val vm = TransactionListViewModel(
             initialPeriod = PeriodSelection.All,
             repository = repository,
-            categoryId = "cat_health",
+            categoryId = "cat_health"
         )
 
         val state = vm.state.value
@@ -103,7 +102,7 @@ class TransactionListViewModelTest {
         assertTrue(state.rows.all { it.category.id == "cat_health" })
         assertEquals(
             state.rows.sumOf { it.contributionMinor },
-            state.summary?.totalMinor,
+            state.summary?.totalMinor
         )
     }
 
@@ -155,7 +154,7 @@ class TransactionListViewModelTest {
         assertTrue(filtered.rows.size < before.rows.size)
         assertEquals(
             filtered.rows.sumOf { it.contributionMinor },
-            filtered.summary?.totalMinor,
+            filtered.summary?.totalMinor
         )
         assertTrue(filtered.filter.isActive)
 
@@ -177,7 +176,7 @@ class TransactionListViewModelTest {
         assertTrue(state.rows.all { it.direction == Direction.NON_EXPENSE })
         assertEquals(
             state.rows.sumOf { it.contributionMinor },
-            state.summary?.totalMinor,
+            state.summary?.totalMinor
         )
     }
 }

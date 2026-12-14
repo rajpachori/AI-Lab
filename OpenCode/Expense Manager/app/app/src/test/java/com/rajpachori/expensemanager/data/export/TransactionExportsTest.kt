@@ -3,10 +3,10 @@ package com.rajpachori.expensemanager.data.export
 import com.rajpachori.expensemanager.data.Fixtures
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class TransactionExportsTest {
 
@@ -26,7 +26,7 @@ class TransactionExportsTest {
     fun `tsv flattens tabs and newlines in values`() {
         val row = Fixtures.transactions.first().copy(
             merchant = "A\tB",
-            notes = "line1\nline2",
+            notes = "line1\nline2"
         )
         val line = TransactionExports.tsv(listOf(row)).lines()[1]
 
@@ -38,11 +38,11 @@ class TransactionExportsTest {
     fun `file name is safe and dated`() {
         assertEquals(
             "Expenses_Nov-2026_20261126.xlsx",
-            TransactionExports.fileName("Nov 2026", "xlsx", LocalDate.of(2026, 11, 26)),
+            TransactionExports.fileName("Nov 2026", "xlsx", LocalDate.of(2026, 11, 26))
         )
         assertEquals(
             "Expenses_All-Time_20261126.pdf",
-            TransactionExports.fileName("All Time", "pdf", LocalDate.of(2026, 11, 26)),
+            TransactionExports.fileName("All Time", "pdf", LocalDate.of(2026, 11, 26))
         )
     }
 
@@ -53,18 +53,18 @@ class TransactionExportsTest {
         assertEquals(
             java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy")
                 .format(local),
-            TransactionExports.date(row),
+            TransactionExports.date(row)
         )
         assertEquals(
             java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale("en", "IN"))
                 .format(local)
                 .uppercase(java.util.Locale.ROOT),
-            TransactionExports.time(row),
+            TransactionExports.time(row)
         )
         assertEquals(
             java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", java.util.Locale("en", "IN"))
                 .format(local),
-            TransactionExports.month(row),
+            TransactionExports.month(row)
         )
     }
 
@@ -84,7 +84,7 @@ class TransactionExportsTest {
         assertTrue(TransactionExports.source(bank).contains(bank.institution!!.name))
         val cash = Fixtures.transactions.first().copy(
             institution = null,
-            instrument = com.rajpachori.expensemanager.model.Instrument.CASH,
+            instrument = com.rajpachori.expensemanager.model.Instrument.CASH
         )
         assertEquals("Cash", TransactionExports.source(cash))
     }

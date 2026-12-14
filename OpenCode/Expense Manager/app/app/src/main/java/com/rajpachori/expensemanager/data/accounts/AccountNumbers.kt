@@ -19,8 +19,7 @@ object AccountNumbers {
     private const val MIN_MASK = 2
 
     /** The digits in any stored or printed form, or null when there are none. */
-    fun digitsOf(raw: String?): String? =
-        raw.orEmpty().filter { it.isDigit() }.takeIf { it.isNotEmpty() }
+    fun digitsOf(raw: String?): String? = raw.orEmpty().filter { it.isDigit() }.takeIf { it.isNotEmpty() }
 
     /**
      * The four digits of a stored or printed identity, discarding anything before them:

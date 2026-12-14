@@ -5,22 +5,20 @@ import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.ParseStatus
+import java.time.Instant
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import java.time.LocalDateTime
 
 class SmsParserTest {
 
-    private fun message(id: String): SmsMessage =
-        SmsCorpus.messages.first { it.id == id }
+    private fun message(id: String): SmsMessage = SmsCorpus.messages.first { it.id == id }
 
-    private fun parse(id: String) =
-        SmsParser.parse(message(id)) ?: error("expected $id to parse")
+    private fun parse(id: String) = SmsParser.parse(message(id)) ?: error("expected $id to parse")
 
     private fun localDateTime(instant: Instant): LocalDateTime = instant.atZone(AppZone).toLocalDateTime()
 
@@ -151,7 +149,7 @@ class SmsParserTest {
         val transaction = parse("sms_hdfc_salary")
 
         assertEquals(Direction.NON_EXPENSE, transaction.direction)
-        assertEquals(SmsParser.UnknownMerchant, transaction.merchant)
+        assertEquals(SmsParser.UNKNOWN_MERCHANT, transaction.merchant)
         assertEquals("cat_income", transaction.category.id)
         assertEquals(ParseStatus.NEEDS_REVIEW, transaction.parseStatus)
         assertEquals(6_000_000L, transaction.amountMinor)
@@ -170,7 +168,7 @@ class SmsParserTest {
             id = "sms_random",
             sender = "RANDOM",
             body = "INR 100 debited from A/c XX999 on 01-06-26 to Cafe Coffee Day. Ref 123123123.",
-            receivedAt = message("sms_icici_kims").receivedAt,
+            receivedAt = message("sms_icici_kims").receivedAt
         )
 
         assertNull(SmsParser.parse(message))
@@ -182,7 +180,7 @@ class SmsParserTest {
             id = "sms_december",
             sender = "HDFCBK",
             body = "HDFC Bank: INR 1,000.00 debited from A/c XX112 on 30-Dec 10:00 AM to Big Bazaar.",
-            receivedAt = LocalDateTime.of(2027, 1, 2, 9, 0).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2027, 1, 2, 9, 0).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
@@ -195,14 +193,14 @@ class SmsParserTest {
             id = "sms_no_date",
             sender = "PHONEPE",
             body = "PhonePe: You paid INR 100 to Swiggy. UPI Ref 111222333.",
-            receivedAt = LocalDateTime.of(2026, 6, 10, 13, 30).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 6, 10, 13, 30).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
         assertEquals(ParseStatus.NEEDS_REVIEW, transaction.parseStatus)
         assertEquals(
             LocalDateTime.of(2026, 6, 10, 13, 30),
-            localDateTime(transaction.occurredAt),
+            localDateTime(transaction.occurredAt)
         )
     }
 
@@ -213,7 +211,7 @@ class SmsParserTest {
             sender = "AX-HDFCBK-S",
             body = "Sent Rs.500.00 from HDFC Bank A/c XX1234 to Swiggy on 25-11-26 08:30 PM. " +
                 "UPI Ref 112233445566.",
-            receivedAt = LocalDateTime.of(2026, 11, 25, 20, 31).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 11, 25, 20, 31).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
@@ -232,7 +230,7 @@ class SmsParserTest {
             id = "sms_prefixed_hdfc_bn",
             sender = "VM-HDFCBN-S",
             body = "Rs.1,200.00 debited from A/c XX5678 on 25 Nov 26 to Amazon.",
-            receivedAt = LocalDateTime.of(2026, 11, 25, 18, 0).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 11, 25, 18, 0).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
@@ -251,7 +249,7 @@ class SmsParserTest {
             id = "sms_receipt_time",
             sender = "VM-HDFCBN-S",
             body = "Rs.85.00 debited from A/c XX5678 on 02 Dec 26 to Swiggy.",
-            receivedAt = LocalDateTime.of(2026, 12, 2, 21, 14, 37).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 12, 2, 21, 14, 37).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
@@ -268,7 +266,7 @@ class SmsParserTest {
             id = "sms_explicit_clock",
             sender = "VM-HDFCBN-S",
             body = "Rs.85.00 debited from A/c XX5678 on 02 Dec 26 at 09:05 AM to Swiggy.",
-            receivedAt = LocalDateTime.of(2026, 12, 2, 9, 6).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 12, 2, 9, 6).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
@@ -293,7 +291,7 @@ class SmsParserTest {
             id = "sms_prefixed_otp",
             sender = "AX-ICICIO-S",
             body = "Dear Customer, 460143 is your OTP for ICICI Bank. Do not share it with anyone.",
-            receivedAt = LocalDateTime.of(2026, 11, 25, 9, 1).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 11, 25, 9, 1).atZone(AppZone).toInstant()
         )
 
         assertNull(SmsParser.parse(message))
@@ -307,7 +305,7 @@ class SmsParserTest {
             body = "Spent Rs.800 On HDFC Bank Card 2205 At M S KIMS HOSPITAL BENG On " +
                 "2026-09-01:17:57:57.NotYou? To Block+Reissue Call 18002586161/SMS BLOCK CC 2205 " +
                 "to 7308080808",
-            receivedAt = LocalDateTime.of(2026, 11, 25, 10, 41).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 11, 25, 10, 41).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
@@ -323,13 +321,13 @@ class SmsParserTest {
             id = "sms_iso_end_of_month",
             sender = "AX-HDFCBK-S",
             body = "HDFC Bank: Rs.100.00 debited from A/c XX1234 on 2026-12-31:10:15:00.",
-            receivedAt = LocalDateTime.of(2027, 1, 2, 9, 0).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2027, 1, 2, 9, 0).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
         assertEquals(
             LocalDateTime.of(2026, 12, 31, 10, 15),
-            localDateTime(transaction.occurredAt),
+            localDateTime(transaction.occurredAt)
         )
     }
 
@@ -340,7 +338,7 @@ class SmsParserTest {
             sender = "AX-HDFCBK-S",
             body = "HDFC Bank: Rs.500.00 debited from A/c XX1234 on 01-09-26 towards Swiggy. " +
                 "Ref 111222333444.",
-            receivedAt = LocalDateTime.of(2026, 9, 1, 12, 0).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 9, 1, 12, 0).atZone(AppZone).toInstant()
         )
 
         assertEquals("Swiggy", SmsParser.parse(message)?.merchant)
@@ -353,7 +351,7 @@ class SmsParserTest {
             sender = "AX-ICICIO-S",
             body = "ICICI Bank Acct XX123 debited Rs.500.00 on 01-Sep-26. " +
                 "Info: UPI/P2M/123456/KIMS HOSPITAL.",
-            receivedAt = LocalDateTime.of(2026, 9, 1, 12, 0).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 9, 1, 12, 0).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
@@ -368,7 +366,7 @@ class SmsParserTest {
             sender = "AX-HDFCBK-S",
             body = "Rs.1,000.00 debited from A/c XX1234 on 01-09-26. " +
                 "Merchant: Anshita Pachori. Ref 999888777666.",
-            receivedAt = LocalDateTime.of(2026, 9, 1, 12, 0).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 9, 1, 12, 0).atZone(AppZone).toInstant()
         )
 
         assertEquals("Anshita Pachori", SmsParser.parse(message)?.merchant)
@@ -382,7 +380,7 @@ class SmsParserTest {
             body = "ICICI Bank Acct XX870 debited for Rs 1001.00 on 21-Nov-26; " +
                 "SAMEER NIMJE credited. UPI:319659856217. Call 18002662 for dispute. " +
                 "SMS BLOCK 870 to 9215676766.",
-            receivedAt = LocalDateTime.of(2026, 11, 21, 19, 0).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 11, 21, 19, 0).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
@@ -399,7 +397,7 @@ class SmsParserTest {
             body = "Spent Rs.714 On HDFC Bank Card 2205 At ..ISIRI HOSPITALIT_ On " +
                 "2026-11-21:20:56:07.Not You? To Block+Reissue Call 18002586161/SMS " +
                 "BLOCK CC 2205 to 7308080808",
-            receivedAt = LocalDateTime.of(2026, 11, 21, 20, 56).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 11, 21, 20, 56).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
@@ -416,7 +414,7 @@ class SmsParserTest {
             body = "INR 285.00 spent using ICICI Bank Card XX8002 on 18-Nov-26 on " +
                 "AMAZON PAY IN G. Avl Limit: INR 2,13,270.00. If not you, call 1800 " +
                 "2662/SMS BLOCK 8002 to 9215676766.",
-            receivedAt = LocalDateTime.of(2026, 11, 18, 8, 0).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 11, 18, 8, 0).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
@@ -434,7 +432,7 @@ class SmsParserTest {
             body = "Spent Rs.1100 On HDFC Bank Card 2205 At PAY*MYNTRA On " +
                 "2026-11-17:11:33:35.Not You? To Block+Reissue Call 18002586161/SMS " +
                 "BLOCK CC 2205 to 7308080808",
-            receivedAt = LocalDateTime.of(2026, 11, 17, 11, 34).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 11, 17, 11, 34).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
@@ -452,7 +450,7 @@ class SmsParserTest {
             body = "ICICI Bank Account XX870 is credited with Rs 50,000.00 on 17-Nov-26 " +
                 "by Account linked to mobile number XXXXXX73222. IMPS Ref. no. " +
                 "632111567197.",
-            receivedAt = LocalDateTime.of(2026, 11, 17, 12, 5).atZone(AppZone).toInstant(),
+            receivedAt = LocalDateTime.of(2026, 11, 17, 12, 5).atZone(AppZone).toInstant()
         )
 
         val transaction = SmsParser.parse(message) ?: error("expected parse")
@@ -472,8 +470,8 @@ class SmsParserTest {
                 id = "probe",
                 sender = "AX-HDFCBK-S",
                 body = body,
-                receivedAt = received,
-            ),
+                receivedAt = received
+            )
         ) ?: error("expected the payment SMS to parse")
 
         assertEquals("2205", transaction.institution?.accountSuffix)
@@ -481,7 +479,7 @@ class SmsParserTest {
         assertEquals(5_823_500L, transaction.amountMinor)
         assertEquals(
             java.time.LocalDate.of(2026, 1, 1),
-            transaction.occurredAt.atZone(AppZone).toLocalDate(),
+            transaction.occurredAt.atZone(AppZone).toLocalDate()
         )
     }
 

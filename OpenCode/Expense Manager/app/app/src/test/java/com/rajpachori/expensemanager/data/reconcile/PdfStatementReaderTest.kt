@@ -16,15 +16,14 @@ import org.junit.Test
  */
 class PdfStatementReaderTest {
 
-    private fun glyph(text: String, x: Float, width: Float = 7f, top: Float = 266.3f) =
-        PdfStatementReader.Glyph(character = text, x = x, width = width, top = top)
+    private fun glyph(text: String, x: Float, width: Float = 7f, top: Float = 266.3f) = PdfStatementReader.Glyph(character = text, x = x, width = width, top = top)
 
     @Test
     fun `a word's box covers all of its characters`() {
         // The colon is printed to the right of the label but emitted first, exactly as the
         // real statement produced ":CIF".
         val words = PdfStatementReader.wordsOf(
-            listOf(glyph(":", 442f, 3.1f), glyph("C", 348f), glyph("I", 355f), glyph("F", 362f)),
+            listOf(glyph(":", 442f, 3.1f), glyph("C", 348f), glyph("I", 355f), glyph("F", 362f))
         )
 
         assertEquals(1, words.size)
@@ -44,8 +43,8 @@ class PdfStatementReaderTest {
                 glyph(" ", 402f, 4.6f),
                 glyph("N", 366.9f),
                 glyph("u", 373f),
-                glyph("m", 380f),
-            ),
+                glyph("m", 380f)
+            )
         ).sortedBy { it.x0 }
 
         // Band text is built in x order, so the label has to come first for "cif number" to
@@ -61,8 +60,8 @@ class PdfStatementReaderTest {
                 glyph("N", 10f),
                 glyph("o", 17f),
                 glyph(" ", 24f, 4.6f),
-                glyph("1", 30f),
-            ),
+                glyph("1", 30f)
+            )
         )
 
         assertEquals(listOf("No", "1"), words.map { it.text })
@@ -74,7 +73,7 @@ class PdfStatementReaderTest {
     @Test
     fun `the baseline comes from the first character of the word`() {
         val words = PdfStatementReader.wordsOf(
-            listOf(glyph("A", 10f, top = 266.3f), glyph("B", 17f, top = 266.0f)),
+            listOf(glyph("A", 10f, top = 266.3f), glyph("B", 17f, top = 266.0f))
         )
 
         assertEquals(1, words.size)

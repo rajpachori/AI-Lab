@@ -46,7 +46,7 @@ class FakeTransactionRepositoryTest {
             assertEquals(
                 "year ${year.year}",
                 year.amountMinor,
-                year.months.sumOf { it.amountMinor },
+                year.months.sumOf { it.amountMinor }
             )
         }
     }
@@ -104,7 +104,7 @@ class FakeTransactionRepositoryTest {
             id = "j26_kims",
             category = Categories.Dining,
             notes = "  Lunch with family  ",
-            merchant = "Kims Hospital",
+            merchant = "Kims Hospital"
         )
 
         assertEquals("cat_dining", updated?.category?.id)

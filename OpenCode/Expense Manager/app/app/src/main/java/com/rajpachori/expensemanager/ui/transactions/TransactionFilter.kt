@@ -19,7 +19,7 @@ data class TransactionFilter(
     val to: LocalDate? = null,
     val minMinor: Long? = null,
     val maxMinor: Long? = null,
-    val needsReviewOnly: Boolean = false,
+    val needsReviewOnly: Boolean = false
 ) {
     val isActive: Boolean
         get() = direction != null ||

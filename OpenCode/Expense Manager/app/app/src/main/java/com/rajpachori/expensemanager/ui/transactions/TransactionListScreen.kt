@@ -68,12 +68,12 @@ import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatRowDate
 import com.rajpachori.expensemanager.ui.format.monthShortName
 import com.rajpachori.expensemanager.ui.format.periodLabel
+import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.ControlBlue
+import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.HeaderControl
 import com.rajpachori.expensemanager.ui.theme.HeaderEnd
 import com.rajpachori.expensemanager.ui.theme.HeaderStart
-import com.rajpachori.expensemanager.ui.theme.CanvasBg
-import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Radius
@@ -101,7 +101,7 @@ fun TransactionListScreen(
     initialFilterOpen: Boolean = false,
     viewModel: TransactionListViewModel = viewModel {
         TransactionListViewModel(period, categoryId = categoryId)
-    },
+    }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -116,7 +116,7 @@ fun TransactionListScreen(
         subtitleProvider = { subtitle },
         onMessage = { message ->
             coroutineScope.launch { snackbarHostState.showSnackbar(message) }
-        },
+        }
     )
 
     WhiteStatusBarIcons()
@@ -142,26 +142,26 @@ fun TransactionListScreen(
                 onFilter = { filterSheetOpen = true },
                 onAdd = onAddTransaction,
                 onBulkImport = onBulkImport,
-                actions = exportActions,
+                actions = exportActions
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
         ) {
             when {
                 state.loading -> CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = ControlBlue,
+                    color = ControlBlue
                 )
 
                 state.error != null -> LoadError(
                     message = state.error.orEmpty(),
                     onRetry = viewModel::retry,
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier.align(Alignment.Center)
                 )
 
                 else -> TransactionListContent(
@@ -170,7 +170,7 @@ fun TransactionListScreen(
                     filterActive = filterActive,
                     showYear = state.period.scope == Scope.ALL,
                     onClearFilter = viewModel::clearFilter,
-                    onOpenTransaction = onOpenTransaction,
+                    onOpenTransaction = onOpenTransaction
                 )
             }
         }
@@ -184,7 +184,7 @@ fun TransactionListScreen(
             onApply = { filter ->
                 filterSheetOpen = false
                 viewModel.applyFilter(filter)
-            },
+            }
         )
     }
 }
@@ -202,7 +202,7 @@ private fun ListTopBar(
     onFilter: () -> Unit,
     onAdd: () -> Unit,
     onBulkImport: () -> Unit,
-    actions: TransactionExportActions,
+    actions: TransactionExportActions
 ) {
     var exportMenuOpen by remember { mutableStateOf(false) }
     var addMenuOpen by remember { mutableStateOf(false) }
@@ -213,137 +213,137 @@ private fun ListTopBar(
             .clip(
                 RoundedCornerShape(
                     bottomStart = Radius.xl,
-                    bottomEnd = Radius.xl,
-                ),
+                    bottomEnd = Radius.xl
+                )
             )
-            .background(Brush.verticalGradient(listOf(HeaderStart, HeaderEnd))),
+            .background(Brush.verticalGradient(listOf(HeaderStart, HeaderEnd)))
     ) {
         TopAppBar(
-        title = {
-            Column {
-                Text(
-                    text = "All Transactions",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                if (categoryName != null) {
+            title = {
+                Column {
                     Text(
-                        text = categoryName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.9f),
-                        modifier = Modifier.padding(top = 2.dp, bottom = 2.dp),
+                        text = "All Transactions",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
                     )
-                } else {
-                    Box {
-                        Row(
-                            modifier = Modifier
-                                .clickable { onMenuExpandedChange(true) }
-                                .padding(top = 2.dp, bottom = 2.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = periodLabel(period),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White.copy(alpha = 0.9f),
+                    if (categoryName != null) {
+                        Text(
+                            text = categoryName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.9f),
+                            modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
+                        )
+                    } else {
+                        Box {
+                            Row(
+                                modifier = Modifier
+                                    .clickable { onMenuExpandedChange(true) }
+                                    .padding(top = 2.dp, bottom = 2.dp, end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = periodLabel(period),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.White.copy(alpha = 0.9f)
+                                )
+                                ChevronDownIcon(tint = Color.White, size = 12.dp)
+                            }
+                            PeriodMenu(
+                                expanded = menuExpanded,
+                                period = period,
+                                years = years,
+                                onDismiss = { onMenuExpandedChange(false) },
+                                onSelectPeriod = onSelectPeriod
                             )
-                            ChevronDownIcon(tint = Color.White, size = 12.dp)
                         }
-                        PeriodMenu(
-                            expanded = menuExpanded,
-                            period = period,
-                            years = years,
-                            onDismiss = { onMenuExpandedChange(false) },
-                            onSelectPeriod = onSelectPeriod,
+                    }
+                }
+            },
+            navigationIcon = {
+                IconButton(onClick = onBack) {
+                    BackArrowIcon(
+                        tint = Color.White,
+                        modifier = Modifier.semantics { contentDescription = "Back" }
+                    )
+                }
+            },
+            actions = {
+                Box {
+                    IconButton(onClick = { exportMenuOpen = true }) {
+                        StatementIcon(
+                            tint = Color.White,
+                            modifier = Modifier.semantics { contentDescription = "Copy or export" }
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = exportMenuOpen,
+                        onDismissRequest = { exportMenuOpen = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Copy list") },
+                            onClick = {
+                                exportMenuOpen = false
+                                actions.copy()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Export as Excel") },
+                            onClick = {
+                                exportMenuOpen = false
+                                actions.exportExcel()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Export as PDF") },
+                            onClick = {
+                                exportMenuOpen = false
+                                actions.exportPdf()
+                            }
                         )
                     }
                 }
-            }
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                BackArrowIcon(
-                    tint = Color.White,
-                    modifier = Modifier.semantics { contentDescription = "Back" },
-                )
-            }
-        },
-        actions = {
-            Box {
-                IconButton(onClick = { exportMenuOpen = true }) {
-                    StatementIcon(
+                IconButton(onClick = onFilter) {
+                    FilterIcon(
                         tint = Color.White,
-                        modifier = Modifier.semantics { contentDescription = "Copy or export" },
+                        modifier = Modifier.semantics { contentDescription = "Filter" }
                     )
                 }
-                DropdownMenu(
-                    expanded = exportMenuOpen,
-                    onDismissRequest = { exportMenuOpen = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Copy list") },
-                        onClick = {
-                            exportMenuOpen = false
-                            actions.copy()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Export as Excel") },
-                        onClick = {
-                            exportMenuOpen = false
-                            actions.exportExcel()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Export as PDF") },
-                        onClick = {
-                            exportMenuOpen = false
-                            actions.exportPdf()
-                        },
-                    )
+                Box {
+                    IconButton(onClick = { addMenuOpen = true }) {
+                        AddListIcon(
+                            tint = Color.White,
+                            modifier = Modifier.semantics { contentDescription = "Add transaction" }
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = addMenuOpen,
+                        onDismissRequest = { addMenuOpen = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Single transaction", color = Ink) },
+                            onClick = {
+                                addMenuOpen = false
+                                onAdd()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Bulk transactions", color = Ink) },
+                            onClick = {
+                                addMenuOpen = false
+                                onBulkImport()
+                            }
+                        )
+                    }
                 }
-            }
-            IconButton(onClick = onFilter) {
-                FilterIcon(
-                    tint = Color.White,
-                    modifier = Modifier.semantics { contentDescription = "Filter" },
-                )
-            }
-            Box {
-                IconButton(onClick = { addMenuOpen = true }) {
-                    AddListIcon(
-                        tint = Color.White,
-                        modifier = Modifier.semantics { contentDescription = "Add transaction" },
-                    )
-                }
-                DropdownMenu(
-                    expanded = addMenuOpen,
-                    onDismissRequest = { addMenuOpen = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Single transaction", color = Ink) },
-                        onClick = {
-                            addMenuOpen = false
-                            onAdd()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Bulk transactions", color = Ink) },
-                        onClick = {
-                            addMenuOpen = false
-                            onBulkImport()
-                        },
-                    )
-                }
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent,
-            titleContentColor = Color.White,
-            navigationIconContentColor = Color.White,
-            actionIconContentColor = Color.White,
-        ),
-    )
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                titleContentColor = Color.White,
+                navigationIconContentColor = Color.White,
+                actionIconContentColor = Color.White
+            )
+        )
     }
 }
 
@@ -358,12 +358,12 @@ private fun PeriodMenu(
     period: PeriodSelection,
     years: List<YearTotal>,
     onDismiss: () -> Unit,
-    onSelectPeriod: (PeriodSelection) -> Unit,
+    onSelectPeriod: (PeriodSelection) -> Unit
 ) {
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        modifier = Modifier.width(210.dp),
+        modifier = Modifier.width(210.dp)
     ) {
         MenuEntry(
             label = "All Time",
@@ -371,7 +371,7 @@ private fun PeriodMenu(
             onClick = {
                 onSelectPeriod(PeriodSelection.All)
                 onDismiss()
-            },
+            }
         )
 
         val visibleYear = period.year ?: years.firstOrNull()?.year
@@ -383,7 +383,7 @@ private fun PeriodMenu(
                 onClick = {
                     onSelectPeriod(PeriodSelection.year(year.year))
                     onDismiss()
-                },
+                }
             )
             if (year.year == visibleYear) {
                 year.months.forEach { month ->
@@ -396,7 +396,7 @@ private fun PeriodMenu(
                         onClick = {
                             onSelectPeriod(PeriodSelection.month(year.year, month.month))
                             onDismiss()
-                        },
+                        }
                     )
                 }
             }
@@ -410,7 +410,7 @@ private fun MenuEntry(
     selected: Boolean,
     onClick: () -> Unit,
     bold: Boolean = false,
-    indented: Boolean = false,
+    indented: Boolean = false
 ) {
     DropdownMenuItem(
         text = {
@@ -423,10 +423,10 @@ private fun MenuEntry(
                     else -> FontWeight.Normal
                 },
                 color = if (selected) HeaderControl else Ink,
-                modifier = Modifier.padding(start = if (indented) 20.dp else 0.dp),
+                modifier = Modifier.padding(start = if (indented) 20.dp else 0.dp)
             )
         },
-        onClick = onClick,
+        onClick = onClick
     )
 }
 
@@ -437,7 +437,7 @@ private fun TransactionListContent(
     filterActive: Boolean,
     showYear: Boolean,
     onClearFilter: () -> Unit,
-    onOpenTransaction: (String) -> Unit,
+    onOpenTransaction: (String) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         if (filterActive) {
@@ -446,13 +446,16 @@ private fun TransactionListContent(
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = if (rows.size == 1) "Filtered · 1 transaction" else
-                        "Filtered · ${rows.size} transactions",
+                    text = if (rows.size == 1) {
+                        "Filtered · 1 transaction"
+                    } else {
+                        "Filtered · ${rows.size} transactions"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ControlBlue,
+                    color = ControlBlue
                 )
                 TextButton(onClick = onClearFilter) {
                     Text("Clear", color = ControlBlue)
@@ -468,55 +471,55 @@ private fun TransactionListContent(
                 start = Spacing.lg,
                 end = Spacing.lg,
                 top = Spacing.sm,
-                bottom = Spacing.xxxl,
+                bottom = Spacing.xxxl
             ),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             item(key = "total") {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = Spacing.lg),
-                contentAlignment = Alignment.Center,
-            ) {
-                TotalRing(amountMinor = totalMinor)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = Spacing.lg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    TotalRing(amountMinor = totalMinor)
+                }
             }
-        }
 
-        if (rows.isEmpty()) {
-            item(key = "empty") {
-                EmptyCard(filterActive = filterActive)
+            if (rows.isEmpty()) {
+                item(key = "empty") {
+                    EmptyCard(filterActive = filterActive)
+                }
+                return@LazyColumn
             }
-            return@LazyColumn
-        }
 
-        itemsIndexed(
-            items = rows,
-            key = { _, transaction -> transaction.id },
-        ) { _, transaction ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = SurfaceCard,
-                shape = RoundedCornerShape(Radius.lg),
-                border = androidx.compose.foundation.BorderStroke(1.dp, DividerGrey),
-            ) {
-                TransactionRow(
-                    merchant = transaction.merchant,
-                    subtitle = transaction.description?.takeIf { it.isNotBlank() }
-                        ?: transaction.category.name,
-                    subtitleColor = if (transaction.category.id == Categories.Uncategorized.id) {
-                        WarningOrange
-                    } else {
-                        Color.Unspecified
-                    },
-                    amountMinor = transaction.amountMinor,
-                    dateLabel = formatRowDate(transaction.occurredAt, includeYear = showYear),
-                    direction = transaction.direction,
-                    leading = { CategoryBadge(transaction.category) },
-                    onClick = { onOpenTransaction(transaction.id) },
-                )
+            itemsIndexed(
+                items = rows,
+                key = { _, transaction -> transaction.id }
+            ) { _, transaction ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = SurfaceCard,
+                    shape = RoundedCornerShape(Radius.lg),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, DividerGrey)
+                ) {
+                    TransactionRow(
+                        merchant = transaction.merchant,
+                        subtitle = transaction.description?.takeIf { it.isNotBlank() }
+                            ?: transaction.category.name,
+                        subtitleColor = if (transaction.category.id == Categories.Uncategorized.id) {
+                            WarningOrange
+                        } else {
+                            Color.Unspecified
+                        },
+                        amountMinor = transaction.amountMinor,
+                        dateLabel = formatRowDate(transaction.occurredAt, includeYear = showYear),
+                        direction = transaction.direction,
+                        leading = { CategoryBadge(transaction.category) },
+                        onClick = { onOpenTransaction(transaction.id) }
+                    )
+                }
             }
-        }
         }
     }
 }
@@ -526,13 +529,13 @@ private fun EmptyCard(filterActive: Boolean) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = SurfaceCard,
-        shape = RoundedCornerShape(Radius.lg),
+        shape = RoundedCornerShape(Radius.lg)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.xxl, vertical = Spacing.xxxl),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = if (filterActive) {
@@ -541,7 +544,7 @@ private fun EmptyCard(filterActive: Boolean) {
                     "No transactions in this period"
                 },
                 style = MaterialTheme.typography.titleMedium,
-                color = Ink,
+                color = Ink
             )
             Spacer(Modifier.height(Spacing.sm))
             Text(
@@ -551,7 +554,7 @@ private fun EmptyCard(filterActive: Boolean) {
                     "Pick another month or year from the period menu above."
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkMuted,
+                color = InkMuted
             )
         }
     }
@@ -561,17 +564,17 @@ private fun EmptyCard(filterActive: Boolean) {
 private fun LoadError(
     message: String,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier.padding(Spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,
-            color = InkMuted,
+            color = InkMuted
         )
         TextButton(onClick = onRetry) { Text("Retry") }
     }

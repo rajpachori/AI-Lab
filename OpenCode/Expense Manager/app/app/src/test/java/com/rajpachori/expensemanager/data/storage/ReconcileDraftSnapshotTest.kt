@@ -16,9 +16,6 @@ import com.rajpachori.expensemanager.data.reconcile.StatementKind
 import com.rajpachori.expensemanager.data.reconcile.StatementRow
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 import java.time.Duration
@@ -27,45 +24,47 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
 
 class ReconcileDraftSnapshotTest {
 
     private val folder: File = Files.createTempDirectory("draft").toFile()
 
-    private fun statement(fileName: String = "hdfc-nov.pdf", last4: String = "1234") =
-        ParsedStatement(
-            fileName = fileName,
-            kind = StatementKind.HDFC_SAVINGS,
-            accountLast4 = last4,
-            periodStart = LocalDate.of(2026, 11, 1),
-            periodEnd = LocalDate.of(2026, 11, 30),
-            rows = listOf(
-                StatementRow(
-                    date = LocalDate.of(2026, 11, 25),
-                    time = LocalTime.of(18, 42, 15),
-                    description = "SWIGGY",
-                    amountMinor = 85_000,
-                    direction = Direction.EXPENSE,
-                    reference = "REF123",
-                    kind = StatementKind.HDFC_SAVINGS,
-                    accountLast4 = last4,
-                    balanceMinor = 4_500_000,
-                ),
-                StatementRow(
-                    date = LocalDate.of(2026, 11, 26),
-                    time = null,
-                    description = "AMAZON",
-                    amountMinor = 120_000,
-                    direction = Direction.EXPENSE,
-                    reference = null,
-                    kind = StatementKind.HDFC_SAVINGS,
-                    accountLast4 = last4,
-                ),
+    private fun statement(fileName: String = "hdfc-nov.pdf", last4: String = "1234") = ParsedStatement(
+        fileName = fileName,
+        kind = StatementKind.HDFC_SAVINGS,
+        accountLast4 = last4,
+        periodStart = LocalDate.of(2026, 11, 1),
+        periodEnd = LocalDate.of(2026, 11, 30),
+        rows = listOf(
+            StatementRow(
+                date = LocalDate.of(2026, 11, 25),
+                time = LocalTime.of(18, 42, 15),
+                description = "SWIGGY",
+                amountMinor = 85_000,
+                direction = Direction.EXPENSE,
+                reference = "REF123",
+                kind = StatementKind.HDFC_SAVINGS,
+                accountLast4 = last4,
+                balanceMinor = 4_500_000
             ),
-            skipped = 1,
-            bank = "HDFC",
-            control = StatementControl(ok = false, detail = "1 row did not parse"),
-        )
+            StatementRow(
+                date = LocalDate.of(2026, 11, 26),
+                time = null,
+                description = "AMAZON",
+                amountMinor = 120_000,
+                direction = Direction.EXPENSE,
+                reference = null,
+                kind = StatementKind.HDFC_SAVINGS,
+                accountLast4 = last4
+            )
+        ),
+        skipped = 1,
+        bank = "HDFC",
+        control = StatementControl(ok = false, detail = "1 row did not parse")
+    )
 
     private val mismatch = Fixtures.transactions.first { it.id == "j26_kims" }
 
@@ -78,14 +77,14 @@ class ReconcileDraftSnapshotTest {
                 kind = null,
                 last4 = null,
                 state = AccountState.MISSING,
-                transactions = listOf(mismatch),
-            ),
-        ),
+                transactions = listOf(mismatch)
+            )
+        )
     )
 
     private fun draft(
         stage: ReconcileStage = ReconcileStage.MATCHED,
-        gate: AccountGateReport? = null,
+        gate: AccountGateReport? = null
     ) = ReconcileDraft(
         from = YearMonth.of(2026, 11),
         to = YearMonth.of(2026, 11),
@@ -96,14 +95,14 @@ class ReconcileDraftSnapshotTest {
                 parsedRows = 2,
                 matched = 1,
                 probable = 0,
-                missing = 1,
-            ),
+                missing = 1
+            )
         ),
         mismatches = listOf(mismatch),
         pendingStatements = if (stage == ReconcileStage.MATCHED) emptyList() else listOf(statement()),
         pendingFailures = emptyList(),
         gate = gate,
-        newAccounts = listOf(PendingAccount("SBI", AccountKind.SAVINGS, "5678")),
+        newAccounts = listOf(PendingAccount("SBI", AccountKind.SAVINGS, "5678"))
     )
 
     @Test
@@ -159,7 +158,7 @@ class ReconcileDraftSnapshotTest {
         storage.save(draft())
 
         storage.save(
-            ReconcileDraft(from = YearMonth.of(2026, 11), to = YearMonth.of(2026, 11)),
+            ReconcileDraft(from = YearMonth.of(2026, 11), to = YearMonth.of(2026, 11))
         )
 
         assertEquals(false, file.exists())
@@ -192,7 +191,7 @@ class ReconcileDraftSnapshotTest {
 
         assertEquals(
             listOf("hdfc-nov.pdf"),
-            matched.statementsForRerun.map { it.fileName },
+            matched.statementsForRerun.map { it.fileName }
         )
     }
 

@@ -57,7 +57,7 @@ object XlsxWriter {
     fun write(
         rows: List<Transaction>,
         includeTotal: Boolean = true,
-        accountLabel: TransactionExports.AccountLabel = { null },
+        accountLabel: TransactionExports.AccountLabel = { null }
     ): ByteArray {
         val sheet = buildSheet(rows, includeTotal, accountLabel)
         val out = ByteArrayOutputStream()
@@ -92,7 +92,7 @@ object XlsxWriter {
     private fun buildSheet(
         rows: List<Transaction>,
         includeTotal: Boolean,
-        accountLabel: TransactionExports.AccountLabel,
+        accountLabel: TransactionExports.AccountLabel
     ): String = buildString {
         val lastRow = rows.size + 1 + if (includeTotal) 1 else 0
         val filterLast = rows.size + 1 // exclude the total row from the filter

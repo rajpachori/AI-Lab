@@ -47,7 +47,7 @@ fun TransactionRow(
     modifier: Modifier = Modifier,
     subtitleColor: Color = Color.Unspecified,
     leading: @Composable () -> Unit = { MerchantAvatar(merchant) },
-    onClick: () -> Unit = {},
+    onClick: () -> Unit = {}
 ) {
     Row(
         modifier = modifier
@@ -55,7 +55,7 @@ fun TransactionRow(
             .heightIn(min = Sizes.listRowMinHeight)
             .clickable(onClick = onClick)
             .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         leading()
 
@@ -67,7 +67,7 @@ fun TransactionRow(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             if (subtitle.isNotBlank()) {
                 Text(
@@ -75,7 +75,7 @@ fun TransactionRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = subtitleColor,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -85,19 +85,19 @@ fun TransactionRow(
         Column(horizontalAlignment = Alignment.End) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
                 MoneyText(
                     amountMinor = amountMinor,
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (direction == Direction.NON_EXPENSE) IncomeGreen else MaterialTheme.colorScheme.onSurface,
+                    color = if (direction == Direction.NON_EXPENSE) IncomeGreen else MaterialTheme.colorScheme.onSurface
                 )
                 DirectionBadge(direction)
             }
             Text(
                 text = dateLabel,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -111,12 +111,12 @@ private fun DirectionBadge(direction: Direction) {
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .semantics { contentDescription = direction.accessibleLabel },
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = direction.marker,
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -133,12 +133,12 @@ fun MerchantAvatar(merchant: String, tint: Color = ChipBlue) {
             .size(Sizes.iconBadge)
             .clip(CircleShape)
             .background(tint),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = initial.toString(),
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }

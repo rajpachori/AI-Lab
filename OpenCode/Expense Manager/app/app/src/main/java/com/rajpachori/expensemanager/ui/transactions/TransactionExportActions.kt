@@ -26,14 +26,14 @@ import kotlinx.coroutines.withContext
 class TransactionExportActions(
     val copy: () -> Unit,
     val exportExcel: () -> Unit,
-    val exportPdf: () -> Unit,
+    val exportPdf: () -> Unit
 )
 
 @Composable
 fun rememberTransactionExportActions(
     rowsProvider: () -> List<Transaction>,
     subtitleProvider: () -> String,
-    onMessage: (String) -> Unit,
+    onMessage: (String) -> Unit
 ): TransactionExportActions {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -42,7 +42,7 @@ fun rememberTransactionExportActions(
     fun write(
         uri: Uri?,
         successMessage: String,
-        build: (List<Transaction>) -> ByteArray,
+        build: (List<Transaction>) -> ByteArray
     ) {
         if (uri == null) return
         val rows = rowsProvider()
@@ -59,14 +59,14 @@ fun rememberTransactionExportActions(
     }
 
     val excelLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(TransactionExports.XLSX_MIME),
+        ActivityResultContracts.CreateDocument(TransactionExports.XLSX_MIME)
     ) { uri ->
         write(uri, "Excel file saved") { rows ->
             XlsxWriter.write(rows, accountLabel = accountLabel)
         }
     }
     val pdfLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(TransactionExports.PDF_MIME),
+        ActivityResultContracts.CreateDocument(TransactionExports.PDF_MIME)
     ) { uri ->
         write(uri, "PDF file saved") { rows ->
             PdfExporter.write(rows, subtitleProvider(), accountLabel = accountLabel)
@@ -81,22 +81,22 @@ fun rememberTransactionExportActions(
             } else {
                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                 clipboard?.setPrimaryClip(
-                    ClipData.newPlainText("Transactions", TransactionExports.tsv(rows, accountLabel)),
+                    ClipData.newPlainText("Transactions", TransactionExports.tsv(rows, accountLabel))
                 )
                 onMessage(
-                    if (rows.size == 1) "Copied 1 transaction" else "Copied ${rows.size} transactions",
+                    if (rows.size == 1) "Copied 1 transaction" else "Copied ${rows.size} transactions"
                 )
             }
         },
         exportExcel = {
             excelLauncher.launch(
-                TransactionExports.fileName(subtitleProvider(), "xlsx"),
+                TransactionExports.fileName(subtitleProvider(), "xlsx")
             )
         },
         exportPdf = {
             pdfLauncher.launch(
-                TransactionExports.fileName(subtitleProvider(), "pdf"),
+                TransactionExports.fileName(subtitleProvider(), "pdf")
             )
-        },
+        }
     )
 }

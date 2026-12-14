@@ -48,8 +48,8 @@ import com.rajpachori.expensemanager.ui.components.SearchIcon
 import com.rajpachori.expensemanager.ui.components.TransactionRow
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatRowDate
-import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
@@ -67,13 +67,16 @@ import com.rajpachori.expensemanager.ui.theme.WarningOrange
 fun SearchScreen(
     onBack: () -> Unit,
     onOpenTransaction: (String) -> Unit,
-    viewModel: SearchViewModel = viewModel(),
+    viewModel: SearchViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
     val results = remember(state.query, state.rows) {
-        if (state.query.isBlank()) emptyList()
-        else state.rows.filter { it.matchesSearch(state.query) }
+        if (state.query.isBlank()) {
+            emptyList()
+        } else {
+            state.rows.filter { it.matchesSearch(state.query) }
+        }
     }
 
     WhiteStatusBarIcons()
@@ -93,29 +96,29 @@ fun SearchScreen(
                     Text(
                         text = "Search",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         BackArrowIcon(
                             tint = Color.White,
-                            modifier = Modifier.semantics { contentDescription = "Back" },
+                            modifier = Modifier.semantics { contentDescription = "Back" }
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = ControlBlue,
                     titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                ),
+                    navigationIconContentColor = Color.White
+                )
             )
-        },
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
         ) {
             OutlinedTextField(
                 value = state.query,
@@ -129,7 +132,7 @@ fun SearchScreen(
                     SearchIcon(tint = InkMuted, modifier = Modifier.size(18.dp))
                 },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
             )
 
             when {
@@ -137,22 +140,22 @@ fun SearchScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(Spacing.xxxl),
-                    color = ControlBlue,
+                    color = ControlBlue
                 )
 
                 state.error != null -> Text(
                     text = state.error.orEmpty(),
                     style = MaterialTheme.typography.bodyLarge,
                     color = InkMuted,
-                    modifier = Modifier.padding(Spacing.xxl),
+                    modifier = Modifier.padding(Spacing.xxl)
                 )
 
                 state.query.isBlank() -> SearchHint(
-                    text = "Type to search every transaction on this phone.",
+                    text = "Type to search every transaction on this phone."
                 )
 
                 results.isEmpty() -> SearchHint(
-                    text = "No matches for “${state.query.trim()}”.",
+                    text = "No matches for “${state.query.trim()}”."
                 )
 
                 else -> {
@@ -160,11 +163,11 @@ fun SearchScreen(
                         text = if (results.size == 1) "1 match" else "${results.size} matches",
                         style = MaterialTheme.typography.bodySmall,
                         color = InkMuted,
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
+                        modifier = Modifier.padding(horizontal = Spacing.lg)
                     )
                     SearchResults(
                         results = results,
-                        onOpenTransaction = onOpenTransaction,
+                        onOpenTransaction = onOpenTransaction
                     )
                 }
             }
@@ -175,7 +178,7 @@ fun SearchScreen(
 @Composable
 private fun SearchResults(
     results: List<com.rajpachori.expensemanager.model.Transaction>,
-    onOpenTransaction: (String) -> Unit,
+    onOpenTransaction: (String) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -183,13 +186,13 @@ private fun SearchResults(
             start = 12.dp,
             end = 12.dp,
             top = Spacing.sm,
-            bottom = Spacing.xxl,
+            bottom = Spacing.xxl
         ),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         itemsIndexed(
             items = results,
-            key = { _, transaction -> transaction.id },
+            key = { _, transaction -> transaction.id }
         ) { index, transaction ->
             val isFirst = index == 0
             val isLast = index == results.lastIndex
@@ -200,8 +203,8 @@ private fun SearchResults(
                     topStart = if (isFirst) Radius.lg else 0.dp,
                     topEnd = if (isFirst) Radius.lg else 0.dp,
                     bottomStart = if (isLast) Radius.lg else 0.dp,
-                    bottomEnd = if (isLast) Radius.lg else 0.dp,
-                ),
+                    bottomEnd = if (isLast) Radius.lg else 0.dp
+                )
             ) {
                 Column {
                     TransactionRow(
@@ -217,13 +220,13 @@ private fun SearchResults(
                         dateLabel = formatRowDate(transaction.occurredAt, includeYear = true),
                         direction = transaction.direction,
                         leading = { CategoryBadge(transaction.category) },
-                        onClick = { onOpenTransaction(transaction.id) },
+                        onClick = { onOpenTransaction(transaction.id) }
                     )
                     if (!isLast) {
                         HorizontalDivider(
                             modifier = Modifier.padding(start = 76.dp, end = Spacing.lg),
                             thickness = 1.dp,
-                            color = DividerGrey,
+                            color = DividerGrey
                         )
                     }
                 }
@@ -238,12 +241,12 @@ private fun SearchHint(text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Spacing.xxl, vertical = Spacing.xxxl),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = InkMuted,
+            color = InkMuted
         )
     }
 }

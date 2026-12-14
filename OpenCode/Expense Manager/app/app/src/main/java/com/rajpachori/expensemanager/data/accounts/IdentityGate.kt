@@ -7,13 +7,13 @@ data class UnresolvedAccountGroup(
     val kind: AccountKind?,
     val last4: String?,
     val state: AccountState,
-    val transactions: List<Transaction>,
+    val transactions: List<Transaction>
 )
 
 data class AccountGateReport(
     val exact: Int,
     val cashOrWallet: Int,
-    val groups: List<UnresolvedAccountGroup>,
+    val groups: List<UnresolvedAccountGroup>
 ) {
     val isClear: Boolean get() = groups.isEmpty()
     val unresolved: Int get() = groups.sumOf { it.transactions.size }
@@ -26,7 +26,7 @@ data class AccountGateReport(
 object IdentityGate {
     fun review(
         transactions: List<Transaction>,
-        directory: AccountDirectory,
+        directory: AccountDirectory
     ): AccountGateReport {
         var exact = 0
         var cashOrWallet = 0
@@ -36,7 +36,9 @@ object IdentityGate {
             val classification = AccountResolver.classify(transaction, directory)
             when (classification.state) {
                 AccountState.EXACT -> exact++
+
                 AccountState.CASH_WALLET -> cashOrWallet++
+
                 else -> {
                     val entry = groups.getOrPut(classification.groupKey) {
                         classification to mutableListOf()
@@ -56,16 +58,16 @@ object IdentityGate {
                         kind = classification.kind,
                         last4 = classification.last4,
                         state = classification.state,
-                        transactions = rows,
+                        transactions = rows
                     )
                 }
                 .sortedWith(
                     compareBy(
                         { it.bank ?: "" },
                         { it.kind?.name ?: "" },
-                        { it.last4 ?: "" },
-                    ),
-                ),
+                        { it.last4 ?: "" }
+                    )
+                )
         )
     }
 }

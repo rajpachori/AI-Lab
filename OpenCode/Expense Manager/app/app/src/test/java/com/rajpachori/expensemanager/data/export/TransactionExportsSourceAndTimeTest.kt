@@ -7,12 +7,12 @@ import com.rajpachori.expensemanager.model.Institution
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.SourceSms
 import com.rajpachori.expensemanager.model.Transaction
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 /**
  * The export has to say what the app says (D88, D89). Reported on device: one card account
@@ -28,7 +28,7 @@ class TransactionExportsSourceAndTimeTest {
         institution: Institution? = Institution("icici", "ICICI", "8002"),
         timeMissing: Boolean = false,
         arrival: LocalDateTime? = null,
-        arrivalKnown: Boolean = true,
+        arrivalKnown: Boolean = true
     ) = Transaction(
         id = id,
         merchant = "Shop",
@@ -45,9 +45,9 @@ class TransactionExportsSourceAndTimeTest {
                 sender = "ICICIB",
                 receivedAt = it.atZone(AppZone).toInstant(),
                 body = "ICICI Bank Acct XX8002 debited",
-                receivedAtKnown = arrivalKnown,
+                receivedAtKnown = arrivalKnown
             )
-        },
+        }
     )
 
     private val cardLabel: TransactionExports.AccountLabel = { "ICICI Card 8002" }
@@ -85,7 +85,7 @@ class TransactionExportsSourceAndTimeTest {
             "edited",
             at = LocalDateTime.of(2026, 1, 5, 0, 0),
             timeMissing = true,
-            arrival = LocalDateTime.of(2026, 1, 5, 16, 55),
+            arrival = LocalDateTime.of(2026, 1, 5, 16, 55)
         )
 
         assertEquals("4:55 PM", TransactionExports.time(edited))
@@ -106,7 +106,7 @@ class TransactionExportsSourceAndTimeTest {
             at = LocalDateTime.of(2026, 1, 5, 0, 0),
             timeMissing = true,
             arrival = LocalDateTime.of(2026, 1, 5, 0, 0),
-            arrivalKnown = false,
+            arrivalKnown = false
         )
 
         assertEquals("", TransactionExports.time(guess))

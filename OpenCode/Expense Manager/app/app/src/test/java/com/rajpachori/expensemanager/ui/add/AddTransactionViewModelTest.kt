@@ -6,6 +6,7 @@ import com.rajpachori.expensemanager.data.SourceAccount
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.Scope
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -18,7 +19,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AddTransactionViewModelTest {
@@ -42,7 +42,7 @@ class AddTransactionViewModelTest {
         val vm = AddTransactionViewModel(
             repository = repository,
             prepareForRealData = { prepared = true },
-            now = { Instant.parse("2026-11-26T10:00:00Z") },
+            now = { Instant.parse("2026-11-26T10:00:00Z") }
         )
 
         vm.save(
@@ -50,7 +50,7 @@ class AddTransactionViewModelTest {
             merchant = "Cafe Coffee Day",
             category = Categories.Dining,
             direction = Direction.EXPENSE,
-            notes = "Breakfast",
+            notes = "Breakfast"
         )
 
         assertTrue(prepared)
@@ -70,7 +70,7 @@ class AddTransactionViewModelTest {
         val vm = AddTransactionViewModel(
             repository = repository,
             prepareForRealData = {},
-            now = { Instant.EPOCH },
+            now = { Instant.EPOCH }
         )
 
         vm.save(0, "Shop", Categories.Dining, Direction.EXPENSE, "")
@@ -85,7 +85,7 @@ class AddTransactionViewModelTest {
         val vm = AddTransactionViewModel(
             repository = repository,
             prepareForRealData = {},
-            now = { Instant.EPOCH },
+            now = { Instant.EPOCH }
         )
         val chosen = Instant.parse("2026-11-18T18:45:00Z")
 
@@ -97,7 +97,7 @@ class AddTransactionViewModelTest {
             notes = "",
             tag = "Work",
             occurredAt = chosen,
-            source = SourceAccount.Bank,
+            source = SourceAccount.Bank
         )
 
         val row = repository.transactions(Scope.ALL).single()

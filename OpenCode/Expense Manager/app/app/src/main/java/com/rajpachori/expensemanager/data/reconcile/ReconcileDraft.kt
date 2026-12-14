@@ -18,7 +18,7 @@ enum class ReconcileStage {
     GATED,
 
     /** Matching finished; results and mismatches are on screen. */
-    MATCHED,
+    MATCHED
 }
 
 /**
@@ -31,7 +31,7 @@ enum class ReconcileStage {
 data class PendingAccount(
     val bank: String,
     val kind: AccountKind,
-    val last4: String,
+    val last4: String
 ) {
     val key: String get() = "$bank|${kind.name}|$last4"
 
@@ -62,7 +62,7 @@ data class ReconcileDraft(
     val pendingStatements: List<ParsedStatement> = emptyList(),
     val pendingFailures: List<ReconcileOutcome> = emptyList(),
     val gate: AccountGateReport? = null,
-    val newAccounts: List<PendingAccount> = emptyList(),
+    val newAccounts: List<PendingAccount> = emptyList()
 ) {
     val isEmpty: Boolean
         get() = outcomes.isEmpty() &&
@@ -111,7 +111,7 @@ data class ReconcileDraft(
  */
 internal fun pendingConfirmations(
     found: List<PendingAccount>,
-    isKnown: (PendingAccount) -> Boolean,
+    isKnown: (PendingAccount) -> Boolean
 ): List<PendingAccount>? = found.filterNot(isKnown).takeIf { it.isNotEmpty() }
 
 /** Session-scoped holder for the draft; reset only when the run itself is discarded. */

@@ -18,13 +18,13 @@ fun MoneyText(
     amountMinor: Long,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.titleMedium,
-    color: Color = Color.Unspecified,
+    color: Color = Color.Unspecified
 ) {
     Text(
         text = formatInr(amountMinor),
         modifier = modifier,
         style = style,
         color = color,
-        maxLines = 1,
+        maxLines = 1
     )
 }

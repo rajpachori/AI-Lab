@@ -36,7 +36,7 @@ fun InfoCard(
     icon: (@Composable () -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentPadding: PaddingValues = PaddingValues(Spacing.lg),
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -50,20 +50,20 @@ fun InfoCard(
                         if (icon != null) {
                             androidx.compose.foundation.layout.Box(
                                 modifier = Modifier.size(20.dp),
-                                contentAlignment = Alignment.Center,
+                                contentAlignment = Alignment.Center
                             ) { icon() }
                             Spacer(Modifier.width(Spacing.sm))
                         }
                         Text(
                             text = title,
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(Modifier.height(Spacing.sm))
                 }
                 content()
             }
-        },
+        }
     )
 }

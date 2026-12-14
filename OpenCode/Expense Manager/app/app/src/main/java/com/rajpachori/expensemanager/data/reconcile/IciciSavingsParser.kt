@@ -29,11 +29,11 @@ object IciciSavingsParser {
     private val periodFormat = DateTimeFormatter.ofPattern("MMMM d yyyy", Locale.ENGLISH)
     private val periodPattern = Regex(
         """period\s+([A-Za-z]{3,}\s+\d{1,2},?\s+\d{4})\s*(?:-|to)\s*([A-Za-z]{3,}\s+\d{1,2},?\s+\d{4})""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val accountPattern = Regex(
         """Statement\s+of\s+Transactions\s+in\s+Account\s*no\.?\s*(\d{6,})""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
 
     private const val DATE_START = 55f
@@ -64,7 +64,7 @@ object IciciSavingsParser {
         val narration: String,
         val withdrawal: Long?,
         val deposit: Long?,
-        val balance: Long?,
+        val balance: Long?
     )
 
     fun parse(fileName: String, pages: List<StatementPage>): ParsedStatement? {
@@ -123,7 +123,7 @@ object IciciSavingsParser {
                     } else {
                         null
                     },
-                    balance = balance?.let { StatementColumns.toMinor(it.text) },
+                    balance = balance?.let { StatementColumns.toMinor(it.text) }
                 )
             }
 
@@ -156,7 +156,7 @@ object IciciSavingsParser {
                     val onDateLine = StatementColumns.textIn(
                         body[anchorIndexes[position]],
                         NARRATION_START,
-                        NARRATION_END,
+                        NARRATION_END
                     )
                     if (onDateLine.isNotBlank()) {
                         add(anchorTops[position] to onDateLine)
@@ -170,7 +170,7 @@ object IciciSavingsParser {
                     narration = pieces.sortedBy { it.first }
                         .joinToString(" ") { it.second }
                         .replace(Regex("\\s+"), " ")
-                        .trim(),
+                        .trim()
                 )
             }
         }
@@ -188,7 +188,7 @@ object IciciSavingsParser {
                 reference = null,
                 kind = StatementKind.ICICI_SAVINGS,
                 accountLast4 = last4,
-                balanceMinor = draft.balance,
+                balanceMinor = draft.balance
             )
         }
 
@@ -208,10 +208,10 @@ object IciciSavingsParser {
                         page = unreadPage,
                         band = band,
                         description = drafts.getOrNull(unreadDraft)?.narration,
-                        reason = unreadReason,
+                        reason = unreadReason
                     )
-                },
-            ),
+                }
+            )
         )
     }
 
@@ -239,7 +239,7 @@ object IciciSavingsParser {
                     "www.",
                     "never share",
                     "please call",
-                    "registered mobile number",
+                    "registered mobile number"
                 )
             }
             .minOfOrNull { band -> band.minOf { it.top } }
@@ -251,16 +251,15 @@ object IciciSavingsParser {
         }
     }
 
-    private fun isHeaderLine(band: List<StatementWord>): Boolean =
-        StatementColumns.containsAny(
-            StatementColumns.text(band),
-            "date",
-            "amount",
-            "remarks",
-            "cheque",
-            "s no",
-            "(inr)",
-        )
+    private fun isHeaderLine(band: List<StatementWord>): Boolean = StatementColumns.containsAny(
+        StatementColumns.text(band),
+        "date",
+        "amount",
+        "remarks",
+        "cheque",
+        "s no",
+        "(inr)"
+    )
 
     private fun anchorDate(band: List<StatementWord>): LocalDate? = band
         .firstOrNull { datePattern.matches(it.text) && it.x0 >= DATE_START && it.x0 < DATE_END }
@@ -270,14 +269,14 @@ object IciciSavingsParser {
     private fun controlOf(
         rows: List<StatementRow>,
         expected: Int,
-        unread: String?,
+        unread: String?
     ): StatementControl {
         if (expected == 0) return StatementControl(false, "No transactions were found.")
         if (rows.size != expected) {
             return StatementControl(
                 false,
                 "Read ${rows.size} of $expected dated rows.",
-                unread,
+                unread
             )
         }
         val first = rows.first()
@@ -285,7 +284,7 @@ object IciciSavingsParser {
             ?: return StatementControl(
                 false,
                 "Closing balance missing on ${first.date}.",
-                StatementOffending.row(first, "no balance was read on this row"),
+                StatementOffending.row(first, "no balance was read on this row")
             )
         // The statement prints no opening balance, so derive it from the first row: an
         // expense lowered the balance to reach it, so the previous balance was higher.
@@ -297,7 +296,7 @@ object IciciSavingsParser {
                 ?: return StatementControl(
                     false,
                     "Closing balance missing on ${row.date}.",
-                    StatementOffending.row(row, "no balance was read on this row"),
+                    StatementOffending.row(row, "no balance was read on this row")
                 )
             val expectedBalance = running -
                 (if (row.direction == Direction.EXPENSE) row.amountMinor else 0L) +
@@ -308,8 +307,8 @@ object IciciSavingsParser {
                     "Balance chain breaks on ${row.date}.",
                     StatementOffending.row(
                         row,
-                        StatementOffending.balances(balance, expectedBalance),
-                    ),
+                        StatementOffending.balances(balance, expectedBalance)
+                    )
                 )
             }
             running = balance
@@ -317,6 +316,5 @@ object IciciSavingsParser {
         return StatementControl(true, "${rows.size} rows reconciled to the closing balance.")
     }
 
-    private fun String.toDate(format: DateTimeFormatter): LocalDate? =
-        runCatching { LocalDate.parse(replace(",", "").trim(), format) }.getOrNull()
+    private fun String.toDate(format: DateTimeFormatter): LocalDate? = runCatching { LocalDate.parse(replace(",", "").trim(), format) }.getOrNull()
 }

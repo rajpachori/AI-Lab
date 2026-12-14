@@ -16,12 +16,12 @@ import com.rajpachori.expensemanager.data.sms.SmsScanStore
 import com.rajpachori.expensemanager.data.storage.ReconcileDraftFileStorage
 import com.rajpachori.expensemanager.data.storage.TransactionFileStorage
 import com.rajpachori.expensemanager.model.Transaction
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import java.io.File
 
 /**
  * The app's tiny composition root, initialised once when the first screen is ready.
@@ -134,25 +134,25 @@ object AppGraph {
         driveBackup = DriveBackupManager(
             context = context,
             snapshotProvider = { repository.snapshot() },
-            accountLabel = { transaction -> accounts.accountFor(transaction)?.displayName },
+            accountLabel = { transaction -> accounts.accountFor(transaction)?.displayName }
         )
         repository = FakeTransactionRepository(
             initial = aligned,
             onChanged = { rows ->
                 storage.save(rows)
                 driveBackup.scheduleWrite()
-            },
+            }
         )
         driveBackup.start()
         smsImport = SmsImportCoordinator(
             repository = repository,
             importer = SmsImporter(
                 repository = repository,
-                smsImportFrom = { importCutoff.smsImportFrom },
+                smsImportFrom = { importCutoff.smsImportFrom }
             ),
             demoData = demoData,
             smsImportFrom = { importCutoff.smsImportFrom },
-            scanState = scanStore,
+            scanState = scanStore
         )
 
         // A reconciliation left unfinished when the process died (D81). Rows that no longer

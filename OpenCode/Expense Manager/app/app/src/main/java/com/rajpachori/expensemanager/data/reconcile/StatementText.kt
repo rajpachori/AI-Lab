@@ -5,12 +5,12 @@ data class StatementWord(
     val text: String,
     val x0: Float,
     val x1: Float,
-    val top: Float,
+    val top: Float
 )
 
 data class StatementPage(
     val width: Float,
     val height: Float,
     val lines: List<String>,
-    val words: List<StatementWord>,
+    val words: List<StatementWord>
 )

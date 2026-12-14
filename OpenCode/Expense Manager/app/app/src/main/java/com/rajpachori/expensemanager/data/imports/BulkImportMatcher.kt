@@ -12,12 +12,12 @@ data class BulkRowKey(
     val minute: Int,
     val merchant: String,
     val amountMinor: Long,
-    val source: String,
+    val source: String
 )
 
 data class BulkSplit(
     val unique: List<Transaction>,
-    val duplicates: Int,
+    val duplicates: Int
 )
 
 /**
@@ -34,7 +34,7 @@ object BulkImportMatcher {
             minute = local.minute,
             merchant = transaction.merchant.trim().lowercase(Locale.ROOT),
             amountMinor = transaction.amountMinor,
-            source = SourceAccount.keyOf(transaction),
+            source = SourceAccount.keyOf(transaction)
         )
     }
 

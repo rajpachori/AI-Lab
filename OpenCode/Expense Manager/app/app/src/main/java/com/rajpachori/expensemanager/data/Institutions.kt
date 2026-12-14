@@ -14,6 +14,13 @@ object Institutions {
     val GPay = Institution("inst_gpay", "Google Pay", null)
 
     val all: List<Institution> = listOf(
-        Icici, Hdfc, Sbi, Axis, Kotak, AmazonPay, PhonePe, GPay,
+        Icici,
+        Hdfc,
+        Sbi,
+        Axis,
+        Kotak,
+        AmazonPay,
+        PhonePe,
+        GPay
     )
 }

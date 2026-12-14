@@ -3,6 +3,7 @@ package com.rajpachori.expensemanager.ui.tree
 import com.rajpachori.expensemanager.data.FakeTransactionRepository
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
+import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -15,7 +16,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.YearMonth
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TreeViewModelTest {
@@ -35,7 +35,7 @@ class TreeViewModelTest {
 
     private fun viewModel(nowYear: Int = 2026) = TreeViewModel(
         repository = FakeTransactionRepository(),
-        today = { YearMonth.of(nowYear, 11) },
+        today = { YearMonth.of(nowYear, 11) }
     )
 
     @Test
@@ -87,10 +87,13 @@ class TreeViewModelTest {
 
         assertEquals(june, vm.state.value.selected)
         assertEquals(Scope.MONTH, vm.state.value.selected.scope)
-        assertEquals(13_241_800L, vm.state.value.summary
-            ?.years?.first { it.year == 2026 }
-            ?.months?.first { it.month == 6 }
-            ?.amountMinor)
+        assertEquals(
+            13_241_800L,
+            vm.state.value.summary
+                ?.years?.first { it.year == 2026 }
+                ?.months?.first { it.month == 6 }
+                ?.amountMinor
+        )
     }
 
     @Test
@@ -104,7 +107,7 @@ class TreeViewModelTest {
         assertTrue(state.categories.isNotEmpty())
         assertEquals(
             state.summary?.totalMinor,
-            state.categories.sumOf { it.amountMinor },
+            state.categories.sumOf { it.amountMinor }
         )
         assertTrue(state.categories == state.categories.sortedByDescending { it.amountMinor })
     }

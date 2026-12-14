@@ -13,7 +13,7 @@ class TransactionSnapshotTest {
         id: String,
         categoryId: String,
         categoryName: String,
-        iconKey: String,
+        iconKey: String
     ) = StoredTransaction(
         id = id,
         merchant = "Store",
@@ -23,7 +23,7 @@ class TransactionSnapshotTest {
         categoryId = categoryId,
         categoryName = categoryName,
         categoryIconKey = iconKey,
-        occurredAtEpochMillis = 0,
+        occurredAtEpochMillis = 0
     )
 
     @Test
@@ -50,29 +50,29 @@ class TransactionSnapshotTest {
             assertEquals(
                 legacy,
                 Direction.NON_EXPENSE,
-                TransactionCodec.toDomain(base.copy(direction = legacy)).direction,
+                TransactionCodec.toDomain(base.copy(direction = legacy)).direction
             )
         }
         assertEquals(
             Direction.EXPENSE,
-            TransactionCodec.toDomain(base.copy(direction = "EXPENSE")).direction,
+            TransactionCodec.toDomain(base.copy(direction = "EXPENSE")).direction
         )
     }
 
     // --- D80: rows whose source carried no clock time ---
 
-    @Test    fun `a snapshot written before d80 infers a missing time from midnight`() {
+    @Test fun `a snapshot written before d80 infers a missing time from midnight`() {
         val row = stored("5", "cat_misc", "Miscellaneous", "misc")
         val midnight = java.time.LocalDate.of(2026, 11, 25).atStartOfDay(AppZone).toInstant()
         val noon = java.time.LocalDateTime.of(2026, 11, 25, 12, 0).atZone(AppZone).toInstant()
 
         assertEquals(
             true,
-            TransactionCodec.toDomain(row.copy(occurredAtEpochMillis = midnight.toEpochMilli())).timeMissing,
+            TransactionCodec.toDomain(row.copy(occurredAtEpochMillis = midnight.toEpochMilli())).timeMissing
         )
         assertEquals(
             false,
-            TransactionCodec.toDomain(row.copy(occurredAtEpochMillis = noon.toEpochMilli())).timeMissing,
+            TransactionCodec.toDomain(row.copy(occurredAtEpochMillis = noon.toEpochMilli())).timeMissing
         )
     }
 
@@ -85,8 +85,8 @@ class TransactionSnapshotTest {
         assertEquals(
             false,
             TransactionCodec.toDomain(
-                row.copy(occurredAtEpochMillis = midnight.toEpochMilli(), timeMissing = false),
-            ).timeMissing,
+                row.copy(occurredAtEpochMillis = midnight.toEpochMilli(), timeMissing = false)
+            ).timeMissing
         )
     }
 
@@ -96,7 +96,7 @@ class TransactionSnapshotTest {
         val late = java.time.LocalDateTime.of(2026, 11, 25, 21, 14).atZone(AppZone).toInstant()
 
         val domain = TransactionCodec.toDomain(
-            row.copy(occurredAtEpochMillis = late.toEpochMilli(), timeMissing = true),
+            row.copy(occurredAtEpochMillis = late.toEpochMilli(), timeMissing = true)
         )
         val restored = TransactionCodec.decode(TransactionCodec.encode(listOf(domain)))
 
@@ -111,7 +111,7 @@ class TransactionSnapshotTest {
             smsSender = "VM-HDFCBN-S",
             smsBody = "Rs.1,200.00 debited from A/c XX5678 on 25 Nov 26 to Amazon.",
             smsReceivedAtEpochMillis = sentAtMillis,
-            occurredAtEpochMillis = occurredAtMillis,
+            occurredAtEpochMillis = occurredAtMillis
         )
 
     @Test
@@ -119,7 +119,7 @@ class TransactionSnapshotTest {
         val received = java.time.LocalDateTime.of(2026, 11, 25, 18, 42).atZone(AppZone).toInstant()
 
         val domain = TransactionCodec.toDomain(
-            smsRow(received.toEpochMilli(), received.toEpochMilli()),
+            smsRow(received.toEpochMilli(), received.toEpochMilli())
         )
 
         assertEquals(true, domain.sourceSms?.receivedAtKnown)

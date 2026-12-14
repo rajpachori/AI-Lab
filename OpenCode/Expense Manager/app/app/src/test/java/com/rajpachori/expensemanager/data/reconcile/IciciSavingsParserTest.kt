@@ -1,21 +1,21 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.model.Direction
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class IciciSavingsParserTest {
 
     private fun parse(
         secondBalance: String = "26868.44",
-        secondAmount: String? = "55.00",
+        secondAmount: String? = "55.00"
     ) = IciciSavingsParser.parse(
         "icici-savings.pdf",
-        listOf(StatementFixtures.iciciSavingsPage(secondBalance, secondAmount)),
+        listOf(StatementFixtures.iciciSavingsPage(secondBalance, secondAmount))
     )!!
 
     @Test
@@ -55,7 +55,7 @@ class IciciSavingsParserTest {
         // its own, which is why rows are bounded by where they start rather than by distance.
         assertEquals(
             "LONG NARRATION/LINE/ONE NARRATION/LINE/TWO END",
-            parse().rows[2].description,
+            parse().rows[2].description
         )
     }
 
@@ -76,7 +76,7 @@ class IciciSavingsParserTest {
         assertTrue(statement.control?.ok == true)
         assertEquals(
             "3 rows reconciled to the closing balance.",
-            statement.control?.detail,
+            statement.control?.detail
         )
     }
 
@@ -104,7 +104,7 @@ class IciciSavingsParserTest {
             width = 595f,
             height = 842f,
             lines = emptyList(),
-            words = listOf(StatementFixtures.word("01.01.2026", 61f, 253f)),
+            words = listOf(StatementFixtures.word("01.01.2026", 61f, 253f))
         )
 
         assertEquals(null, IciciSavingsParser.parse("x.pdf", listOf(withoutHeader)))

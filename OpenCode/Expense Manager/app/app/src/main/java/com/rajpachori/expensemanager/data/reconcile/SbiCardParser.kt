@@ -47,7 +47,7 @@ object SbiCardParser {
 
     private val periodPattern = Regex(
         """Statement\s+Period\s*:?\s*(\d{2}\s+[A-Za-z]{3}\s+\d{2})\s+to\s+(\d{2}\s+[A-Za-z]{3}\s+\d{2})""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
 
     /** `XXXX XXXX XXXX XX55` - the card number with only its last digits in the clear. */
@@ -75,7 +75,7 @@ object SbiCardParser {
         val credits: Long?,
         val debits: Long?,
         val fees: Long?,
-        val outstanding: Long?,
+        val outstanding: Long?
     ) {
         val isComplete: Boolean
             get() = previous != null && credits != null && debits != null && fees != null &&
@@ -148,13 +148,13 @@ object SbiCardParser {
                         index = index,
                         width = width,
                         from = dateWords.last().x1,
-                        to = amount.x0,
+                        to = amount.x0
                     ),
                     amountMinor = amountMinor,
                     direction = if (credit) Direction.NON_EXPENSE else Direction.EXPENSE,
                     reference = null,
                     kind = StatementKind.SBI_CARD,
-                    accountLast4 = last4,
+                    accountLast4 = last4
                 )
             }
         }
@@ -167,7 +167,7 @@ object SbiCardParser {
             periodEnd = period?.groupValues?.get(2)?.toPeriodDate(),
             rows = rows,
             skipped = skipped,
-            control = controlOf(rows, summary, expected, offending),
+            control = controlOf(rows, summary, expected, offending)
         )
     }
 
@@ -200,7 +200,7 @@ object SbiCardParser {
         index: Int,
         width: Float,
         from: Float,
-        to: Float,
+        to: Float
     ): String {
         val band = bands[index]
         val builder = StringBuilder(StatementColumns.textIn(band, from, to))
@@ -222,7 +222,7 @@ object SbiCardParser {
      * fee/taxes/interest, total outstanding.
      */
     private fun summaryOf(
-        pageBands: List<Pair<StatementPage, List<List<StatementWord>>>>,
+        pageBands: List<Pair<StatementPage, List<List<StatementWord>>>>
     ): Summary? {
         pageBands.forEach { (_, bands) ->
             val heading = bands.indexOfFirst {
@@ -243,7 +243,7 @@ object SbiCardParser {
                 credits = money[1],
                 debits = money[2],
                 fees = money[3],
-                outstanding = money[4],
+                outstanding = money[4]
             )
         }
         return null
@@ -253,7 +253,7 @@ object SbiCardParser {
         rows: List<StatementRow>,
         summary: Summary?,
         expected: Int,
-        offending: String?,
+        offending: String?
     ): StatementControl {
         if (rows.isEmpty()) return StatementControl(false, "No transactions were found.")
         if (summary == null || !summary.isComplete) {
@@ -263,7 +263,7 @@ object SbiCardParser {
             return StatementControl(
                 false,
                 "Read ${rows.size} of $expected dated rows.",
-                offending,
+                offending
             )
         }
         val debits = rows.filter { it.direction == Direction.EXPENSE }.sumOf { it.amountMinor }
@@ -279,11 +279,9 @@ object SbiCardParser {
         return StatementControl(true, "${rows.size} rows reconciled to the printed totals.")
     }
 
-    private fun String.toDate(): LocalDate? =
-        runCatching { LocalDate.parse(trim(), dateFormat) }.getOrNull()
+    private fun String.toDate(): LocalDate? = runCatching { LocalDate.parse(trim(), dateFormat) }.getOrNull()
 
-    private fun String.toPeriodDate(): LocalDate? =
-        runCatching {
-            LocalDate.parse(trim().replace(Regex("\\s+"), " "), periodFormat)
-        }.getOrNull()
+    private fun String.toPeriodDate(): LocalDate? = runCatching {
+        LocalDate.parse(trim().replace(Regex("\\s+"), " "), periodFormat)
+    }.getOrNull()
 }

@@ -21,10 +21,10 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -85,11 +85,11 @@ import com.rajpachori.expensemanager.ui.components.NoteIcon
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatFullTimestamp
 import com.rajpachori.expensemanager.ui.format.formatTransactionTimestamp
-import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
 import com.rajpachori.expensemanager.ui.theme.BrandBlueMid
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.ChipBlue
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
@@ -107,7 +107,7 @@ import com.rajpachori.expensemanager.ui.theme.SurfaceMuted
 fun TransactionInfoScreen(
     transactionId: String,
     onBack: () -> Unit,
-    viewModel: TransactionInfoViewModel = viewModel { TransactionInfoViewModel(transactionId) },
+    viewModel: TransactionInfoViewModel = viewModel { TransactionInfoViewModel(transactionId) }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
@@ -124,19 +124,19 @@ fun TransactionInfoScreen(
             DetailTopBar(
                 onBack = onBack,
                 onEdit = { editing = true },
-                onDelete = viewModel::delete,
+                onDelete = viewModel::delete
             )
-        },
+        }
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
         ) {
             when {
                 state.loading -> CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = ControlBlue,
+                    color = ControlBlue
                 )
 
                 state.transaction == null -> Text(
@@ -145,7 +145,7 @@ fun TransactionInfoScreen(
                     color = InkMuted,
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .padding(Spacing.xxl),
+                        .padding(Spacing.xxl)
                 )
 
                 else -> TransactionContent(
@@ -154,9 +154,9 @@ fun TransactionInfoScreen(
                     onEdit = { editing = true },
                     onToggleDirection = { checked ->
                         viewModel.setDirection(
-                            if (checked) Direction.EXPENSE else Direction.NON_EXPENSE,
+                            if (checked) Direction.EXPENSE else Direction.NON_EXPENSE
                         )
-                    },
+                    }
                 )
             }
         }
@@ -177,10 +177,10 @@ fun TransactionInfoScreen(
                     merchant = merchant,
                     notes = notes,
                     tag = tag,
-                    source = source,
+                    source = source
                 )
                 editing = false
-            },
+            }
         )
     }
 }
@@ -190,7 +190,7 @@ fun TransactionInfoScreen(
 private fun DetailTopBar(
     onBack: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit,
+    onDelete: () -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -200,14 +200,14 @@ private fun DetailTopBar(
                 Text(
                     text = "Transaction Info",
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
             },
             navigationIcon = {
                 IconButton(onClick = onBack) {
                     BackArrowIcon(
                         tint = Color.White,
-                        modifier = Modifier.semantics { contentDescription = "Back" },
+                        modifier = Modifier.semantics { contentDescription = "Back" }
                     )
                 }
             },
@@ -216,7 +216,7 @@ private fun DetailTopBar(
                     IconButton(onClick = { menuOpen = true }) {
                         MoreVertIcon(
                             tint = Color.White,
-                            modifier = Modifier.semantics { contentDescription = "More options" },
+                            modifier = Modifier.semantics { contentDescription = "More options" }
                         )
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -225,14 +225,14 @@ private fun DetailTopBar(
                             onClick = {
                                 menuOpen = false
                                 onEdit()
-                            },
+                            }
                         )
                         DropdownMenuItem(
                             text = { Text("Delete", color = ErrorRed) },
                             onClick = {
                                 menuOpen = false
                                 onDelete()
-                            },
+                            }
                         )
                     }
                 }
@@ -241,8 +241,8 @@ private fun DetailTopBar(
                 containerColor = Color.Transparent,
                 titleContentColor = Color.White,
                 navigationIconContentColor = Color.White,
-                actionIconContentColor = Color.White,
-            ),
+                actionIconContentColor = Color.White
+            )
         )
     }
 }
@@ -252,7 +252,7 @@ private fun TransactionContent(
     transaction: Transaction,
     onEditMerchant: () -> Unit,
     onEdit: () -> Unit,
-    onToggleDirection: (Boolean) -> Unit,
+    onToggleDirection: (Boolean) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -260,13 +260,13 @@ private fun TransactionContent(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.xl)
             .padding(top = Spacing.lg, bottom = Spacing.xxxl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
         HeroCard(transaction = transaction, onEditMerchant = onEditMerchant)
 
         InstitutionRow(
             transaction = transaction,
-            onToggleDirection = onToggleDirection,
+            onToggleDirection = onToggleDirection
         )
 
         Button(
@@ -275,12 +275,12 @@ private fun TransactionContent(
                 .fillMaxWidth()
                 .height(48.dp),
             shape = RoundedCornerShape(Radius.md),
-            colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
+            colors = ButtonDefaults.buttonColors(containerColor = ControlBlue)
         ) {
             Text(
                 text = "Edit transaction",
                 style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
+                color = Color.White
             )
         }
 
@@ -288,7 +288,7 @@ private fun TransactionContent(
             Text(
                 text = transaction.notes.ifBlank { "No notes added." },
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (transaction.notes.isBlank()) InkMuted else Ink,
+                color = if (transaction.notes.isBlank()) InkMuted else Ink
             )
         }
 
@@ -296,7 +296,7 @@ private fun TransactionContent(
             Text(
                 text = transaction.tag.ifBlank { "No tag added." },
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (transaction.tag.isBlank()) InkMuted else Ink,
+                color = if (transaction.tag.isBlank()) InkMuted else Ink
             )
         }
 
@@ -306,7 +306,7 @@ private fun TransactionContent(
                 Text(
                     text = "No source message for this transaction.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = InkMuted,
+                    color = InkMuted
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -319,18 +319,18 @@ private fun TransactionContent(
                         Text(
                             text = "Received ${formatFullTimestamp(sms.receivedAt)}",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = InkMuted,
+                            color = InkMuted
                         )
                     }
                     Surface(
                         shape = RoundedCornerShape(Radius.sm),
-                        color = SurfaceMuted,
+                        color = SurfaceMuted
                     ) {
                         Text(
                             text = sms.body,
                             style = MaterialTheme.typography.bodyMedium,
                             color = Ink,
-                            modifier = Modifier.padding(Spacing.md),
+                            modifier = Modifier.padding(Spacing.md)
                         )
                     }
                 }
@@ -342,7 +342,7 @@ private fun TransactionContent(
 @Composable
 private fun HeroCard(
     transaction: Transaction,
-    onEditMerchant: () -> Unit,
+    onEditMerchant: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -350,9 +350,9 @@ private fun HeroCard(
             .clip(RoundedCornerShape(Radius.xl))
             .background(
                 Brush.linearGradient(
-                    colors = listOf(BrandBlueMid, BrandBlueDeep, Color(0xFF062E5C)),
-                ),
-            ),
+                    colors = listOf(BrandBlueMid, BrandBlueDeep, Color(0xFF062E5C))
+                )
+            )
     ) {
         BuildingSketch(Modifier.matchParentSize())
 
@@ -360,7 +360,7 @@ private fun HeroCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(Spacing.xl),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = transaction.merchant,
@@ -369,23 +369,23 @@ private fun HeroCard(
                 textDecoration = TextDecoration.Underline,
                 modifier = Modifier
                     .align(Alignment.Start)
-                    .clickable(onClick = onEditMerchant),
+                    .clickable(onClick = onEditMerchant)
             )
 
             Spacer(Modifier.height(Spacing.xxl))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
                 Text(
                     text = transaction.direction.marker,
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
-                    color = Color.White,
+                    color = Color.White
                 )
                 MoneyText(
                     amountMinor = transaction.amountMinor,
                     style = MaterialTheme.typography.displaySmall,
-                    color = Color.White,
+                    color = Color.White
                 )
             }
 
@@ -396,18 +396,18 @@ private fun HeroCard(
                     .background(Color.White.copy(alpha = 0.18f))
                     .padding(start = 5.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 CategoryBadge(
                     category = transaction.category,
                     size = 32.dp,
                     background = Color.White,
-                    contentDescription = null,
+                    contentDescription = null
                 )
                 Text(
                     text = transaction.category.name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
+                    color = Color.White
                 )
             }
 
@@ -418,10 +418,10 @@ private fun HeroCard(
                     timeMissing = transaction.timeMissing,
                     arrivalAt = transaction.sourceSms
                         ?.takeIf { it.receivedAtKnown }
-                        ?.receivedAt,
+                        ?.receivedAt
                 ),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.9f),
+                color = Color.White.copy(alpha = 0.9f)
             )
         }
     }
@@ -439,12 +439,12 @@ private fun BuildingSketch(modifier: Modifier = Modifier) {
         drawRect(
             color = silhouette,
             topLeft = Offset(w * 0.52f, h * 0.20f),
-            size = Size(w * 0.48f, h * 0.80f),
+            size = Size(w * 0.48f, h * 0.80f)
         )
         drawRect(
             color = silhouette,
             topLeft = Offset(w * 0.34f, h * 0.44f),
-            size = Size(w * 0.30f, h * 0.56f),
+            size = Size(w * 0.30f, h * 0.56f)
         )
 
         for (column in 1 until 7) {
@@ -453,7 +453,7 @@ private fun BuildingSketch(modifier: Modifier = Modifier) {
                 color = windows,
                 start = Offset(x, h * 0.26f),
                 end = Offset(x, h * 0.92f),
-                strokeWidth = 1.dp.toPx(),
+                strokeWidth = 1.dp.toPx()
             )
         }
         for (row in 1 until 9) {
@@ -462,7 +462,7 @@ private fun BuildingSketch(modifier: Modifier = Modifier) {
                 color = windows,
                 start = Offset(w * 0.52f, y),
                 end = Offset(w, y),
-                strokeWidth = 1.dp.toPx(),
+                strokeWidth = 1.dp.toPx()
             )
         }
     }
@@ -471,11 +471,11 @@ private fun BuildingSketch(modifier: Modifier = Modifier) {
 @Composable
 private fun InstitutionRow(
     transaction: Transaction,
-    onToggleDirection: (Boolean) -> Unit,
+    onToggleDirection: (Boolean) -> Unit
 ) {
     val source = SourceAccount.of(
         transaction,
-        AppGraph.accounts.accountFor(transaction)?.displayName,
+        AppGraph.accounts.accountFor(transaction)?.displayName
     )
     val institutionLabel = source.label
 
@@ -486,7 +486,7 @@ private fun InstitutionRow(
                     .size(40.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(Color.White),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 InstitutionCardIcon()
             }
@@ -501,12 +501,12 @@ private fun InstitutionRow(
                 } else {
                     Ink
                 },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
             Text(
                 text = transaction.direction.accessibleLabel,
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkMuted,
+                color = InkMuted
             )
             Spacer(Modifier.width(Spacing.sm))
             Switch(
@@ -516,8 +516,8 @@ private fun InstitutionRow(
                     checkedThumbColor = Color.White,
                     checkedTrackColor = ControlBlue,
                     uncheckedThumbColor = Color.White,
-                    uncheckedTrackColor = Color(0xFFB9C3CF),
-                ),
+                    uncheckedTrackColor = Color(0xFFB9C3CF)
+                )
             )
         }
     }
@@ -531,7 +531,7 @@ private fun EditTransactionSheet(
     sources: List<SourceAccount>,
     onAddCategory: (String) -> Category?,
     onDismiss: () -> Unit,
-    onSave: (Category, Direction, String, String, String, SourceAccount) -> Unit,
+    onSave: (Category, Direction, String, String, String, SourceAccount) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var merchant by remember(transaction.id) { mutableStateOf(transaction.merchant) }
@@ -541,8 +541,8 @@ private fun EditTransactionSheet(
         mutableStateOf(
             SourceAccount.of(
                 transaction,
-                AppGraph.accounts.accountFor(transaction)?.displayName,
-            ),
+                AppGraph.accounts.accountFor(transaction)?.displayName
+            )
         )
     }
     var sourceMenuOpen by remember { mutableStateOf(false) }
@@ -555,7 +555,7 @@ private fun EditTransactionSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SurfaceCard,
+        containerColor = SurfaceCard
     ) {
         WhiteStatusBarIcons()
         Column(
@@ -566,12 +566,12 @@ private fun EditTransactionSheet(
                 .navigationBarsPadding()
                 .padding(horizontal = Spacing.xxl)
                 .padding(bottom = Spacing.xxl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             Text(
                 text = "Edit transaction",
                 style = MaterialTheme.typography.headlineMedium,
-                color = Ink,
+                color = Ink
             )
 
             OutlinedTextField(
@@ -579,12 +579,12 @@ private fun EditTransactionSheet(
                 onValueChange = { merchant = it },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Merchant") },
-                singleLine = true,
+                singleLine = true
             )
 
             ExposedDropdownMenuBox(
                 expanded = categoryMenuOpen,
-                onExpandedChange = { categoryMenuOpen = it },
+                onExpandedChange = { categoryMenuOpen = it }
             ) {
                 OutlinedTextField(
                     value = category.name,
@@ -596,11 +596,11 @@ private fun EditTransactionSheet(
                     },
                     modifier = Modifier
                         .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
                 )
                 ExposedDropdownMenu(
                     expanded = categoryMenuOpen,
-                    onDismissRequest = { categoryMenuOpen = false },
+                    onDismissRequest = { categoryMenuOpen = false }
                 ) {
                     options.forEach { option ->
                         DropdownMenuItem(
@@ -608,7 +608,7 @@ private fun EditTransactionSheet(
                             onClick = {
                                 category = option
                                 categoryMenuOpen = false
-                            },
+                            }
                         )
                     }
                     HorizontalDivider()
@@ -617,7 +617,7 @@ private fun EditTransactionSheet(
                         onClick = {
                             categoryMenuOpen = false
                             addCategoryOpen = true
-                        },
+                        }
                     )
                 }
             }
@@ -626,11 +626,11 @@ private fun EditTransactionSheet(
                 Text(
                     text = "Source",
                     style = MaterialTheme.typography.titleMedium,
-                    color = Ink,
+                    color = Ink
                 )
                 ExposedDropdownMenuBox(
                     expanded = sourceMenuOpen,
-                    onExpandedChange = { sourceMenuOpen = it },
+                    onExpandedChange = { sourceMenuOpen = it }
                 ) {
                     OutlinedTextField(
                         value = source.label,
@@ -642,11 +642,11 @@ private fun EditTransactionSheet(
                         },
                         modifier = Modifier
                             .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
                     )
                     ExposedDropdownMenu(
                         expanded = sourceMenuOpen,
-                        onDismissRequest = { sourceMenuOpen = false },
+                        onDismissRequest = { sourceMenuOpen = false }
                     ) {
                         sources.forEach { option ->
                             DropdownMenuItem(
@@ -654,7 +654,7 @@ private fun EditTransactionSheet(
                                 onClick = {
                                     source = option
                                     sourceMenuOpen = false
-                                },
+                                }
                             )
                         }
                     }
@@ -665,17 +665,17 @@ private fun EditTransactionSheet(
                 Text(
                     text = "Direction",
                     style = MaterialTheme.typography.titleMedium,
-                    color = Ink,
+                    color = Ink
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = if (direction == Direction.EXPENSE) "Expense" else "Non Expense",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Ink,
+                        color = Ink
                     )
                     Switch(
                         checked = direction == Direction.EXPENSE,
@@ -686,8 +686,8 @@ private fun EditTransactionSheet(
                             checkedThumbColor = Color.White,
                             checkedTrackColor = ControlBlue,
                             uncheckedThumbColor = Color.White,
-                            uncheckedTrackColor = Color(0xFFB9C3CF),
-                        ),
+                            uncheckedTrackColor = Color(0xFFB9C3CF)
+                        )
                     )
                 }
             }
@@ -698,7 +698,7 @@ private fun EditTransactionSheet(
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Notes") },
                 minLines = 3,
-                maxLines = 6,
+                maxLines = 6
             )
 
             OutlinedTextField(
@@ -706,13 +706,13 @@ private fun EditTransactionSheet(
                 onValueChange = { tag = it },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Tag") },
-                singleLine = true,
+                singleLine = true
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onDismiss) { Text("Cancel") }
                 Spacer(Modifier.width(Spacing.sm))
@@ -724,11 +724,11 @@ private fun EditTransactionSheet(
                             merchant.trim(),
                             notes.trim(),
                             tag.trim(),
-                            source,
+                            source
                         )
                     },
                     enabled = merchant.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
+                    colors = ButtonDefaults.buttonColors(containerColor = ControlBlue)
                 ) {
                     Text("Save")
                 }
@@ -744,7 +744,7 @@ private fun EditTransactionSheet(
                 options = options + created
                 category = created
                 addCategoryOpen = false
-            },
+            }
         )
     }
 }
@@ -753,7 +753,7 @@ private fun EditTransactionSheet(
 private fun AddCategoryDialog(
     onDismiss: () -> Unit,
     onCreate: (String) -> Category?,
-    onCreated: (Category) -> Unit,
+    onCreated: (Category) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -764,7 +764,7 @@ private fun AddCategoryDialog(
             Text(
                 text = "New category",
                 style = MaterialTheme.typography.titleLarge,
-                color = Ink,
+                color = Ink
             )
         },
         text = {
@@ -777,13 +777,13 @@ private fun AddCategoryDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Category name") },
-                    singleLine = true,
+                    singleLine = true
                 )
                 error?.let { message ->
                     Text(
                         text = message,
                         style = MaterialTheme.typography.bodySmall,
-                        color = ErrorRed,
+                        color = ErrorRed
                     )
                 }
             }
@@ -798,7 +798,7 @@ private fun AddCategoryDialog(
                         onCreated(created)
                     }
                 },
-                enabled = name.isNotBlank(),
+                enabled = name.isNotBlank()
             ) {
                 Text("Add", color = ControlBlue, fontWeight = FontWeight.SemiBold)
             }
@@ -806,6 +806,6 @@ private fun AddCategoryDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = InkMuted) }
         },
-        containerColor = Color.White,
+        containerColor = Color.White
     )
 }

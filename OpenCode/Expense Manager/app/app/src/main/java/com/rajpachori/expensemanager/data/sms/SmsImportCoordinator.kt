@@ -5,12 +5,12 @@ import android.content.SharedPreferences
 import com.rajpachori.expensemanager.data.TransactionRepository
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Transaction
+import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.time.LocalDate
 
 /**
  * Remembers that demo data has been replaced. Shared between the repository factory
@@ -23,14 +23,14 @@ interface DemoDataState {
 
 class DemoDataStore(private val preferences: SharedPreferences) : DemoDataState {
     override val demoCleared: Boolean
-        get() = preferences.getBoolean(KeyDemoCleared, false)
+        get() = preferences.getBoolean(KEY_DEMO_CLEARED, false)
 
     override fun markDemoCleared() {
-        preferences.edit().putBoolean(KeyDemoCleared, true).apply()
+        preferences.edit().putBoolean(KEY_DEMO_CLEARED, true).apply()
     }
 
     companion object {
-        const val KeyDemoCleared = "demo_cleared"
+        const val KEY_DEMO_CLEARED = "demo_cleared"
     }
 }
 
@@ -51,7 +51,7 @@ class SmsImportCoordinator(
     private val scanState: SmsScanState? = null,
     private val clock: () -> Instant = Instant::now,
     private val readInbox: (Context, Instant, Instant) -> List<SmsMessage>? =
-        { context, from, until -> SmsInboxReader.readInbox(context, from, until) },
+        { context, from, until -> SmsInboxReader.readInbox(context, from, until) }
 ) {
 
     private val importMutex = Mutex()
@@ -65,7 +65,7 @@ class SmsImportCoordinator(
                 policyStart = SmsImportPolicy.StartInstant,
                 cutoff = cutoff,
                 lastScanned = scanState?.lastScannedAt,
-                overlap = SmsScanStore.Overlap,
+                overlap = SmsScanStore.Overlap
             )
             // Bound the query by the scan start so messages arriving during the
             // import are picked up by the next scan rather than lost.
@@ -78,8 +78,7 @@ class SmsImportCoordinator(
         }
     }
 
-    suspend fun importMessages(messages: List<SmsMessage>): SmsImportResult =
-        importMutex.withLock { importMessagesLocked(messages) }
+    suspend fun importMessages(messages: List<SmsMessage>): SmsImportResult = importMutex.withLock { importMessagesLocked(messages) }
 
     private suspend fun importMessagesLocked(messages: List<SmsMessage>): SmsImportResult {
         if (messages.isEmpty()) return SmsImportResult(imported = 0, duplicates = 0, rejected = 0)

@@ -5,9 +5,9 @@ import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.Transaction
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDateTime
 
 class BulkImportMatcherTest {
 
@@ -15,7 +15,7 @@ class BulkImportMatcherTest {
         id: String,
         at: LocalDateTime = LocalDateTime.of(2026, 11, 1, 10, 0),
         merchant: String = "Shop",
-        amountMinor: Long = 10_000,
+        amountMinor: Long = 10_000
     ) = Transaction(
         id = id,
         merchant = merchant,
@@ -25,7 +25,7 @@ class BulkImportMatcherTest {
         instrument = Instrument.CASH,
         category = Categories.Groceries,
         institution = null,
-        occurredAt = at.atZone(AppZone).toInstant(),
+        occurredAt = at.atZone(AppZone).toInstant()
     )
 
     @Test
@@ -33,7 +33,7 @@ class BulkImportMatcherTest {
         val existing = transaction("old")
         val incoming = listOf(
             transaction("same"),
-            transaction("new", merchant = "Other"),
+            transaction("new", merchant = "Other")
         )
 
         val split = BulkImportMatcher.split(listOf(existing), incoming)
@@ -71,11 +71,11 @@ class BulkImportMatcherTest {
     fun `card and upi spellings of one account are still duplicates`() {
         val existing = transaction("old").copy(
             instrument = Instrument.UPI,
-            institution = com.rajpachori.expensemanager.model.Institution("icici", "ICICI", "8002"),
+            institution = com.rajpachori.expensemanager.model.Institution("icici", "ICICI", "8002")
         )
         val incoming = transaction("new").copy(
             instrument = Instrument.CREDIT_CARD,
-            institution = com.rajpachori.expensemanager.model.Institution("icici", "ICICI", "8002"),
+            institution = com.rajpachori.expensemanager.model.Institution("icici", "ICICI", "8002")
         )
 
         val split = BulkImportMatcher.split(listOf(existing), listOf(incoming))
@@ -88,11 +88,11 @@ class BulkImportMatcherTest {
     fun `the same day and amount on another account is not a duplicate`() {
         val existing = transaction("old").copy(
             instrument = Instrument.UPI,
-            institution = com.rajpachori.expensemanager.model.Institution("icici", "ICICI", "8002"),
+            institution = com.rajpachori.expensemanager.model.Institution("icici", "ICICI", "8002")
         )
         val incoming = transaction("new").copy(
             instrument = Instrument.UPI,
-            institution = com.rajpachori.expensemanager.model.Institution("icici", "ICICI", "4870"),
+            institution = com.rajpachori.expensemanager.model.Institution("icici", "ICICI", "4870")
         )
 
         val split = BulkImportMatcher.split(listOf(existing), listOf(incoming))

@@ -4,5 +4,5 @@ package com.rajpachori.expensemanager.model
 data class CategoryTotal(
     val category: Category,
     val amountMinor: Long,
-    val count: Int,
+    val count: Int
 )

@@ -48,7 +48,7 @@ fun CategoryBadge(
     modifier: Modifier = Modifier,
     size: Dp = Sizes.iconBadge,
     background: Color? = null,
-    contentDescription: String? = category.name,
+    contentDescription: String? = category.name
 ) {
     val glyphColor = categoryColor(category)
     val fill = if (category.id == Categories.Uncategorized.id) {
@@ -66,7 +66,7 @@ fun CategoryBadge(
         } else {
             base.semantics { this.contentDescription = contentDescription }
         },
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         if (category.id == Categories.Uncategorized.id) {
             // Orange ring instead of the normal glyph, so Needs Review rows read at a glance.
@@ -75,18 +75,18 @@ fun CategoryBadge(
                 drawCircle(
                     color = WarningOrange,
                     radius = scale * 0.30f,
-                    style = Stroke(width = 2.dp.toPx()),
+                    style = Stroke(width = 2.dp.toPx())
                 )
                 drawCircle(
                     color = WarningOrange,
-                    radius = scale * 0.075f,
+                    radius = scale * 0.075f
                 )
             }
         } else {
             CategoryGlyph(
                 categoryId = category.id,
                 color = glyphColor,
-                modifier = Modifier.size(size * 0.5f),
+                modifier = Modifier.size(size * 0.5f)
             )
         }
     }
@@ -98,7 +98,7 @@ private fun CategoryGlyph(categoryId: String, color: Color, modifier: Modifier =
         val stroke = Stroke(
             width = 1.8.dp.toPx(),
             cap = StrokeCap.Round,
-            join = StrokeJoin.Round,
+            join = StrokeJoin.Round
         )
         when (categoryId) {
             "cat_health" -> healthGlyph(stroke, color)
@@ -138,24 +138,36 @@ private fun DrawScope.healthGlyph(stroke: Stroke, color: Color) {
     val heart = Path().apply {
         moveTo(size.width * 0.5f, size.height * 0.86f)
         cubicTo(
-            size.width * 0.10f, size.height * 0.60f,
-            size.width * 0.10f, size.height * 0.22f,
-            size.width * 0.32f, size.height * 0.24f,
+            size.width * 0.10f,
+            size.height * 0.60f,
+            size.width * 0.10f,
+            size.height * 0.22f,
+            size.width * 0.32f,
+            size.height * 0.24f
         )
         cubicTo(
-            size.width * 0.42f, size.height * 0.25f,
-            size.width * 0.48f, size.height * 0.32f,
-            size.width * 0.5f, size.height * 0.38f,
+            size.width * 0.42f,
+            size.height * 0.25f,
+            size.width * 0.48f,
+            size.height * 0.32f,
+            size.width * 0.5f,
+            size.height * 0.38f
         )
         cubicTo(
-            size.width * 0.52f, size.height * 0.32f,
-            size.width * 0.58f, size.height * 0.25f,
-            size.width * 0.68f, size.height * 0.24f,
+            size.width * 0.52f,
+            size.height * 0.32f,
+            size.width * 0.58f,
+            size.height * 0.25f,
+            size.width * 0.68f,
+            size.height * 0.24f
         )
         cubicTo(
-            size.width * 0.90f, size.height * 0.22f,
-            size.width * 0.90f, size.height * 0.60f,
-            size.width * 0.5f, size.height * 0.86f,
+            size.width * 0.90f,
+            size.height * 0.22f,
+            size.width * 0.90f,
+            size.height * 0.60f,
+            size.width * 0.5f,
+            size.height * 0.86f
         )
         close()
     }
@@ -172,7 +184,7 @@ private fun DrawScope.healthGlyph(stroke: Stroke, color: Color) {
     drawPath(
         pulse,
         color = Color.White,
-        style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+        style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     )
     drawPath(heart, color = color, style = stroke)
 }
@@ -193,7 +205,7 @@ private fun DrawScope.groceriesGlyph(stroke: Stroke, color: Color) {
         useCenter = false,
         topLeft = Offset(size.width * 0.30f, size.height * 0.18f),
         size = Size(size.width * 0.40f, size.height * 0.34f),
-        style = stroke,
+        style = stroke
     )
 }
 
@@ -204,7 +216,7 @@ private fun DrawScope.diningGlyph(stroke: Stroke, color: Color) {
         start = Offset(size.width * 0.30f, size.height * 0.30f),
         end = Offset(size.width * 0.30f, size.height * 0.88f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     listOf(0.20f, 0.30f, 0.40f).forEach { x ->
         drawLine(
@@ -212,7 +224,7 @@ private fun DrawScope.diningGlyph(stroke: Stroke, color: Color) {
             start = Offset(size.width * x, size.height * 0.12f),
             end = Offset(size.width * x, size.height * 0.34f),
             strokeWidth = stroke.width,
-            cap = StrokeCap.Round,
+            cap = StrokeCap.Round
         )
     }
     // Spoon.
@@ -220,14 +232,14 @@ private fun DrawScope.diningGlyph(stroke: Stroke, color: Color) {
         color = color,
         topLeft = Offset(size.width * 0.58f, size.height * 0.12f),
         size = Size(size.width * 0.22f, size.height * 0.30f),
-        style = stroke,
+        style = stroke
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.69f, size.height * 0.42f),
         end = Offset(size.width * 0.69f, size.height * 0.88f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -251,7 +263,7 @@ private fun DrawScope.transportGlyph(stroke: Stroke, color: Color) {
             color = color,
             radius = size.width * 0.075f,
             center = Offset(size.width * x, size.height * 0.76f),
-            style = stroke,
+            style = stroke
         )
     }
 }
@@ -262,7 +274,7 @@ private fun DrawScope.shoppingGlyph(stroke: Stroke, color: Color) {
         topLeft = Offset(size.width * 0.20f, size.height * 0.36f),
         size = Size(size.width * 0.60f, size.height * 0.52f),
         cornerRadius = CornerRadius(2.dp.toPx()),
-        style = stroke,
+        style = stroke
     )
     drawArc(
         color = color,
@@ -271,7 +283,7 @@ private fun DrawScope.shoppingGlyph(stroke: Stroke, color: Color) {
         useCenter = false,
         topLeft = Offset(size.width * 0.34f, size.height * 0.14f),
         size = Size(size.width * 0.32f, size.height * 0.38f),
-        style = stroke,
+        style = stroke
     )
 }
 
@@ -294,14 +306,14 @@ private fun DrawScope.rentGlyph(stroke: Stroke, color: Color) {
         start = Offset(size.width * 0.10f, size.height * 0.48f),
         end = Offset(size.width * 0.50f, size.height * 0.12f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.50f, size.height * 0.12f),
         end = Offset(size.width * 0.90f, size.height * 0.48f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     val wall = Path().apply {
         moveTo(size.width * 0.20f, size.height * 0.46f)
@@ -315,7 +327,7 @@ private fun DrawScope.rentGlyph(stroke: Stroke, color: Color) {
         topLeft = Offset(size.width * 0.42f, size.height * 0.62f),
         size = Size(size.width * 0.16f, size.height * 0.26f),
         cornerRadius = CornerRadius(1.dp.toPx()),
-        style = stroke,
+        style = stroke
     )
 }
 
@@ -354,7 +366,7 @@ private fun DrawScope.travelGlyph(stroke: Stroke, color: Color) {
         topLeft = Offset(size.width * 0.12f, size.height * 0.34f),
         size = Size(size.width * 0.76f, size.height * 0.50f),
         cornerRadius = CornerRadius(2.dp.toPx()),
-        style = stroke,
+        style = stroke
     )
     val handle = Path().apply {
         moveTo(size.width * 0.36f, size.height * 0.34f)
@@ -368,7 +380,7 @@ private fun DrawScope.travelGlyph(stroke: Stroke, color: Color) {
         start = Offset(size.width * 0.50f, size.height * 0.50f),
         end = Offset(size.width * 0.50f, size.height * 0.68f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -378,42 +390,42 @@ private fun DrawScope.transfersGlyph(stroke: Stroke, color: Color) {
         start = Offset(size.width * 0.16f, size.height * 0.36f),
         end = Offset(size.width * 0.84f, size.height * 0.36f),
         strokeWidth = stroke.width * 1.2f,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.68f, size.height * 0.24f),
         end = Offset(size.width * 0.84f, size.height * 0.36f),
         strokeWidth = stroke.width * 1.2f,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.68f, size.height * 0.48f),
         end = Offset(size.width * 0.84f, size.height * 0.36f),
         strokeWidth = stroke.width * 1.2f,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.84f, size.height * 0.64f),
         end = Offset(size.width * 0.16f, size.height * 0.64f),
         strokeWidth = stroke.width * 1.2f,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.32f, size.height * 0.52f),
         end = Offset(size.width * 0.16f, size.height * 0.64f),
         strokeWidth = stroke.width * 1.2f,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.32f, size.height * 0.76f),
         end = Offset(size.width * 0.16f, size.height * 0.64f),
         strokeWidth = stroke.width * 1.2f,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -430,19 +442,19 @@ private fun DrawScope.giftsGlyph(stroke: Stroke, color: Color) {
         color = color,
         start = Offset(size.width * 0.50f, size.height * 0.42f),
         end = Offset(size.width * 0.50f, size.height * 0.86f),
-        strokeWidth = stroke.width,
+        strokeWidth = stroke.width
     )
     drawCircle(
         color = color,
         radius = size.width * 0.09f,
         center = Offset(size.width * 0.41f, size.height * 0.32f),
-        style = stroke,
+        style = stroke
     )
     drawCircle(
         color = color,
         radius = size.width * 0.09f,
         center = Offset(size.width * 0.59f, size.height * 0.32f),
-        style = stroke,
+        style = stroke
     )
 }
 
@@ -459,7 +471,7 @@ private fun DrawScope.othersGlyph(stroke: Stroke, color: Color) {
     drawCircle(
         color = color,
         radius = size.width * 0.055f,
-        center = Offset(size.width * 0.30f, size.height * 0.30f),
+        center = Offset(size.width * 0.30f, size.height * 0.30f)
     )
 }
 
@@ -468,13 +480,13 @@ private fun DrawScope.maintenanceGlyph(stroke: Stroke, color: Color) {
         color = color,
         radius = size.width * 0.22f,
         center = Offset(size.width * 0.5f, size.height * 0.5f),
-        style = stroke,
+        style = stroke
     )
     drawCircle(
         color = color,
         radius = size.width * 0.08f,
         center = Offset(size.width * 0.5f, size.height * 0.5f),
-        style = stroke,
+        style = stroke
     )
     repeat(8) { index ->
         val angle = index * PI.toFloat() / 4f
@@ -484,14 +496,14 @@ private fun DrawScope.maintenanceGlyph(stroke: Stroke, color: Color) {
             color = color,
             start = Offset(
                 size.width * 0.5f + cos(angle) * inner,
-                size.height * 0.5f + sin(angle) * inner,
+                size.height * 0.5f + sin(angle) * inner
             ),
             end = Offset(
                 size.width * 0.5f + cos(angle) * outer,
-                size.height * 0.5f + sin(angle) * outer,
+                size.height * 0.5f + sin(angle) * outer
             ),
             strokeWidth = stroke.width,
-            cap = StrokeCap.Round,
+            cap = StrokeCap.Round
         )
     }
 }
@@ -501,7 +513,7 @@ private fun DrawScope.kidsGlyph(stroke: Stroke, color: Color) {
         color = color,
         radius = size.width * 0.26f,
         center = Offset(size.width * 0.5f, size.height * 0.36f),
-        style = stroke,
+        style = stroke
     )
     val knot = Path().apply {
         moveTo(size.width * 0.45f, size.height * 0.60f)
@@ -515,7 +527,7 @@ private fun DrawScope.kidsGlyph(stroke: Stroke, color: Color) {
         start = Offset(size.width * 0.50f, size.height * 0.68f),
         end = Offset(size.width * 0.50f, size.height * 0.90f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -525,14 +537,14 @@ private fun DrawScope.investmentGlyph(stroke: Stroke, color: Color) {
         start = Offset(size.width * 0.14f, size.height * 0.12f),
         end = Offset(size.width * 0.14f, size.height * 0.86f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.14f, size.height * 0.86f),
         end = Offset(size.width * 0.88f, size.height * 0.86f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     val trend = Path().apply {
         moveTo(size.width * 0.26f, size.height * 0.68f)
@@ -546,14 +558,14 @@ private fun DrawScope.investmentGlyph(stroke: Stroke, color: Color) {
         start = Offset(size.width * 0.80f, size.height * 0.34f),
         end = Offset(size.width * 0.66f, size.height * 0.34f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.80f, size.height * 0.34f),
         end = Offset(size.width * 0.80f, size.height * 0.48f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -563,28 +575,28 @@ private fun DrawScope.householdGlyph(stroke: Stroke, color: Color) {
         topLeft = Offset(size.width * 0.16f, size.height * 0.30f),
         size = Size(size.width * 0.68f, size.height * 0.28f),
         cornerRadius = CornerRadius(2.dp.toPx()),
-        style = stroke,
+        style = stroke
     )
     drawRoundRect(
         color = color,
         topLeft = Offset(size.width * 0.10f, size.height * 0.52f),
         size = Size(size.width * 0.80f, size.height * 0.24f),
         cornerRadius = CornerRadius(2.dp.toPx()),
-        style = stroke,
+        style = stroke
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.12f, size.height * 0.76f),
         end = Offset(size.width * 0.12f, size.height * 0.86f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.88f, size.height * 0.76f),
         end = Offset(size.width * 0.88f, size.height * 0.86f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -601,21 +613,21 @@ private fun DrawScope.incomeGlyph(stroke: Stroke, color: Color) {
         start = Offset(size.width * 0.50f, size.height * 0.12f),
         end = Offset(size.width * 0.50f, size.height * 0.62f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.38f, size.height * 0.50f),
         end = Offset(size.width * 0.50f, size.height * 0.62f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.62f, size.height * 0.50f),
         end = Offset(size.width * 0.50f, size.height * 0.62f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -623,24 +635,36 @@ private fun DrawScope.charityGlyph(stroke: Stroke, color: Color) {
     val heart = Path().apply {
         moveTo(size.width * 0.50f, size.height * 0.52f)
         cubicTo(
-            size.width * 0.18f, size.height * 0.36f,
-            size.width * 0.18f, size.height * 0.16f,
-            size.width * 0.34f, size.height * 0.17f,
+            size.width * 0.18f,
+            size.height * 0.36f,
+            size.width * 0.18f,
+            size.height * 0.16f,
+            size.width * 0.34f,
+            size.height * 0.17f
         )
         cubicTo(
-            size.width * 0.42f, size.height * 0.18f,
-            size.width * 0.47f, size.height * 0.23f,
-            size.width * 0.50f, size.height * 0.28f,
+            size.width * 0.42f,
+            size.height * 0.18f,
+            size.width * 0.47f,
+            size.height * 0.23f,
+            size.width * 0.50f,
+            size.height * 0.28f
         )
         cubicTo(
-            size.width * 0.53f, size.height * 0.23f,
-            size.width * 0.58f, size.height * 0.18f,
-            size.width * 0.66f, size.height * 0.17f,
+            size.width * 0.53f,
+            size.height * 0.23f,
+            size.width * 0.58f,
+            size.height * 0.18f,
+            size.width * 0.66f,
+            size.height * 0.17f
         )
         cubicTo(
-            size.width * 0.82f, size.height * 0.16f,
-            size.width * 0.82f, size.height * 0.36f,
-            size.width * 0.50f, size.height * 0.52f,
+            size.width * 0.82f,
+            size.height * 0.16f,
+            size.width * 0.82f,
+            size.height * 0.36f,
+            size.width * 0.50f,
+            size.height * 0.52f
         )
         close()
     }
@@ -652,7 +676,7 @@ private fun DrawScope.charityGlyph(stroke: Stroke, color: Color) {
         useCenter = false,
         topLeft = Offset(size.width * 0.16f, size.height * 0.58f),
         size = Size(size.width * 0.68f, size.height * 0.30f),
-        style = stroke,
+        style = stroke
     )
 }
 
@@ -660,24 +684,36 @@ private fun DrawScope.personalCareGlyph(stroke: Stroke, color: Color) {
     val drop = Path().apply {
         moveTo(size.width * 0.50f, size.height * 0.10f)
         cubicTo(
-            size.width * 0.68f, size.height * 0.34f,
-            size.width * 0.80f, size.height * 0.48f,
-            size.width * 0.80f, size.height * 0.62f,
+            size.width * 0.68f,
+            size.height * 0.34f,
+            size.width * 0.80f,
+            size.height * 0.48f,
+            size.width * 0.80f,
+            size.height * 0.62f
         )
         cubicTo(
-            size.width * 0.80f, size.height * 0.80f,
-            size.width * 0.66f, size.height * 0.90f,
-            size.width * 0.50f, size.height * 0.90f,
+            size.width * 0.80f,
+            size.height * 0.80f,
+            size.width * 0.66f,
+            size.height * 0.90f,
+            size.width * 0.50f,
+            size.height * 0.90f
         )
         cubicTo(
-            size.width * 0.34f, size.height * 0.90f,
-            size.width * 0.20f, size.height * 0.80f,
-            size.width * 0.20f, size.height * 0.62f,
+            size.width * 0.34f,
+            size.height * 0.90f,
+            size.width * 0.20f,
+            size.height * 0.80f,
+            size.width * 0.20f,
+            size.height * 0.62f
         )
         cubicTo(
-            size.width * 0.20f, size.height * 0.48f,
-            size.width * 0.32f, size.height * 0.34f,
-            size.width * 0.50f, size.height * 0.10f,
+            size.width * 0.20f,
+            size.height * 0.48f,
+            size.width * 0.32f,
+            size.height * 0.34f,
+            size.width * 0.50f,
+            size.height * 0.10f
         )
         close()
     }
@@ -690,41 +726,41 @@ private fun DrawScope.wagesGlyph(stroke: Stroke, color: Color) {
         topLeft = Offset(size.width * 0.08f, size.height * 0.28f),
         size = Size(size.width * 0.84f, size.height * 0.44f),
         cornerRadius = CornerRadius(2.dp.toPx()),
-        style = stroke,
+        style = stroke
     )
     drawCircle(
         color = color,
         radius = size.width * 0.13f,
         center = Offset(size.width * 0.5f, size.height * 0.5f),
-        style = stroke,
+        style = stroke
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.44f, size.height * 0.44f),
         end = Offset(size.width * 0.56f, size.height * 0.44f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.44f, size.height * 0.50f),
         end = Offset(size.width * 0.54f, size.height * 0.50f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.47f, size.height * 0.38f),
         end = Offset(size.width * 0.47f, size.height * 0.56f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.47f, size.height * 0.50f),
         end = Offset(size.width * 0.56f, size.height * 0.60f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -734,34 +770,34 @@ private fun DrawScope.withdrawalsGlyph(stroke: Stroke, color: Color) {
         topLeft = Offset(size.width * 0.08f, size.height * 0.20f),
         size = Size(size.width * 0.56f, size.height * 0.36f),
         cornerRadius = CornerRadius(2.dp.toPx()),
-        style = stroke,
+        style = stroke
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.08f, size.height * 0.30f),
         end = Offset(size.width * 0.64f, size.height * 0.30f),
-        strokeWidth = stroke.width,
+        strokeWidth = stroke.width
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.78f, size.height * 0.18f),
         end = Offset(size.width * 0.78f, size.height * 0.72f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.68f, size.height * 0.62f),
         end = Offset(size.width * 0.78f, size.height * 0.72f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.88f, size.height * 0.62f),
         end = Offset(size.width * 0.78f, size.height * 0.72f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -771,14 +807,20 @@ private fun DrawScope.insuranceGlyph(stroke: Stroke, color: Color) {
         lineTo(size.width * 0.84f, size.height * 0.24f)
         lineTo(size.width * 0.84f, size.height * 0.52f)
         cubicTo(
-            size.width * 0.84f, size.height * 0.72f,
-            size.width * 0.68f, size.height * 0.84f,
-            size.width * 0.50f, size.height * 0.90f,
+            size.width * 0.84f,
+            size.height * 0.72f,
+            size.width * 0.68f,
+            size.height * 0.84f,
+            size.width * 0.50f,
+            size.height * 0.90f
         )
         cubicTo(
-            size.width * 0.32f, size.height * 0.84f,
-            size.width * 0.16f, size.height * 0.72f,
-            size.width * 0.16f, size.height * 0.52f,
+            size.width * 0.32f,
+            size.height * 0.84f,
+            size.width * 0.16f,
+            size.height * 0.72f,
+            size.width * 0.16f,
+            size.height * 0.52f
         )
         lineTo(size.width * 0.16f, size.height * 0.24f)
         close()
@@ -789,14 +831,14 @@ private fun DrawScope.insuranceGlyph(stroke: Stroke, color: Color) {
         start = Offset(size.width * 0.36f, size.height * 0.50f),
         end = Offset(size.width * 0.46f, size.height * 0.60f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.46f, size.height * 0.60f),
         end = Offset(size.width * 0.66f, size.height * 0.38f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -805,13 +847,13 @@ private fun DrawScope.vehicleGlyph(stroke: Stroke, color: Color) {
         color = color,
         radius = size.width * 0.12f,
         center = Offset(size.width * 0.24f, size.height * 0.72f),
-        style = stroke,
+        style = stroke
     )
     drawCircle(
         color = color,
         radius = size.width * 0.12f,
         center = Offset(size.width * 0.76f, size.height * 0.72f),
-        style = stroke,
+        style = stroke
     )
     val body = Path().apply {
         moveTo(size.width * 0.24f, size.height * 0.72f)
@@ -825,14 +867,14 @@ private fun DrawScope.vehicleGlyph(stroke: Stroke, color: Color) {
         start = Offset(size.width * 0.62f, size.height * 0.50f),
         end = Offset(size.width * 0.68f, size.height * 0.30f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.62f, size.height * 0.30f),
         end = Offset(size.width * 0.80f, size.height * 0.30f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -840,9 +882,12 @@ private fun DrawScope.refundGlyph(stroke: Stroke, color: Color) {
     val tail = Path().apply {
         moveTo(size.width * 0.74f, size.height * 0.30f)
         cubicTo(
-            size.width * 0.74f, size.height * 0.60f,
-            size.width * 0.50f, size.height * 0.74f,
-            size.width * 0.28f, size.height * 0.70f,
+            size.width * 0.74f,
+            size.height * 0.60f,
+            size.width * 0.50f,
+            size.height * 0.74f,
+            size.width * 0.28f,
+            size.height * 0.70f
         )
     }
     drawPath(tail, color = color, style = stroke)
@@ -851,14 +896,14 @@ private fun DrawScope.refundGlyph(stroke: Stroke, color: Color) {
         start = Offset(size.width * 0.28f, size.height * 0.70f),
         end = Offset(size.width * 0.40f, size.height * 0.60f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.28f, size.height * 0.70f),
         end = Offset(size.width * 0.36f, size.height * 0.82f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -868,7 +913,7 @@ private fun DrawScope.businessGlyph(stroke: Stroke, color: Color) {
         topLeft = Offset(size.width * 0.12f, size.height * 0.34f),
         size = Size(size.width * 0.76f, size.height * 0.48f),
         cornerRadius = CornerRadius(2.dp.toPx()),
-        style = stroke,
+        style = stroke
     )
     val handle = Path().apply {
         moveTo(size.width * 0.34f, size.height * 0.34f)
@@ -881,7 +926,7 @@ private fun DrawScope.businessGlyph(stroke: Stroke, color: Color) {
         color = color,
         start = Offset(size.width * 0.12f, size.height * 0.52f),
         end = Offset(size.width * 0.88f, size.height * 0.52f),
-        strokeWidth = stroke.width,
+        strokeWidth = stroke.width
     )
 }
 
@@ -890,14 +935,14 @@ private fun DrawScope.loanGlyph(stroke: Stroke, color: Color) {
         color = color,
         radius = size.width * 0.16f,
         center = Offset(size.width * 0.50f, size.height * 0.32f),
-        style = stroke,
+        style = stroke
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.44f, size.height * 0.32f),
         end = Offset(size.width * 0.56f, size.height * 0.32f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
     drawArc(
         color = color,
@@ -906,7 +951,7 @@ private fun DrawScope.loanGlyph(stroke: Stroke, color: Color) {
         useCenter = false,
         topLeft = Offset(size.width * 0.16f, size.height * 0.54f),
         size = Size(size.width * 0.68f, size.height * 0.30f),
-        style = stroke,
+        style = stroke
     )
 }
 
@@ -923,14 +968,14 @@ private fun DrawScope.interiorGlyph(stroke: Stroke, color: Color) {
         color = color,
         start = Offset(size.width * 0.50f, size.height * 0.46f),
         end = Offset(size.width * 0.50f, size.height * 0.82f),
-        strokeWidth = stroke.width,
+        strokeWidth = stroke.width
     )
     drawLine(
         color = color,
         start = Offset(size.width * 0.30f, size.height * 0.86f),
         end = Offset(size.width * 0.70f, size.height * 0.86f),
         strokeWidth = stroke.width,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Round
     )
 }
 
@@ -938,10 +983,10 @@ private fun DrawScope.fallbackGlyph(stroke: Stroke, color: Color) {
     drawCircle(
         color = color,
         radius = size.width * 0.34f,
-        style = stroke,
+        style = stroke
     )
     drawCircle(
         color = color,
-        radius = size.width * 0.07f,
+        radius = size.width * 0.07f
     )
 }

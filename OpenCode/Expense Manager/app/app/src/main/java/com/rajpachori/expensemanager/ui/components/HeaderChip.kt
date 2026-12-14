@@ -29,7 +29,7 @@ fun HeaderChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(Radius.pill)
     Surface(
@@ -45,13 +45,13 @@ fun HeaderChip(
             BorderStroke(1.5.dp, Color.White.copy(alpha = 0.9f))
         } else {
             BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
-        },
+        }
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             color = Color.White,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
         )
     }
 }

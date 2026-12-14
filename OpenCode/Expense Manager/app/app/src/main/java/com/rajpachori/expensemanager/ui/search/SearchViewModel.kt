@@ -16,12 +16,12 @@ data class SearchUiState(
     val query: String = "",
     val rows: List<Transaction> = emptyList(),
     val loading: Boolean = true,
-    val error: String? = null,
+    val error: String? = null
 )
 
 /** Loads every live row once and lets the screen filter in memory as the user types. */
 class SearchViewModel(
-    private val repository: TransactionRepository = AppGraph.transactions,
+    private val repository: TransactionRepository = AppGraph.transactions
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SearchUiState())

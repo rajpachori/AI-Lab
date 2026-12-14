@@ -8,12 +8,12 @@ import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.model.SourceSms
 import com.rajpachori.expensemanager.model.Transaction
-import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertEquals
-import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
 class SmsImporterTest {
 
@@ -31,15 +31,15 @@ class SmsImporterTest {
             sender = "AX-HDFCBK-S",
             receivedAt = at.atZone(AppZone).toInstant(),
             body = "body",
-            fingerprint = id,
-        ),
+            fingerprint = id
+        )
     )
 
     private fun message(id: String): SmsMessage = SmsMessage(
         id = id,
         sender = "AX-HDFCBK-S",
         body = "body",
-        receivedAt = Instant.parse("2025-04-15T05:00:00Z"),
+        receivedAt = Instant.parse("2025-04-15T05:00:00Z")
     )
 
     @Test
@@ -51,7 +51,7 @@ class SmsImporterTest {
             repository = repository,
             parser = { message -> if (message.id == "january") january else april },
             minimumOccurredAt = null,
-            smsImportFrom = { LocalDate.of(2025, 4, 1) },
+            smsImportFrom = { LocalDate.of(2025, 4, 1) }
         )
 
         val result = importer.import(listOf(message("january"), message("april")))
@@ -69,7 +69,7 @@ class SmsImporterTest {
             repository = repository,
             parser = { firstDay },
             minimumOccurredAt = null,
-            smsImportFrom = { LocalDate.of(2025, 4, 1) },
+            smsImportFrom = { LocalDate.of(2025, 4, 1) }
         )
 
         assertEquals(1, importer.import(listOf(message("first"))).imported)

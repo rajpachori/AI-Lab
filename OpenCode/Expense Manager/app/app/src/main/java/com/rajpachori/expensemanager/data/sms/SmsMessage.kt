@@ -11,7 +11,7 @@ data class SmsMessage(
     val id: String,
     val sender: String,
     val body: String,
-    val receivedAt: Instant,
+    val receivedAt: Instant
 )
 
 /**
@@ -21,5 +21,5 @@ data class SmsMessage(
 data class SmsImportResult(
     val imported: Int,
     val duplicates: Int,
-    val rejected: Int,
+    val rejected: Int
 )

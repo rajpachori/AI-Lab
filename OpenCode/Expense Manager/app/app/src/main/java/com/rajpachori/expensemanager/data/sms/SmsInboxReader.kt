@@ -21,13 +21,13 @@ object SmsInboxReader {
     fun readInbox(
         context: Context,
         from: Instant = SmsImportPolicy.StartInstant,
-        until: Instant = Instant.now(),
+        until: Instant = Instant.now()
     ): List<SmsMessage>? {
         val projection = arrayOf(
             Telephony.Sms._ID,
             Telephony.Sms.ADDRESS,
             Telephony.Sms.BODY,
-            Telephony.Sms.DATE,
+            Telephony.Sms.DATE
         )
 
         val messages = mutableListOf<SmsMessage>()
@@ -36,7 +36,7 @@ object SmsInboxReader {
             projection,
             "${Telephony.Sms.DATE} >= ? AND ${Telephony.Sms.DATE} <= ?",
             arrayOf(from.toEpochMilli().toString(), until.toEpochMilli().toString()),
-            "${Telephony.Sms.DATE} DESC",
+            "${Telephony.Sms.DATE} DESC"
         ) ?: return null
         cursor.use {
             val idColumn = it.getColumnIndexOrThrow(Telephony.Sms._ID)
@@ -53,7 +53,7 @@ object SmsInboxReader {
                     id = "sms_" + it.getLong(idColumn),
                     sender = address,
                     body = body,
-                    receivedAt = Instant.ofEpochMilli(it.getLong(dateColumn)),
+                    receivedAt = Instant.ofEpochMilli(it.getLong(dateColumn))
                 )
             }
         }

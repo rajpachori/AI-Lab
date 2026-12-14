@@ -9,17 +9,17 @@ package com.rajpachori.expensemanager.model
  */
 data class MonthTotal(
     val month: Int,
-    val amountMinor: Long,
+    val amountMinor: Long
 )
 
 data class YearTotal(
     val year: Int,
     val amountMinor: Long,
-    val months: List<MonthTotal>,
+    val months: List<MonthTotal>
 )
 
 data class ExpenseSummary(
     val scope: Scope,
     val totalMinor: Long,
-    val years: List<YearTotal>,
+    val years: List<YearTotal>
 )

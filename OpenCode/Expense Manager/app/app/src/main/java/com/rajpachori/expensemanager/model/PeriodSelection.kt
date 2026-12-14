@@ -9,15 +9,13 @@ package com.rajpachori.expensemanager.model
 data class PeriodSelection(
     val scope: Scope,
     val year: Int? = null,
-    val month: Int? = null,
+    val month: Int? = null
 ) {
     companion object {
         val All = PeriodSelection(Scope.ALL)
 
-        fun year(year: Int): PeriodSelection =
-            PeriodSelection(Scope.YEAR, year = year)
+        fun year(year: Int): PeriodSelection = PeriodSelection(Scope.YEAR, year = year)
 
-        fun month(year: Int, month: Int): PeriodSelection =
-            PeriodSelection(Scope.MONTH, year = year, month = month)
+        fun month(year: Int, month: Int): PeriodSelection = PeriodSelection(Scope.MONTH, year = year, month = month)
     }
 }

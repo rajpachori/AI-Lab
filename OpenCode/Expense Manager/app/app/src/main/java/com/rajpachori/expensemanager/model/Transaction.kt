@@ -29,7 +29,7 @@ data class Transaction(
     val timeMissing: Boolean = false,
     val sourceSms: SourceSms? = null,
     val userEdited: Boolean = false,
-    val deleted: Boolean = false,
+    val deleted: Boolean = false
 ) {
     /**
      * How this row contributes to an expense total (D55):

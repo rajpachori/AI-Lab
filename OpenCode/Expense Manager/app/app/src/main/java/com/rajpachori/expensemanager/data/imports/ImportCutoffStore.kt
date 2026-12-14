@@ -9,7 +9,7 @@ import java.time.LocalDate
  * launch. Stored in preferences (covered by Auto Backup).
  */
 class ImportCutoffStore(
-    private val preferences: SharedPreferences,
+    private val preferences: SharedPreferences
 ) {
     val smsImportFrom: LocalDate?
         get() = preferences.getLong(KEY, Long.MIN_VALUE)

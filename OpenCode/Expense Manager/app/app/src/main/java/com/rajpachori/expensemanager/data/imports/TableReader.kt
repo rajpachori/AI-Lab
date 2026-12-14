@@ -1,9 +1,9 @@
 package com.rajpachori.expensemanager.data.imports
 
-import org.w3c.dom.Element
 import java.io.ByteArrayInputStream
 import java.util.zip.ZipInputStream
 import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
 
 /**
  * Reads a tabular file (CSV/TSV or XLSX) into rows of strings. The XLSX path handles
@@ -65,14 +65,20 @@ internal object CsvTableReader {
                         field.append('"')
                         index++
                     }
+
                     char == '"' -> inQuotes = false
+
                     else -> field.append(char)
                 }
 
                 char == '"' -> inQuotes = true
+
                 char == delimiter -> endField()
+
                 char == '\r' -> Unit
+
                 char == '\n' -> endRow()
+
                 else -> field.append(char)
             }
             index++
@@ -100,9 +106,11 @@ internal object XlsxTableReader {
         val withHeader = parsed.filter { (_, rows) ->
             TransactionHeader.headerRowIndex(rows) >= 0
         }
-        return (withHeader.maxByOrNull { (_, rows) -> rows.size }
-            ?: parsed.firstOrNull()
-            ?: return emptyList()).second
+        return (
+            withHeader.maxByOrNull { (_, rows) -> rows.size }
+                ?: parsed.firstOrNull()
+                ?: return emptyList()
+            ).second
     }
 
     private fun unzip(bytes: ByteArray): Map<String, ByteArray> {
@@ -188,7 +196,9 @@ internal object XlsxTableReader {
             }
 
             "str" -> firstTagText(cell, "v")
+
             "b" -> if (firstTagText(cell, "v") == "1") "TRUE" else "FALSE"
+
             else -> firstTagText(cell, "v")
         }
     }

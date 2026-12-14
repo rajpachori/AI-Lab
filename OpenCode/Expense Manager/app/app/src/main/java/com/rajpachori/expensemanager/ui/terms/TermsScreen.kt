@@ -40,19 +40,19 @@ fun TermsScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 24.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
                         .clickable(onClick = onBack),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     BackArrowIcon()
                 }
@@ -60,20 +60,20 @@ fun TermsScreen(onBack: () -> Unit) {
                 Text(
                     text = "Terms & Privacy Policy",
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
             Spacer(Modifier.height(Spacing.lg))
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = ChipBlue,
+                color = ChipBlue
             ) {
                 Text(
                     text = "Placeholder — the legal text and policy URL have not been supplied yet.",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(Spacing.md),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -81,7 +81,7 @@ fun TermsScreen(onBack: () -> Unit) {
             Text(
                 text = "What the app does with your data",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(Spacing.sm))
             Text(
@@ -89,7 +89,7 @@ fun TermsScreen(onBack: () -> Unit) {
                     "transactions. Messages and transactions stay on this phone; nothing " +
                     "is uploaded, and no data is shared with a third party.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = InkMuted,
+                color = InkMuted
             )
 
             Spacer(Modifier.height(Spacing.lg))
@@ -98,7 +98,7 @@ fun TermsScreen(onBack: () -> Unit) {
                     "Uninstalling the app removes all of its data, because there is no " +
                     "server copy in this version.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = InkMuted,
+                color = InkMuted
             )
 
             Spacer(Modifier.height(Spacing.xxxl))

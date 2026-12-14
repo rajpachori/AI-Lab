@@ -1,10 +1,10 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.model.Direction
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class HdfcCardParserTest {
 
@@ -15,7 +15,7 @@ class HdfcCardParserTest {
             "Billing Period 14 Nov, 2025 - 13 Dec, 2025",
             "16/11/2025| 18:08 EMI LIFE STYLE INTERNATIONABANGALORE + 192 C 7,252.14 l",
             "21/11/2025| 00:00 PETRO SURCHARGE WAIVER + C 10.02 l",
-            "01/12/2025| 07:02 CREDIT CARD PAYMENTNet Banking (Ref# 00000000001201020518950) + C 24,989.00 l",
+            "01/12/2025| 07:02 CREDIT CARD PAYMENTNet Banking (Ref# 00000000001201020518950) + C 24,989.00 l"
         )
 
         val statement = HdfcCardParser.parse("card.pdf", lines)!!
@@ -39,7 +39,7 @@ class HdfcCardParserTest {
         val lines = listOf(
             "Credit Card No. 552260XXXXXX2205",
             "Billing Period 14 Jan, 2026 - 13 Feb, 2026",
-            "01/02/2026| 08:16 CREDIT CARD PAYMENTNet Banking (Ref# 00000000000201019075856) + C 94,909.00 l",
+            "01/02/2026| 08:16 CREDIT CARD PAYMENTNet Banking (Ref# 00000000000201019075856) + C 94,909.00 l"
         )
 
         val statement = HdfcCardParser.parse("card.pdf", lines)!!
@@ -59,7 +59,7 @@ class HdfcCardParserTest {
         val lines = listOf(
             "Credit Card No. 552260XXXXXX2205",
             "16/11/2025| 18:08 EMI LIFE STYLE INTERNATIONAL + 192 C 7,252.14 l",
-            "21/11/2025| 00:00 PETRO SURCHARGE WAIVER",
+            "21/11/2025| 00:00 PETRO SURCHARGE WAIVER"
         )
 
         val statement = HdfcCardParser.parse("card.pdf", lines)!!
@@ -76,7 +76,7 @@ class HdfcCardParserTest {
     fun `a complete statement names nothing`() {
         val lines = listOf(
             "Credit Card No. 552260XXXXXX2205",
-            "16/11/2025| 18:08 EMI LIFE STYLE INTERNATIONAL + 192 C 7,252.14 l",
+            "16/11/2025| 18:08 EMI LIFE STYLE INTERNATIONAL + 192 C 7,252.14 l"
         )
 
         assertEquals(null, HdfcCardParser.parse("card.pdf", lines)!!.control!!.offending)

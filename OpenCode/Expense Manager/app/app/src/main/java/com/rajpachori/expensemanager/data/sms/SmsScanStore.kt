@@ -15,7 +15,7 @@ interface SmsScanState {
 }
 
 class SmsScanStore(
-    private val preferences: SharedPreferences,
+    private val preferences: SharedPreferences
 ) : SmsScanState {
     override val lastScannedAt: Instant?
         get() = preferences.getLong(KEY, Long.MIN_VALUE)
@@ -42,11 +42,11 @@ object SmsScanWindow {
         policyStart: Instant,
         cutoff: Instant?,
         lastScanned: Instant?,
-        overlap: Duration,
+        overlap: Duration
     ): Instant = maxOf(
         policyStart,
         cutoff ?: policyStart,
-        lastScanned?.minus(overlap) ?: policyStart,
+        lastScanned?.minus(overlap) ?: policyStart
     )
 
     fun end(now: Instant, start: Instant): Instant = if (now.isAfter(start)) now else start

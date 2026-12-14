@@ -43,11 +43,10 @@ object TransactionExports {
         "EXPENSE",
         "CATEGORY",
         "TAGS",
-        "NOTE",
+        "NOTE"
     )
 
-    fun date(transaction: Transaction): String =
-        dateFormat.format(transaction.occurredAt.atZone(AppZone))
+    fun date(transaction: Transaction): String = dateFormat.format(transaction.occurredAt.atZone(AppZone))
 
     /**
      * The clock the app shows, or an empty cell when the app shows none (D89). Printing
@@ -58,13 +57,12 @@ object TransactionExports {
         val clock = effectiveClock(
             occurredAt = transaction.occurredAt,
             timeMissing = transaction.timeMissing,
-            arrivalAt = transaction.sourceSms?.takeIf { it.receivedAtKnown }?.receivedAt,
+            arrivalAt = transaction.sourceSms?.takeIf { it.receivedAtKnown }?.receivedAt
         ) ?: return ""
         return timeFormat.format(clock).uppercase(Locale.ROOT)
     }
 
-    fun month(transaction: Transaction): String =
-        monthFormat.format(transaction.occurredAt.atZone(AppZone))
+    fun month(transaction: Transaction): String = monthFormat.format(transaction.occurredAt.atZone(AppZone))
 
     /**
      * The account the row belongs to (D88). One card account is one name, whether the
@@ -73,16 +71,15 @@ object TransactionExports {
      */
     fun source(
         transaction: Transaction,
-        accountLabel: AccountLabel = { null },
+        accountLabel: AccountLabel = { null }
     ): String = SourceAccount.of(transaction, accountLabel(transaction)).label
 
-    fun expense(transaction: Transaction): String =
-        if (transaction.direction == Direction.EXPENSE) "Yes" else "No"
+    fun expense(transaction: Transaction): String = if (transaction.direction == Direction.EXPENSE) "Yes" else "No"
 
     /** The ten export values in header order. */
     fun values(
         transaction: Transaction,
-        accountLabel: AccountLabel = { null },
+        accountLabel: AccountLabel = { null }
     ): List<String> = listOf(
         date(transaction),
         time(transaction),
@@ -93,7 +90,7 @@ object TransactionExports {
         expense(transaction),
         transaction.category.name,
         transaction.tag,
-        transaction.notes,
+        transaction.notes
     )
 
     /**
@@ -102,7 +99,7 @@ object TransactionExports {
      */
     fun tsv(
         rows: List<Transaction>,
-        accountLabel: AccountLabel = { null },
+        accountLabel: AccountLabel = { null }
     ): String = buildString {
         appendLine(headers.joinToString("\t"))
         rows.forEach { row ->
@@ -114,7 +111,7 @@ object TransactionExports {
     fun fileName(
         label: String,
         extension: String,
-        today: LocalDate = LocalDate.now(AppZone),
+        today: LocalDate = LocalDate.now(AppZone)
     ): String {
         val safeLabel = label
             .replace(Regex("[^A-Za-z0-9]+"), "-")
@@ -123,11 +120,10 @@ object TransactionExports {
         return "Expenses_${safeLabel}_${fileDateFormat.format(today)}.$extension"
     }
 
-    fun clean(value: String): String =
-        value.replace('\t', ' ')
-            .replace('\r', ' ')
-            .replace('\n', ' ')
-            .trim()
+    fun clean(value: String): String = value.replace('\t', ' ')
+        .replace('\r', ' ')
+        .replace('\n', ' ')
+        .trim()
 
     fun locale(): Locale = inLocale
 }

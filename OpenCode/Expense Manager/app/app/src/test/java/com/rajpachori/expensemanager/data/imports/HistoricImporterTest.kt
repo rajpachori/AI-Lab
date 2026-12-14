@@ -8,14 +8,14 @@ import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.model.Transaction
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.YearMonth
 
 class HistoricImporterTest {
 
@@ -24,13 +24,13 @@ class HistoricImporterTest {
 
     private fun importer(
         repository: FakeTransactionRepository,
-        extraCategories: MutableList<Category> = mutableListOf(),
+        extraCategories: MutableList<Category> = mutableListOf()
     ): HistoricImporter {
         val all = mutableListOf(
             Categories.Health,
             Categories.Dining,
             Categories.Transfers,
-            Categories.Uncategorized,
+            Categories.Uncategorized
         )
         all += extraCategories
         return HistoricImporter(
@@ -38,18 +38,17 @@ class HistoricImporterTest {
             existingCategories = { all.toList() },
             addCategory = { name ->
                 Category("cat_custom_${name.lowercase()}", name, "custom").also { all += it }
-            },
+            }
         )
     }
 
-    private fun table(vararg rows: String): List<List<String>> =
-        TableReader.read((listOf(header) + rows).joinToString("\n").toByteArray())
+    private fun table(vararg rows: String): List<List<String>> = TableReader.read((listOf(header) + rows).joinToString("\n").toByteArray())
 
     @Test
     fun `imports a ten year old row with a new custom category`() = runBlocking {
         val repository = FakeTransactionRepository(emptyList())
         val result = importer(repository).importTable(
-            table("01-08-2015,10:15 AM,Aug 2015,Old Store,\"1,250.50\",Cash,Yes,Insurance,Family,Policy"),
+            table("01-08-2015,10:15 AM,Aug 2015,Old Store,\"1,250.50\",Cash,Yes,Insurance,Family,Policy")
         )
 
         assertEquals(1, result.imported)
@@ -63,7 +62,7 @@ class HistoricImporterTest {
         assertEquals("Policy", row.notes)
         assertEquals(
             LocalDateTime.of(2015, 8, 1, 10, 15),
-            row.occurredAt.atZone(AppZone).toLocalDateTime(),
+            row.occurredAt.atZone(AppZone).toLocalDateTime()
         )
         assertEquals(false, row.timeMissing)
     }
@@ -72,7 +71,7 @@ class HistoricImporterTest {
     fun `a row with no time column is flagged instead of claiming midnight`() = runBlocking {
         val repository = FakeTransactionRepository(emptyList())
         importer(repository).importTable(
-            table("01-08-2015,,Aug 2015,Old Store,250,Cash,Yes,Insurance,,Policy"),
+            table("01-08-2015,,Aug 2015,Old Store,250,Cash,Yes,Insurance,,Policy")
         )
 
         val row = repository.transactions(Scope.ALL).single()
@@ -82,13 +81,14 @@ class HistoricImporterTest {
     }
 
     @Test
-    fun `expense no becomes non expense`() = runBlocking {        val repository = FakeTransactionRepository(emptyList())
+    fun `expense no becomes non expense`() = runBlocking {
+        val repository = FakeTransactionRepository(emptyList())
 
         importer(repository).importTable(
             table(
                 "18-11-2026,9:00 AM,Nov 2026,Salary,50000,Bank account,No,Salary,,",
-                "18-11-2026,10:00 AM,Nov 2026,Moved,1000,ICICI 870,No,Transfers,,",
-            ),
+                "18-11-2026,10:00 AM,Nov 2026,Moved,1000,ICICI 870,No,Transfers,,"
+            )
         )
 
         val rows = repository.transactions(Scope.ALL)
@@ -102,7 +102,7 @@ class HistoricImporterTest {
         val repository = FakeTransactionRepository(emptyList())
 
         importer(repository).importTable(
-            table("18-11-2026,9:00 AM,Nov 2026,Shop,100,ICICI 8002,Yes,Shopping,,"),
+            table("18-11-2026,9:00 AM,Nov 2026,Shop,100,ICICI 8002,Yes,Shopping,,")
         )
 
         val row = repository.transactions(Scope.ALL).single()
@@ -126,7 +126,7 @@ class HistoricImporterTest {
     @Test
     fun `invalid rows are counted and skipped`() = runBlocking {
         val result = importer(FakeTransactionRepository(emptyList())).importTable(
-            table("not-a-date,9:00 AM,Nov 2026,Bad,250,Cash,Yes,Food,,"),
+            table("not-a-date,9:00 AM,Nov 2026,Bad,250,Cash,Yes,Food,,")
         )
 
         assertEquals(0, result.imported)
@@ -138,13 +138,13 @@ class HistoricImporterTest {
         val repository = FakeTransactionRepository(emptyList())
 
         importer(repository).importTable(
-            table("42370.5,,Jan 2016,Serial,100,Cash,Yes,Food,,"),
+            table("42370.5,,Jan 2016,Serial,100,Cash,Yes,Food,,")
         )
 
         val row = repository.transactions(Scope.ALL).single()
         assertEquals(
             LocalDateTime.of(2016, 1, 1, 12, 0),
-            row.occurredAt.atZone(AppZone).toLocalDateTime(),
+            row.occurredAt.atZone(AppZone).toLocalDateTime()
         )
     }
 
@@ -153,7 +153,7 @@ class HistoricImporterTest {
         val repository = FakeTransactionRepository(emptyList())
 
         importer(repository).importTable(
-            table("18-11-2026,9:00 AM,Nov 2026,Mystery,100,Cash,Yes,,,"),
+            table("18-11-2026,9:00 AM,Nov 2026,Mystery,100,Cash,Yes,,,")
         )
 
         val row = repository.transactions(Scope.ALL).single()
@@ -170,7 +170,7 @@ class HistoricImporterTest {
             (
                 listOf(aliasHeader) +
                     "18-11-2026,11:00 AM,Nov 2026,Cafe,250,CASH Spends,Yes,FOOD & DRINKS,,"
-                ).joinToString("\n").toByteArray(),
+                ).joinToString("\n").toByteArray()
         )
 
         val result = importer(repository).importTable(table)
@@ -198,7 +198,7 @@ class HistoricImporterTest {
         val repository = FakeTransactionRepository(emptyList())
 
         importer(repository).importTable(
-            table("18-11-2026,,Nov 2026,Shop,100,CitiBank credit 3721,Yes,Shopping,,"),
+            table("18-11-2026,,Nov 2026,Shop,100,CitiBank credit 3721,Yes,Shopping,,")
         )
 
         val row = repository.transactions(Scope.ALL).single()
@@ -215,8 +215,8 @@ class HistoricImporterTest {
             table(
                 "10/4/2015,,Oct 2015,US Order,100,Cash,Yes,Food,,",
                 "10/13/2015,,Oct 2015,US Order Two,100,Cash,Yes,Food,,",
-                "19/6/3016,,Jun 2016,Typo Year,100,Cash,Yes,Food,,",
-            ),
+                "19/6/3016,,Jun 2016,Typo Year,100,Cash,Yes,Food,,"
+            )
         )
 
         val dates = repository.transactions(Scope.ALL)
@@ -235,8 +235,8 @@ class HistoricImporterTest {
                 "42042,,Jul 2015,Swapped,100,Cash,Yes,Dining,,",
                 "42705,,Dec 2015,Wrong Year,100,Cash,Yes,Dining,,",
                 "42659,,Nov 2016,One Month Off,100,Cash,Yes,Dining,,",
-                "42198,,Jul 2015,Correct,100,Cash,Yes,Dining,,",
-            ),
+                "42198,,Jul 2015,Correct,100,Cash,Yes,Dining,,"
+            )
         )
 
         val dates = repository.transactions(Scope.ALL)
@@ -258,18 +258,18 @@ class HistoricImporterTest {
             instrument = Instrument.CASH,
             category = Categories.Groceries,
             institution = null,
-            occurredAt = LocalDateTime.of(2015, 1, 7, 10, 0).atZone(AppZone).toInstant(),
+            occurredAt = LocalDateTime.of(2015, 1, 7, 10, 0).atZone(AppZone).toInstant()
         )
         val unrelated = phantom.copy(
             id = "hist_unrelated",
             merchant = "Other",
-            occurredAt = LocalDateTime.of(2015, 1, 8, 10, 0).atZone(AppZone).toInstant(),
+            occurredAt = LocalDateTime.of(2015, 1, 8, 10, 0).atZone(AppZone).toInstant()
         )
         val repository = FakeTransactionRepository(listOf(phantom, unrelated))
 
         importer(repository).importTable(
             table("01-07-2015,10:00 AM,Jul 2015,Shop,490,Cash,Yes,Groceries,,"),
-            YearMonth.of(2025, 12),
+            YearMonth.of(2025, 12)
         )
 
         val rows = repository.transactions(Scope.ALL)
@@ -286,9 +286,9 @@ class HistoricImporterTest {
         val result = importer(repository).importTable(
             table(
                 "15-01-2024,,Jan 2024,January,100,Cash,Yes,Food,,",
-                "15-03-2025,,Mar 2025,March,100,Cash,Yes,Food,,",
+                "15-03-2025,,Mar 2025,March,100,Cash,Yes,Food,,"
             ),
-            YearMonth.of(2024, 1),
+            YearMonth.of(2024, 1)
         )
 
         assertEquals(1, result.imported)
@@ -306,21 +306,21 @@ class HistoricImporterTest {
             instrument = Instrument.CASH,
             category = Categories.Dining,
             institution = null,
-            occurredAt = LocalDateTime.of(2024, 1, 10, 10, 0).atZone(AppZone).toInstant(),
+            occurredAt = LocalDateTime.of(2024, 1, 10, 10, 0).atZone(AppZone).toInstant()
         )
         val future = old.copy(
             id = "future",
             merchant = "Future April",
-            occurredAt = LocalDateTime.of(2025, 4, 10, 10, 0).atZone(AppZone).toInstant(),
+            occurredAt = LocalDateTime.of(2025, 4, 10, 10, 0).atZone(AppZone).toInstant()
         )
         val repository = FakeTransactionRepository(listOf(old, future))
 
         val result = importer(repository).importTable(
             table(
                 "15-01-2024,,Jan 2024,New January,100,Cash,Yes,Food,,",
-                "15-03-2025,,Mar 2025,File March,100,Cash,Yes,Food,,",
+                "15-03-2025,,Mar 2025,File March,100,Cash,Yes,Food,,"
             ),
-            YearMonth.of(2025, 3),
+            YearMonth.of(2025, 3)
         )
 
         assertEquals(2, result.imported)
@@ -335,8 +335,8 @@ class HistoricImporterTest {
         val range = importer(FakeTransactionRepository(emptyList())).fileRange(
             table(
                 "15-07-2015,,Jul 2015,Start,100,Cash,Yes,Food,,",
-                "15-03-2025,,Mar 2025,End,100,Cash,Yes,Food,,",
-            ),
+                "15-03-2025,,Mar 2025,End,100,Cash,Yes,Food,,"
+            )
         )
 
         assertEquals(YearMonth.of(2015, 7), range?.firstMonth)

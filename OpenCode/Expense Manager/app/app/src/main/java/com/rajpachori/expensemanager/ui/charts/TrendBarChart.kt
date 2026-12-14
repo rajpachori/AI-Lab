@@ -45,7 +45,7 @@ import com.rajpachori.expensemanager.ui.tree.TrendPoint
 fun SpendingTrendCard(
     points: List<TrendPoint>,
     modifier: Modifier = Modifier,
-    onSelectYear: (TrendPoint) -> Unit = {},
+    onSelectYear: (TrendPoint) -> Unit = {}
 ) {
     val total = points.sumOf { it.amountMinor }
     val subtitle = when {
@@ -57,7 +57,7 @@ fun SpendingTrendCard(
         modifier = modifier.fillMaxWidth(),
         color = SurfaceCard,
         shape = RoundedCornerShape(Radius.xl),
-        border = androidx.compose.foundation.BorderStroke(1.dp, DividerGrey),
+        border = androidx.compose.foundation.BorderStroke(1.dp, DividerGrey)
     ) {
         Column(modifier = Modifier.padding(Spacing.lg)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -65,12 +65,12 @@ fun SpendingTrendCard(
                     Text(
                         text = "Spending trend",
                         style = MaterialTheme.typography.titleMedium,
-                        color = Ink,
+                        color = Ink
                     )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = InkMuted,
+                        color = InkMuted
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -78,12 +78,12 @@ fun SpendingTrendCard(
                         text = formatWholeRupees(total),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Ink,
+                        color = Ink
                     )
                     Text(
                         text = "total",
                         style = MaterialTheme.typography.labelSmall,
-                        color = InkMuted,
+                        color = InkMuted
                     )
                 }
             }
@@ -96,7 +96,7 @@ fun SpendingTrendCard(
                     .fillMaxWidth()
                     .height(132.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.Bottom,
+                verticalAlignment = Alignment.Bottom
             ) {
                 points.forEach { point ->
                     val ratio = point.amountMinor.toFloat() / max.toFloat()
@@ -113,7 +113,7 @@ fun SpendingTrendCard(
                             .clickable { onSelectYear(point) }
                             .semantics { contentDescription = description },
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom,
+                        verticalArrangement = Arrangement.Bottom
                     ) {
                         Spacer(Modifier.weight(1f))
                         Box(
@@ -131,17 +131,17 @@ fun SpendingTrendCard(
                                         Brush.verticalGradient(
                                             listOf(
                                                 lerp(barColor, Color.White, 0.32f),
-                                                barColor,
-                                            ),
+                                                barColor
+                                            )
                                         )
-                                    },
-                                ),
+                                    }
+                                )
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
                             text = "’" + (point.year % 100).toString().padStart(2, '0'),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = InkMuted,
+                            color = InkMuted
                         )
                     }
                 }
@@ -151,7 +151,7 @@ fun SpendingTrendCard(
             Text(
                 text = "Tap a bar to open that year",
                 style = MaterialTheme.typography.labelSmall,
-                color = InkMuted.copy(alpha = 0.8f),
+                color = InkMuted.copy(alpha = 0.8f)
             )
         }
     }

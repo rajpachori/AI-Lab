@@ -1,9 +1,9 @@
 package com.rajpachori.expensemanager.data.sms
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
 import java.time.Duration
 import java.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
 class SmsScanWindowTest {
 
@@ -14,7 +14,7 @@ class SmsScanWindowTest {
     fun `first scan starts at the policy start`() {
         assertEquals(
             policy,
-            SmsScanWindow.start(policy, cutoff = null, lastScanned = null, overlap = overlap),
+            SmsScanWindow.start(policy, cutoff = null, lastScanned = null, overlap = overlap)
         )
     }
 
@@ -24,7 +24,7 @@ class SmsScanWindowTest {
 
         assertEquals(
             cutoff,
-            SmsScanWindow.start(policy, cutoff, lastScanned = null, overlap = overlap),
+            SmsScanWindow.start(policy, cutoff, lastScanned = null, overlap = overlap)
         )
     }
 
@@ -34,7 +34,7 @@ class SmsScanWindowTest {
 
         assertEquals(
             Instant.parse("2026-11-19T14:25:00Z"),
-            SmsScanWindow.start(policy, cutoff = null, lastScanned, overlap = overlap),
+            SmsScanWindow.start(policy, cutoff = null, lastScanned, overlap = overlap)
         )
     }
 

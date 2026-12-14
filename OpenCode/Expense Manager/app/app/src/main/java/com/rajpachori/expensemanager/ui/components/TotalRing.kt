@@ -37,18 +37,18 @@ import com.rajpachori.expensemanager.ui.theme.Ink
 fun TotalRing(
     amountMinor: Long,
     modifier: Modifier = Modifier,
-    diameter: Dp = 180.dp,
+    diameter: Dp = 180.dp
 ) {
     Box(
         modifier = modifier.size(diameter),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.sweepGradient(
-                    listOf(HeaderStart, HeaderEnd, HeaderStart),
+                    listOf(HeaderStart, HeaderEnd, HeaderStart)
                 ),
-                style = Stroke(width = 12.dp.toPx()),
+                style = Stroke(width = 12.dp.toPx())
             )
         }
 
@@ -58,7 +58,7 @@ fun TotalRing(
                     .size(36.dp)
                     .clip(CircleShape)
                     .background(HeaderEnd),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 ArrowUpRightIcon(size = 18.dp, tint = Color.White)
             }
@@ -69,7 +69,7 @@ fun TotalRing(
                     RingAmountSize.LARGE -> MaterialTheme.typography.headlineLarge
                     RingAmountSize.MEDIUM -> MaterialTheme.typography.headlineMedium
                 },
-                color = Ink,
+                color = Ink
             )
         }
     }

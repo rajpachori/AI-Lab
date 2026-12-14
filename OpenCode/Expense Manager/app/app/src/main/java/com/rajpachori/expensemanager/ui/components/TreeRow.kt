@@ -1,6 +1,8 @@
 package com.rajpachori.expensemanager.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,8 +25,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.ui.unit.dp
 import com.rajpachori.expensemanager.ui.format.formatWholeRupees
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
@@ -51,7 +51,7 @@ fun TreeRow(
     expanded: Boolean = false,
     leadingIcon: (@Composable () -> Unit)? = null,
     onToggleExpand: () -> Unit = {},
-    onClick: () -> Unit = {},
+    onClick: () -> Unit = {}
 ) {
     val background = if (selected) HeaderControl else SurfaceCard
     val contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
@@ -63,17 +63,17 @@ fun TreeRow(
             .clip(shape)
             .background(background)
             .then(
-                if (selected) Modifier else Modifier.border(1.dp, DividerGrey, shape),
+                if (selected) Modifier else Modifier.border(1.dp, DividerGrey, shape)
             )
             .clickable(onClick = onClick)
             .padding(start = Spacing.sm + (level * 20).dp, end = Spacing.lg),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         ChevronSlot(
             expandable = expandable,
             expanded = expanded,
             selected = selected,
-            onToggle = onToggleExpand,
+            onToggle = onToggleExpand
         )
         if (leadingIcon != null) {
             Spacer(Modifier.width(Spacing.xs))
@@ -89,14 +89,14 @@ fun TreeRow(
                 MaterialTheme.typography.bodyLarge
             },
             color = contentColor,
-            maxLines = 1,
+            maxLines = 1
         )
         Spacer(Modifier.width(Spacing.sm))
         Text(
             text = formatWholeRupees(amountMinor),
             style = MaterialTheme.typography.titleMedium,
             color = contentColor,
-            maxLines = 1,
+            maxLines = 1
         )
     }
 }
@@ -106,7 +106,7 @@ private fun ChevronSlot(
     expandable: Boolean,
     expanded: Boolean,
     selected: Boolean,
-    onToggle: () -> Unit,
+    onToggle: () -> Unit
 ) {
     val slotModifier = if (expandable) {
         Modifier.size(Sizes.touchTarget).clickable(onClick = onToggle)
@@ -115,12 +115,12 @@ private fun ChevronSlot(
     }
     androidx.compose.foundation.layout.Box(
         modifier = slotModifier,
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         if (expandable) {
             Chevron(
                 expanded = expanded,
-                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -142,8 +142,8 @@ private fun Chevron(expanded: Boolean, color: Color) {
                 style = Stroke(
                     width = 2.dp.toPx(),
                     cap = StrokeCap.Round,
-                    join = StrokeJoin.Round,
-                ),
+                    join = StrokeJoin.Round
+                )
             )
         }
     }

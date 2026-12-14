@@ -16,7 +16,7 @@ class SmsImporter(
     private val repository: TransactionRepository,
     private val parser: (SmsMessage) -> Transaction? = SmsParser::parse,
     private val minimumOccurredAt: Instant? = SmsImportPolicy.StartInstant,
-    private val smsImportFrom: () -> LocalDate? = { null },
+    private val smsImportFrom: () -> LocalDate? = { null }
 ) {
 
     suspend fun import(messages: List<SmsMessage>): SmsImportResult {
@@ -54,7 +54,7 @@ class SmsImporter(
         return SmsImportResult(
             imported = inserted,
             duplicates = duplicates + (accepted.size - inserted),
-            rejected = rejected,
+            rejected = rejected
         )
     }
 }

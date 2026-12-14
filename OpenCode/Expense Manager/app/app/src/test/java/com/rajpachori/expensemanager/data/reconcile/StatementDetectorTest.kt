@@ -17,7 +17,7 @@ class StatementDetectorTest {
     fun `an ICICI savings statement is claimed by the ICICI parser`() {
         val statement = StatementDetector.parse(
             "savings.pdf",
-            listOf(StatementFixtures.iciciSavingsPage()),
+            listOf(StatementFixtures.iciciSavingsPage())
         )
 
         assertEquals(StatementKind.ICICI_SAVINGS, statement?.kind)
@@ -28,7 +28,7 @@ class StatementDetectorTest {
     fun `an ICICI card statement is claimed by the ICICI card parser`() {
         val statement = StatementDetector.parse(
             "card.pdf",
-            listOf(StatementFixtures.iciciCardPage()),
+            listOf(StatementFixtures.iciciCardPage())
         )
 
         assertEquals(StatementKind.ICICI_CARD, statement?.kind)
@@ -38,7 +38,7 @@ class StatementDetectorTest {
     fun `an HDFC savings statement still reaches the HDFC parser`() {
         val statement = StatementDetector.parse(
             "hdfc-savings.pdf",
-            listOf(StatementFixtures.hdfcSavingsPage()),
+            listOf(StatementFixtures.hdfcSavingsPage())
         )
 
         assertEquals(StatementKind.HDFC_SAVINGS, statement?.kind)
@@ -49,7 +49,7 @@ class StatementDetectorTest {
     fun `an HDFC card statement still reaches the HDFC card parser`() {
         val statement = StatementDetector.parse(
             "hdfc-card.pdf",
-            listOf(StatementFixtures.hdfcCardPage()),
+            listOf(StatementFixtures.hdfcCardPage())
         )
 
         assertEquals(StatementKind.HDFC_CARD, statement?.kind)
@@ -59,7 +59,7 @@ class StatementDetectorTest {
     fun `an SBI savings statement is claimed by the SBI parser`() {
         val statement = StatementDetector.parse(
             "sbi-savings.pdf",
-            listOf(StatementFixtures.sbiSavingsPage()),
+            listOf(StatementFixtures.sbiSavingsPage())
         )
 
         assertEquals(StatementKind.SBI_SAVINGS, statement?.kind)
@@ -73,7 +73,7 @@ class StatementDetectorTest {
         // in its own rows, so both other branches would otherwise be tried first (D91).
         val statement = StatementDetector.parse(
             "sbi-savings.pdf",
-            listOf(StatementFixtures.sbiSavingsPage(bankMentions = true)),
+            listOf(StatementFixtures.sbiSavingsPage(bankMentions = true))
         )
 
         assertEquals(StatementKind.SBI_SAVINGS, statement?.kind)
@@ -83,7 +83,7 @@ class StatementDetectorTest {
     fun `an SBI credit-card statement is claimed by the SBI card parser`() {
         val statement = StatementDetector.parse(
             "sbi-card.pdf",
-            listOf(StatementFixtures.sbiCardPage()),
+            listOf(StatementFixtures.sbiCardPage())
         )
 
         assertEquals(StatementKind.SBI_CARD, statement?.kind)
@@ -97,7 +97,7 @@ class StatementDetectorTest {
         // "Statement" and "Account" words the card does print (D92).
         val statement = StatementDetector.parse(
             "sbi-card.pdf",
-            listOf(StatementFixtures.sbiCardPage()),
+            listOf(StatementFixtures.sbiCardPage())
         )
 
         assertNotEquals(StatementKind.SBI_SAVINGS, statement?.kind)
@@ -136,8 +136,8 @@ class StatementDetectorTest {
             words = listOf(
                 StatementFixtures.word("CREDIT CARD STATEMENT", 40f, 56f),
                 StatementFixtures.word("XXXX", 316.7f, 82.7f, 337.5f),
-                StatementFixtures.word("XX55", 379.2f, 82.7f, 400f),
-            ),
+                StatementFixtures.word("XX55", 379.2f, 82.7f, 400f)
+            )
         )
 
         val statement = StatementDetector.parse("sbi-card.pdf", listOf(page))
@@ -150,7 +150,7 @@ class StatementDetectorTest {
         // "TOICICI" style narrations are common in HDFC savings statements.
         val statement = StatementDetector.parse(
             "hdfc-savings.pdf",
-            listOf(StatementFixtures.hdfcSavingsPage(narration = "TOICICI-RAJ")),
+            listOf(StatementFixtures.hdfcSavingsPage(narration = "TOICICI-RAJ"))
         )
 
         assertEquals(StatementKind.HDFC_SAVINGS, statement?.kind)
@@ -163,7 +163,7 @@ class StatementDetectorTest {
             width = 595f,
             height = 842f,
             lines = listOf("ICICI Bank e-statement"),
-            words = listOf(StatementFixtures.word("ICICI", 40f, 50f)),
+            words = listOf(StatementFixtures.word("ICICI", 40f, 50f))
         )
 
         assertNull(StatementDetector.parse("unknown.pdf", listOf(page)))
@@ -175,7 +175,7 @@ class StatementDetectorTest {
             width = 595f,
             height = 842f,
             lines = listOf("A shopping list"),
-            words = listOf(StatementFixtures.word("Milk", 40f, 50f)),
+            words = listOf(StatementFixtures.word("Milk", 40f, 50f))
         )
 
         assertNull(StatementDetector.parse("notes.pdf", listOf(page)))

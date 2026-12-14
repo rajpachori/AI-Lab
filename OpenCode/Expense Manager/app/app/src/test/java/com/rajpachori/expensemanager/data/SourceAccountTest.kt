@@ -7,10 +7,10 @@ import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Institution
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.Transaction
+import java.time.LocalDateTime
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDateTime
 
 /**
  * One account is one name (D88). The Excel printed `ICICI 8002` and `ICICI Card 8002` for
@@ -21,7 +21,7 @@ class SourceAccountTest {
     private fun row(
         id: String,
         instrument: Instrument,
-        institution: Institution? = Institution("icici", "ICICI", "8002"),
+        institution: Institution? = Institution("icici", "ICICI", "8002")
     ) = Transaction(
         id = id,
         merchant = "Shop",
@@ -31,21 +31,21 @@ class SourceAccountTest {
         instrument = instrument,
         category = Categories.Groceries,
         institution = institution,
-        occurredAt = LocalDateTime.of(2026, 1, 5, 10, 0).atZone(AppZone).toInstant(),
+        occurredAt = LocalDateTime.of(2026, 1, 5, 10, 0).atZone(AppZone).toInstant()
     )
 
     @Test
     fun `the picker names a card account the way the account does`() = runBlocking {
         val rows = listOf(
             row("card", Instrument.CREDIT_CARD),
-            row("upi-on-card", Instrument.UPI),
+            row("upi-on-card", Instrument.UPI)
         )
         val repository = FakeTransactionRepository(initial = rows)
         val account = Account(
             id = "acct_icici_credit_card_8002",
             bank = "ICICI",
             kind = AccountKind.CREDIT_CARD,
-            last4 = "8002",
+            last4 = "8002"
         )
 
         val options = SourceAccount.all(repository) { account }
@@ -56,7 +56,7 @@ class SourceAccountTest {
     @Test
     fun `without a catalogue a card institution still reads as a card`() = runBlocking {
         val repository = FakeTransactionRepository(
-            initial = listOf(row("card", Instrument.CREDIT_CARD)),
+            initial = listOf(row("card", Instrument.CREDIT_CARD))
         )
 
         val options = SourceAccount.all(repository)
@@ -68,8 +68,8 @@ class SourceAccountTest {
     fun `a savings account keeps its plain name`() = runBlocking {
         val repository = FakeTransactionRepository(
             initial = listOf(
-                row("upi", Instrument.UPI, Institution("icici", "ICICI", "4870")),
-            ),
+                row("upi", Instrument.UPI, Institution("icici", "ICICI", "4870"))
+            )
         )
 
         val options = SourceAccount.all(repository)
@@ -109,11 +109,10 @@ class SourceAccountTest {
         id = "acct_sbi_credit_card_9555",
         bank = "SBI",
         kind = AccountKind.CREDIT_CARD,
-        last4 = "9555",
+        last4 = "9555"
     )
 
-    private fun sbiRow(id: String, institutionId: String, instrument: Instrument = Instrument.UPI) =
-        row(id, instrument, Institution(institutionId, "SBI", "9555"))
+    private fun sbiRow(id: String, institutionId: String, instrument: Instrument = Instrument.UPI) = row(id, instrument, Institution(institutionId, "SBI", "9555"))
 
     @Test
     fun `one account under three institution ids is one option`() = runBlocking {
@@ -121,8 +120,8 @@ class SourceAccountTest {
             initial = listOf(
                 sbiRow("sms", "inst_sbi"),
                 sbiRow("resolved", "acct_sbi_credit_card_9555", Instrument.CREDIT_CARD),
-                sbiRow("historic", "hist_sbi_9555"),
-            ),
+                sbiRow("historic", "hist_sbi_9555")
+            )
         )
 
         val options = SourceAccount.all(repository) { card }
@@ -135,8 +134,8 @@ class SourceAccountTest {
         val repository = FakeTransactionRepository(
             initial = listOf(
                 sbiRow("sms", "inst_sbi"),
-                sbiRow("resolved", "acct_sbi_credit_card_9555", Instrument.CREDIT_CARD),
-            ),
+                sbiRow("resolved", "acct_sbi_credit_card_9555", Instrument.CREDIT_CARD)
+            )
         )
 
         val merged = SourceAccount.all(repository) { card }.last()
@@ -155,8 +154,8 @@ class SourceAccountTest {
         val repository = FakeTransactionRepository(
             initial = listOf(
                 sbiRow("one", "inst_sbi"),
-                sbiRow("two", "hist_sbi_9555"),
-            ),
+                sbiRow("two", "hist_sbi_9555")
+            )
         )
 
         val options = SourceAccount.all(repository)
@@ -172,8 +171,8 @@ class SourceAccountTest {
         val repository = FakeTransactionRepository(
             initial = listOf(
                 sbiRow("card-row", "inst_sbi"),
-                row("savings-row", Instrument.UPI, Institution("inst_sbi", "SBI", "5525")),
-            ),
+                row("savings-row", Instrument.UPI, Institution("inst_sbi", "SBI", "5525"))
+            )
         )
 
         val options = SourceAccount.all(repository) { row ->
@@ -182,7 +181,7 @@ class SourceAccountTest {
 
         assertEquals(
             listOf("Cash", "Bank account", "SBI Card 9555", "SBI 5525"),
-            options.map { it.label },
+            options.map { it.label }
         )
     }
 }

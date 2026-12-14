@@ -30,7 +30,7 @@ object IciciCardParser {
     private val periodFormat = DateTimeFormatter.ofPattern("MMMM d yyyy", Locale.ENGLISH)
     private val periodPattern = Regex(
         """Statement\s+period\s*:?\s*([A-Za-z]{3,}\s+\d{1,2},?\s+\d{4})\s+(?:to|-)\s+([A-Za-z]{3,}\s+\d{1,2},?\s+\d{4})""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val referencePattern = Regex("""Ref#\s*(\d+)""", RegexOption.IGNORE_CASE)
 
@@ -93,7 +93,7 @@ object IciciCardParser {
                     direction = if (isCredit) Direction.NON_EXPENSE else Direction.EXPENSE,
                     reference = referencePattern.find(description)?.groupValues?.get(1),
                     kind = StatementKind.ICICI_CARD,
-                    accountLast4 = last4,
+                    accountLast4 = last4
                 )
             }
         }
@@ -106,14 +106,14 @@ object IciciCardParser {
             periodEnd = period?.groupValues?.get(2)?.toDate(periodFormat),
             rows = rows,
             skipped = skipped,
-            control = controlOf(rows.size, expected, offending),
+            control = controlOf(rows.size, expected, offending)
         )
     }
 
     private fun descriptionOf(bands: List<List<StatementWord>>, index: Int): String {
         val band = bands[index]
         val builder = StringBuilder(
-            StatementColumns.textIn(band, DESCRIPTION_START, DESCRIPTION_END),
+            StatementColumns.textIn(band, DESCRIPTION_START, DESCRIPTION_END)
         )
         // A merchant name long enough to wrap continues on the next band, which holds
         // nothing but description-column words. Legal text further down the page has words
@@ -136,7 +136,7 @@ object IciciCardParser {
             return StatementControl(
                 false,
                 "Read $read of $expected transaction lines.",
-                offending,
+                offending
             )
         }
         return StatementControl(true, "$expected transaction lines read.")
@@ -147,6 +147,5 @@ object IciciCardParser {
         ?.text
         ?.toDate(dateFormat)
 
-    private fun String.toDate(format: DateTimeFormatter): LocalDate? =
-        runCatching { LocalDate.parse(replace(",", "").trim(), format) }.getOrNull()
+    private fun String.toDate(format: DateTimeFormatter): LocalDate? = runCatching { LocalDate.parse(replace(",", "").trim(), format) }.getOrNull()
 }

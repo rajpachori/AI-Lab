@@ -44,8 +44,8 @@ import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.HeaderBackground
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
-import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
@@ -58,7 +58,7 @@ private data class BulkReady(
     val rows: List<Transaction>,
     val unique: List<Transaction>,
     val errors: Int,
-    val duplicates: Int,
+    val duplicates: Int
 )
 
 /**
@@ -68,7 +68,7 @@ private data class BulkReady(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BulkImportScreen(
-    onBack: () -> Unit,
+    onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -83,7 +83,7 @@ fun BulkImportScreen(
         repository = AppGraph.transactions,
         existingCategories = { AppGraph.categories.all() },
         addCategory = { AppGraph.categories.add(it) },
-        prepareForRealData = { AppGraph.clearDemoIfNeeded() },
+        prepareForRealData = { AppGraph.clearDemoIfNeeded() }
     )
 
     suspend fun commit(rows: List<Transaction>, skipped: Int, errors: Int) {
@@ -105,7 +105,7 @@ fun BulkImportScreen(
     }
 
     val picker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
+        ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -135,7 +135,7 @@ fun BulkImportScreen(
                         rows = parsed.rows,
                         unique = split.unique,
                         errors = parsed.errors,
-                        duplicates = split.duplicates,
+                        duplicates = split.duplicates
                     )
                 }
             }
@@ -152,7 +152,7 @@ fun BulkImportScreen(
                 Text(
                     "The file contains ${pending.duplicates} " +
                         "transaction${if (pending.duplicates == 1) "" else "s"} that already " +
-                        "match rows in the app. Add them again or skip them?",
+                        "match rows in the app. Add them again or skip them?"
                 )
             },
             confirmButton = {
@@ -161,7 +161,7 @@ fun BulkImportScreen(
                         scope.launch {
                             commit(pending.unique, pending.duplicates, pending.errors)
                         }
-                    },
+                    }
                 ) {
                     Text("Skip duplicates", color = ControlBlue, fontWeight = FontWeight.SemiBold)
                 }
@@ -171,7 +171,7 @@ fun BulkImportScreen(
                     TextButton(
                         onClick = {
                             scope.launch { commit(pending.rows, 0, pending.errors) }
-                        },
+                        }
                     ) {
                         Text("Add anyway", color = Ink)
                     }
@@ -180,7 +180,7 @@ fun BulkImportScreen(
                     }
                 }
             },
-            containerColor = Color.White,
+            containerColor = Color.White
         )
     }
 
@@ -193,7 +193,7 @@ fun BulkImportScreen(
                         Text(
                             text = "Bulk transactions",
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.SemiBold
                         )
                     },
                     navigationIcon = {
@@ -204,11 +204,11 @@ fun BulkImportScreen(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                         titleContentColor = Color.White,
-                        navigationIconContentColor = Color.White,
-                    ),
+                        navigationIconContentColor = Color.White
+                    )
                 )
             }
-        },
+        }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -216,19 +216,19 @@ fun BulkImportScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.xxl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             Text(
                 text = "Add missing transactions",
                 style = MaterialTheme.typography.titleMedium,
                 color = Ink,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = "Choose an Excel or CSV file with the same columns as Import " +
                     "Transactions. Rows are added; nothing is replaced and no month is asked.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkMuted,
+                color = InkMuted
             )
 
             Button(
@@ -239,19 +239,19 @@ fun BulkImportScreen(
                             "text/csv",
                             "text/comma-separated-values",
                             "text/tab-separated-values",
-                            "text/plain",
-                        ),
+                            "text/plain"
+                        )
                     )
                 },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
+                colors = ButtonDefaults.buttonColors(containerColor = ControlBlue)
             ) {
                 if (busy) {
                     CircularProgressIndicator(
                         modifier = Modifier.height(18.dp),
                         color = Color.White,
-                        strokeWidth = 2.dp,
+                        strokeWidth = 2.dp
                     )
                 } else {
                     Text("Choose file", fontWeight = FontWeight.SemiBold)
@@ -265,7 +265,7 @@ fun BulkImportScreen(
                     color = Ink,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = Spacing.sm),
+                        .padding(top = Spacing.sm)
                 )
             }
 
@@ -276,7 +276,7 @@ fun BulkImportScreen(
                     color = ErrorRed,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = Spacing.sm),
+                        .padding(top = Spacing.sm)
                 )
             }
 
@@ -288,7 +288,7 @@ fun BulkImportScreen(
                 color = InkMuted,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = Spacing.lg),
+                    .padding(top = Spacing.lg)
             )
         }
     }

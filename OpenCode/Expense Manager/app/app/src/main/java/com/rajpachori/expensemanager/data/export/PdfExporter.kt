@@ -32,7 +32,7 @@ object PdfExporter {
     private const val ROWS_PER_PAGE = 22
 
     private val columns = floatArrayOf(
-        36f, 98f, 150f, 212f, 330f, 392f, 476f, 522f, 598f, 664f, 806f,
+        36f, 98f, 150f, 212f, 330f, 392f, 476f, 522f, 598f, 664f, 806f
     )
     private val headers = TransactionExports.headers
 
@@ -43,7 +43,7 @@ object PdfExporter {
         rows: List<Transaction>,
         subtitle: String,
         generatedAt: Instant = Instant.now(),
-        accountLabel: TransactionExports.AccountLabel = { null },
+        accountLabel: TransactionExports.AccountLabel = { null }
     ): ByteArray {
         val chunks = if (rows.isEmpty()) listOf(emptyList()) else rows.chunked(ROWS_PER_PAGE)
         val pages = chunks.mapIndexed { index, chunk ->
@@ -54,7 +54,7 @@ object PdfExporter {
                 subtitle = subtitle,
                 generatedAt = generatedAt,
                 showTotal = index == chunks.lastIndex,
-                accountLabel = accountLabel,
+                accountLabel = accountLabel
             )
         }
         return assemble(pages)
@@ -67,7 +67,7 @@ object PdfExporter {
         subtitle: String,
         generatedAt: Instant,
         showTotal: Boolean,
-        accountLabel: TransactionExports.AccountLabel,
+        accountLabel: TransactionExports.AccountLabel
     ): String = buildString {
         append("q\n")
 
@@ -79,7 +79,7 @@ object PdfExporter {
             x = MARGIN,
             y = GENERATED_Y,
             value = "Generated " + generatedFormat.format(generatedAt.atZone(AppZone)),
-            gray = 0.45f,
+            gray = 0.45f
         )
 
         // Table header
@@ -91,7 +91,7 @@ object PdfExporter {
                 x = columns[index] + 3f,
                 y = TABLE_TOP + 14f,
                 value = header,
-                white = true,
+                white = true
             )
         }
 
@@ -122,7 +122,7 @@ object PdfExporter {
                 bold = true,
                 x = columns[5] - 4f,
                 y = y + 5f,
-                value = formatAmountPlain(rows.sumOf { it.contributionMinor }),
+                value = formatAmountPlain(rows.sumOf { it.contributionMinor })
             )
         }
 
@@ -133,14 +133,14 @@ object PdfExporter {
             x = MARGIN,
             y = FOOTER_Y,
             value = "Page $pageNumber of $pageCount",
-            gray = 0.45f,
+            gray = 0.45f
         )
         rightText(
             7.5f,
             x = PAGE_WIDTH - MARGIN,
             y = FOOTER_Y,
             value = "Expense Manager",
-            gray = 0.45f,
+            gray = 0.45f
         )
 
         append("Q\n")
@@ -161,7 +161,7 @@ object PdfExporter {
         value: String,
         bold: Boolean = false,
         white: Boolean = false,
-        gray: Float? = null,
+        gray: Float? = null
     ) {
         if (value.isEmpty()) return
         if (white) {
@@ -182,7 +182,7 @@ object PdfExporter {
         y: Float,
         value: String,
         bold: Boolean = false,
-        gray: Float? = null,
+        gray: Float? = null
     ) {
         val width = value.length * size * if (bold) 0.55f else 0.5f
         text(size, x = x - width, y = y, value = value, bold = bold, gray = gray)
@@ -195,7 +195,7 @@ object PdfExporter {
         x: Float,
         y: Float,
         width: Float,
-        height: Float,
+        height: Float
     ) {
         append("$red $green $blue rg\n")
         append("${x.fmt()} ${y.fmt()} ${width.fmt()} ${height.fmt()} re f\n")
@@ -205,7 +205,7 @@ object PdfExporter {
         gray: Float,
         x: Float,
         y: Float,
-        endX: Float,
+        endX: Float
     ) {
         append("$gray $gray $gray RG 0.5 w\n")
         append("${x.fmt()} ${y.fmt()} m ${endX.fmt()} ${y.fmt()} l S\n")
@@ -224,8 +224,7 @@ object PdfExporter {
         }
     }
 
-    private fun Float.fmt(): String =
-        if (this == toLong().toFloat()) toLong().toString() else String.format(Locale.ROOT, "%.2f", this)
+    private fun Float.fmt(): String = if (this == toLong().toFloat()) toLong().toString() else String.format(Locale.ROOT, "%.2f", this)
 
     private fun assemble(pages: List<String>): ByteArray {
         val objects = mutableListOf<String>()

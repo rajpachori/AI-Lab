@@ -42,7 +42,7 @@ internal object StatementOffending {
         page: Int,
         band: List<StatementWord>,
         description: String? = null,
-        reason: String? = null,
+        reason: String? = null
     ): String {
         val printed = StatementColumns.text(band)
         val withDescription = if (description.isNullOrBlank()) {
@@ -73,6 +73,5 @@ internal object StatementOffending {
     }
 
     /** The two balances that disagree on a running chain. */
-    fun balances(printed: Long, expected: Long): String =
-        "printed ${formatInr(printed)}, expected ${formatInr(expected)}"
+    fun balances(printed: Long, expected: Long): String = "printed ${formatInr(printed)}, expected ${formatInr(expected)}"
 }

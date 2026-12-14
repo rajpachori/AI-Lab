@@ -14,7 +14,7 @@ data class StatementVerdict(
     val rows: Int,
     val ok: Boolean,
     val detail: String,
-    val offending: String? = null,
+    val offending: String? = null
 )
 
 object StatementVerdicts {
@@ -26,7 +26,7 @@ object StatementVerdicts {
      */
     fun of(
         statements: List<ParsedStatement>,
-        failures: List<ReconcileOutcome> = emptyList(),
+        failures: List<ReconcileOutcome> = emptyList()
     ): List<StatementVerdict> {
         val read = statements.map { statement ->
             val control = statement.control
@@ -35,7 +35,7 @@ object StatementVerdicts {
                 rows = statement.rows.size,
                 ok = control?.ok != false,
                 detail = control?.detail ?: "${statement.rows.size} rows read.",
-                offending = control?.offending,
+                offending = control?.offending
             )
         }
         val skipped = failures.map { failure ->
@@ -43,7 +43,7 @@ object StatementVerdicts {
                 fileName = failure.file.fileName,
                 rows = 0,
                 ok = false,
-                detail = failure.error ?: "This file could not be read.",
+                detail = failure.error ?: "This file could not be read."
             )
         }
         return read + skipped

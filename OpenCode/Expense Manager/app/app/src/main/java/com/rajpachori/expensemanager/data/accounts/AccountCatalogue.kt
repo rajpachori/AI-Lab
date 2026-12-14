@@ -3,13 +3,13 @@ package com.rajpachori.expensemanager.data.accounts
 import android.content.SharedPreferences
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.Transaction
+import java.util.Locale
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.util.Locale
 
 enum class AccountKind {
     SAVINGS,
-    CREDIT_CARD,
+    CREDIT_CARD
 }
 
 data class Account(
@@ -17,7 +17,7 @@ data class Account(
     val bank: String,
     val kind: AccountKind,
     val last4: String,
-    val label: String? = null,
+    val label: String? = null
 ) {
     val key: String get() = "$bank|${kind.name}|$last4"
 
@@ -52,7 +52,7 @@ object BankNames {
         "INDUSIND" to "INDUSIND",
         "FEDERAL" to "FEDERAL",
         "AMEX" to "AMEX",
-        "HSBC" to "HSBC",
+        "HSBC" to "HSBC"
     )
 
     fun normalize(raw: String?): String? {
@@ -75,7 +75,7 @@ private data class StoredAccount(
     val bank: String,
     val kind: String,
     val last4: String,
-    val label: String? = null,
+    val label: String? = null
 )
 
 /** The confirmed `bank + type + last 4` catalogue. */
@@ -87,15 +87,13 @@ interface AccountDirectory {
 
 /** Read-only directory for tests and for a snapshot passed into matching. */
 class SimpleAccountDirectory(
-    private val accounts: List<Account>,
+    private val accounts: List<Account>
 ) : AccountDirectory {
     override fun all(): List<Account> = accounts
 
-    override fun find(bank: String, kind: AccountKind, last4: String): Account? =
-        accounts.firstOrNull { it.bank == bank && it.kind == kind && it.last4 == last4 }
+    override fun find(bank: String, kind: AccountKind, last4: String): Account? = accounts.firstOrNull { it.bank == bank && it.kind == kind && it.last4 == last4 }
 
-    override fun accountFor(transaction: Transaction): Account? =
-        com.rajpachori.expensemanager.data.accounts.accountFor(accounts, transaction)
+    override fun accountFor(transaction: Transaction): Account? = com.rajpachori.expensemanager.data.accounts.accountFor(accounts, transaction)
 }
 
 /**
@@ -104,18 +102,19 @@ class SimpleAccountDirectory(
  * identities reconciliation accepts.
  */
 class AccountCatalogue(
-    private val preferences: SharedPreferences,
+    private val preferences: SharedPreferences
 ) : AccountDirectory {
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
     private val accounts: MutableList<Account> = load()
 
     override fun all(): List<Account> = accounts.toList()
 
-    override fun find(bank: String, kind: AccountKind, last4: String): Account? =
-        accounts.firstOrNull { it.bank == bank && it.kind == kind && it.last4 == last4 }
+    override fun find(bank: String, kind: AccountKind, last4: String): Account? = accounts.firstOrNull { it.bank == bank && it.kind == kind && it.last4 == last4 }
 
-    override fun accountFor(transaction: Transaction): Account? =
-        com.rajpachori.expensemanager.data.accounts.accountFor(accounts, transaction)
+    override fun accountFor(transaction: Transaction): Account? = com.rajpachori.expensemanager.data.accounts.accountFor(accounts, transaction)
 
     /**
      * Confirms an account from a statement or from the user. The four digits are required
@@ -127,7 +126,7 @@ class AccountCatalogue(
         bank: String,
         kind: AccountKind,
         last4: String,
-        label: String? = null,
+        label: String? = null
     ): Account? {
         val normalizedBank = BankNames.normalize(bank) ?: return null
         val digits = AccountNumbers.confirmed(last4) ?: return null
@@ -138,7 +137,7 @@ class AccountCatalogue(
             bank = normalizedBank,
             kind = kind,
             last4 = digits,
-            label = label?.trim()?.takeIf { it.isNotBlank() },
+            label = label?.trim()?.takeIf { it.isNotBlank() }
         )
         accounts += account
         persist()
@@ -149,7 +148,7 @@ class AccountCatalogue(
         val index = accounts.indexOfFirst { it.id == id }
         if (index < 0) return false
         accounts[index] = accounts[index].copy(
-            label = label?.trim()?.takeIf { it.isNotBlank() },
+            label = label?.trim()?.takeIf { it.isNotBlank() }
         )
         persist()
         return true
@@ -175,7 +174,7 @@ class AccountCatalogue(
                         // the suffix; the identity is its last four. A short suffix is left
                         // alone here, because it may still be holding rows.
                         last4 = AccountNumbers.lastFour(it.last4) ?: it.last4,
-                        label = it.label,
+                        label = it.label
                     )
                 }
                 // Two stored suffixes can normalise to the same four digits; one account
@@ -199,8 +198,10 @@ class AccountCatalogue(
 
 internal fun Transaction.accountKind(): AccountKind? = when (instrument) {
     Instrument.CREDIT_CARD -> AccountKind.CREDIT_CARD
+
     Instrument.BANK, Instrument.DEBIT_CARD, Instrument.UPI, Instrument.NETBANKING ->
         AccountKind.SAVINGS
+
     else -> null
 }
 
@@ -213,7 +214,7 @@ internal fun Transaction.accountKind(): AccountKind? = when (instrument) {
  */
 internal fun accountFor(
     accounts: List<Account>,
-    transaction: Transaction,
+    transaction: Transaction
 ): Account? {
     val bank = BankNames.normalize(transaction.institution?.name) ?: return null
     val mask = AccountNumbers.digitsOf(transaction.institution?.accountSuffix) ?: return null

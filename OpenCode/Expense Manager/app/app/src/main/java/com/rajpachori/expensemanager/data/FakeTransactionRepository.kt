@@ -23,7 +23,7 @@ import java.time.ZonedDateTime
  */
 class FakeTransactionRepository(
     initial: List<Transaction> = Fixtures.transactions,
-    private val onChanged: ((List<Transaction>) -> Unit)? = null,
+    private val onChanged: ((List<Transaction>) -> Unit)? = null
 ) : TransactionRepository {
 
     private val rows: MutableMap<String, Transaction> = initial.associateBy { it.id }.toMutableMap()
@@ -36,23 +36,23 @@ class FakeTransactionRepository(
         val tree = buildTree()
         val total = when (scope) {
             Scope.ALL -> tree.sumOf { it.amountMinor }
+
             Scope.YEAR -> tree.firstOrNull { it.year == year }?.amountMinor ?: 0L
+
             Scope.MONTH -> tree.firstOrNull { it.year == year }
                 ?.months?.firstOrNull { it.month == month }?.amountMinor ?: 0L
         }
         return ExpenseSummary(scope = scope, totalMinor = total, years = tree)
     }
 
-    override suspend fun transactions(scope: Scope, year: Int?, month: Int?): List<Transaction> =
-        rows.values
-            .asSequence()
-            .filterNot { it.deleted }
-            .filter { inScope(it, scope, year, month) }
-            .sortedWith(compareByDescending<Transaction> { it.occurredAt }.thenByDescending { it.id })
-            .toList()
+    override suspend fun transactions(scope: Scope, year: Int?, month: Int?): List<Transaction> = rows.values
+        .asSequence()
+        .filterNot { it.deleted }
+        .filter { inScope(it, scope, year, month) }
+        .sortedWith(compareByDescending<Transaction> { it.occurredAt }.thenByDescending { it.id })
+        .toList()
 
-    override suspend fun transaction(id: String): Transaction? =
-        rows[id]?.takeUnless { it.deleted }
+    override suspend fun transaction(id: String): Transaction? = rows[id]?.takeUnless { it.deleted }
 
     override suspend fun patch(
         id: String,
@@ -61,7 +61,7 @@ class FakeTransactionRepository(
         notes: String?,
         tag: String?,
         merchant: String?,
-        source: PaymentSource?,
+        source: PaymentSource?
     ): Transaction? {
         val current = rows[id]?.takeUnless { it.deleted } ?: return null
         val updated = current.copy(
@@ -72,7 +72,7 @@ class FakeTransactionRepository(
             merchant = merchant?.trim()?.ifEmpty { current.merchant } ?: current.merchant,
             instrument = source?.instrument ?: current.instrument,
             institution = if (source != null) source.institution else current.institution,
-            userEdited = true,
+            userEdited = true
         )
         rows[id] = updated
         commit()

@@ -69,7 +69,7 @@ fun FilterSheet(
     initial: TransactionFilter,
     categories: List<Category>,
     onDismiss: () -> Unit,
-    onApply: (TransactionFilter) -> Unit,
+    onApply: (TransactionFilter) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var direction by remember { mutableStateOf(initial.direction) }
@@ -89,7 +89,7 @@ fun FilterSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SurfaceCard,
+        containerColor = SurfaceCard
     ) {
         WhiteStatusBarIcons()
         Column(
@@ -99,13 +99,13 @@ fun FilterSheet(
                 .imePadding()
                 .padding(horizontal = Spacing.xxl)
                 .padding(bottom = Spacing.xxxl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             Text(
                 text = "Filter transactions",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = Ink,
+                color = Ink
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -114,13 +114,13 @@ fun FilterSheet(
                     HeaderChip(
                         label = "Any",
                         selected = direction == null,
-                        onClick = { direction = null },
+                        onClick = { direction = null }
                     )
                     Direction.entries.forEach { option ->
                         HeaderChip(
                             label = option.accessibleLabel,
                             selected = direction == option,
-                            onClick = { direction = option },
+                            onClick = { direction = option }
                         )
                     }
                 }
@@ -128,7 +128,7 @@ fun FilterSheet(
 
             ExposedDropdownMenuBox(
                 expanded = categoryMenuOpen,
-                onExpandedChange = { categoryMenuOpen = it },
+                onExpandedChange = { categoryMenuOpen = it }
             ) {
                 val selectedName = categories.firstOrNull { it.id == categoryId }?.name
                     ?: "All categories"
@@ -142,18 +142,18 @@ fun FilterSheet(
                     },
                     modifier = Modifier
                         .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
                 )
                 ExposedDropdownMenu(
                     expanded = categoryMenuOpen,
-                    onDismissRequest = { categoryMenuOpen = false },
+                    onDismissRequest = { categoryMenuOpen = false }
                 ) {
                     DropdownMenuItem(
                         text = { Text("All categories") },
                         onClick = {
                             categoryId = null
                             categoryMenuOpen = false
-                        },
+                        }
                     )
                     categories.forEach { option ->
                         DropdownMenuItem(
@@ -161,7 +161,7 @@ fun FilterSheet(
                             onClick = {
                                 categoryId = option.id
                                 categoryMenuOpen = false
-                            },
+                            }
                         )
                     }
                 }
@@ -171,23 +171,26 @@ fun FilterSheet(
                 Text("Date range", style = MaterialTheme.typography.titleMedium, color = Ink)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     DateField(
                         label = "From",
                         date = from,
                         modifier = Modifier.weight(1f),
-                        onClick = { dateTarget = DateTarget.FROM },
+                        onClick = { dateTarget = DateTarget.FROM }
                     )
                     DateField(
                         label = "To",
                         date = to,
                         modifier = Modifier.weight(1f),
-                        onClick = { dateTarget = DateTarget.TO },
+                        onClick = { dateTarget = DateTarget.TO }
                     )
                 }
                 if (from != null || to != null) {
-                    TextButton(onClick = { from = null; to = null }) {
+                    TextButton(onClick = {
+                        from = null
+                        to = null
+                    }) {
                         Text("Clear dates", color = ControlBlue)
                     }
                 }
@@ -197,7 +200,7 @@ fun FilterSheet(
                 Text("Amount (₹)", style = MaterialTheme.typography.titleMedium, color = Ink)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     OutlinedTextField(
                         value = minText,
@@ -205,7 +208,7 @@ fun FilterSheet(
                         modifier = Modifier.weight(1f),
                         label = { Text("Min") },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
                     OutlinedTextField(
                         value = maxText,
@@ -213,7 +216,7 @@ fun FilterSheet(
                         modifier = Modifier.weight(1f),
                         label = { Text("Max") },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
                 }
             }
@@ -221,19 +224,19 @@ fun FilterSheet(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Needs review only", style = MaterialTheme.typography.titleMedium, color = Ink)
                     Text(
                         "Rows imported without a confident category",
                         style = MaterialTheme.typography.bodySmall,
-                        color = InkMuted,
+                        color = InkMuted
                     )
                 }
                 Switch(
                     checked = needsReviewOnly,
-                    onCheckedChange = { needsReviewOnly = it },
+                    onCheckedChange = { needsReviewOnly = it }
                 )
             }
 
@@ -242,7 +245,7 @@ fun FilterSheet(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 TextButton(onClick = { onApply(TransactionFilter()) }) {
                     Text("Clear all", color = InkMuted)
@@ -265,11 +268,11 @@ fun FilterSheet(
                                 to = to,
                                 minMinor = min,
                                 maxMinor = max,
-                                needsReviewOnly = needsReviewOnly,
-                            ),
+                                needsReviewOnly = needsReviewOnly
+                            )
                         )
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
+                    colors = ButtonDefaults.buttonColors(containerColor = ControlBlue)
                 ) {
                     Text("Apply", fontWeight = FontWeight.SemiBold)
                 }
@@ -284,7 +287,7 @@ fun FilterSheet(
             onPick = { picked ->
                 if (target == DateTarget.FROM) from = picked else to = picked
                 dateTarget = null
-            },
+            }
         )
     }
 }
@@ -294,13 +297,13 @@ private fun DateField(
     label: String,
     date: LocalDate?,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     Column(modifier = modifier) {
         TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = if (date == null) "$label: any" else "$label: ${date.format(dateFormatter)}",
-                color = if (date == null) InkMuted else ControlBlue,
+                color = if (date == null) InkMuted else ControlBlue
             )
         }
     }
@@ -313,13 +316,13 @@ private val dateFormatter = java.time.format.DateTimeFormatter.ofPattern("dd MMM
 private fun DatePickerSheet(
     initial: LocalDate?,
     onDismiss: () -> Unit,
-    onPick: (LocalDate) -> Unit,
+    onPick: (LocalDate) -> Unit
 ) {
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initial
             ?.atStartOfDay(ZoneOffset.UTC)
             ?.toInstant()
-            ?.toEpochMilli(),
+            ?.toEpochMilli()
     )
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -329,14 +332,14 @@ private fun DatePickerSheet(
                     state.selectedDateMillis?.let { millis ->
                         onPick(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
                     } ?: onDismiss()
-                },
+                }
             ) {
                 Text("OK", color = ControlBlue)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = InkMuted) }
-        },
+        }
     ) {
         DatePicker(state = state)
     }

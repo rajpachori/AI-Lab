@@ -1,15 +1,14 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.model.Direction
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class HdfcSavingsParserTest {
 
-    private fun word(text: String, x0: Float, top: Float) =
-        StatementWord(text, x0, x0 + 40f, top)
+    private fun word(text: String, x0: Float, top: Float) = StatementWord(text, x0, x0 + 40f, top)
 
     @Test
     fun `reads withdrawals deposits and wrapped narrations`() {
@@ -23,16 +22,16 @@ class HdfcSavingsParserTest {
             word("01/04/25", 33f, 285f),
             word("IBBILLPAYDR", 68f, 285f),
             word("87036.00", 420f, 285f),
-            word("22,551.25", 590f, 285f),
+            word("22,551.25", 590f, 285f)
         )
         val page = StatementPage(
             width = 638f,
             height = 842f,
             lines = listOf(
                 "AccountNo : 50100041046479",
-                "StatementFrom : 01/04/2025 To : 16/02/2026",
+                "StatementFrom : 01/04/2025 To : 16/02/2026"
             ),
-            words = words,
+            words = words
         )
 
         val statement = HdfcSavingsParser.parse("savings.pdf", listOf(page))!!
@@ -60,16 +59,16 @@ class HdfcSavingsParserTest {
             word("01/04/25", 33f, 285f),
             word("IBBILLPAYDR", 68f, 285f),
             word("87036.00", 420f, 285f),
-            word("22,551.24", 590f, 285f),
+            word("22,551.24", 590f, 285f)
         )
         val page = StatementPage(
             width = 638f,
             height = 842f,
             lines = listOf(
                 "AccountNo : 50100041046479",
-                "StatementFrom : 01/04/2025 To : 16/02/2026",
+                "StatementFrom : 01/04/2025 To : 16/02/2026"
             ),
-            words = words,
+            words = words
         )
 
         val statement = HdfcSavingsParser.parse("savings.pdf", listOf(page))!!

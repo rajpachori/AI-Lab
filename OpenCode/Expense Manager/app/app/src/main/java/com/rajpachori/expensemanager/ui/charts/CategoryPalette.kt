@@ -38,7 +38,7 @@ private val chartPalette = listOf(
     ChartIndigo, ChartCyan, ChartOrange, ChartPink, ChartMint, ChartSky,
     ChartNavy, ChartCoral, ChartPlum, ChartOlive, ChartGold, ChartSteel,
     ChartMagenta, ChartForest, ChartSand, ChartBrick, ChartAqua,
-    ChartPeriwinkle, ChartApricot, ChartLime, ChartSlate, ChartRust, IncomeGreen,
+    ChartPeriwinkle, ChartApricot, ChartLime, ChartSlate, ChartRust, IncomeGreen
 )
 
 /** Stable colour per built-in category; custom categories cycle through the palette. */
@@ -82,5 +82,4 @@ fun categoryColor(category: Category): Color = when (category.iconKey) {
  * when the strip scrolls a new year in or the list is filtered, and the chart needs no
  * second colour list: it indexes the same 28-colour palette the donut uses (D54).
  */
-fun trendBarColor(year: Int): Color =
-    chartPalette[Math.floorMod(year, chartPalette.size)]
+fun trendBarColor(year: Int): Color = chartPalette[Math.floorMod(year, chartPalette.size)]

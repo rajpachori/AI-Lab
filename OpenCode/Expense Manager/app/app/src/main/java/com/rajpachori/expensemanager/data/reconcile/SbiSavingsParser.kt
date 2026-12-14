@@ -36,11 +36,11 @@ object SbiSavingsParser {
     private val periodFormat = DateTimeFormatter.ofPattern("dd-MM-yyyy", Locale.ENGLISH)
     private val periodPattern = Regex(
         """Statement\s+From\s*:?\s*(\d{2}-\d{2}-\d{4})\s*to\s*(\d{2}-\d{2}-\d{4})""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val accountPattern = Regex(
         """Account\s+Number\s*:?\s*(\d{6,})""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val moneyPattern = Regex("""^[\d,]+\.\d{2}$""")
     private val creditMarkerPattern = Regex("""^([\d,]+\.\d{2})CR$""")
@@ -73,7 +73,7 @@ object SbiSavingsParser {
         "statement summary",
         "brought forward",
         "computer generated",
-        "please do not share",
+        "please do not share"
     )
 
     private data class Draft(
@@ -81,7 +81,7 @@ object SbiSavingsParser {
         val narration: String,
         val withdrawal: Long?,
         val deposit: Long?,
-        val balance: Long?,
+        val balance: Long?
     )
 
     /** The figures the statement prints under Statement Summary, used as the control. */
@@ -91,7 +91,7 @@ object SbiSavingsParser {
         val creditCount: Int?,
         val totalDebits: Long?,
         val totalCredits: Long?,
-        val closing: Long?,
+        val closing: Long?
     ) {
         val isComplete: Boolean
             get() = broughtForward != null && debitCount != null && creditCount != null &&
@@ -149,8 +149,10 @@ object SbiSavingsParser {
                         unreadDraft = start + position
                         unreadReason = when {
                             date == null -> "the transaction date could not be read"
+
                             debit != null && credit != null ->
                                 "both a debit and a credit were read"
+
                             else -> "no amount could be read"
                         }
                     }
@@ -169,7 +171,7 @@ object SbiSavingsParser {
                     } else {
                         null
                     },
-                    balance = balance?.let { StatementColumns.toMinor(it.text) },
+                    balance = balance?.let { StatementColumns.toMinor(it.text) }
                 )
             }
 
@@ -202,14 +204,14 @@ object SbiSavingsParser {
                     val onDateLine = StatementColumns.textIn(
                         body[anchorIndexes[position]],
                         width * NARRATION_START,
-                        width * NARRATION_END,
+                        width * NARRATION_END
                     )
                     if (onDateLine.isNotBlank()) add(anchorTops[position] to onDateLine)
                     bandIndexes.forEach { index ->
                         val line = StatementColumns.textIn(
                             body[index],
                             width * NARRATION_START,
-                            width * NARRATION_END,
+                            width * NARRATION_END
                         )
                         if (line.isNotBlank()) add(topOf(body[index]) to line)
                     }
@@ -218,7 +220,7 @@ object SbiSavingsParser {
                     narration = pieces.sortedBy { it.first }
                         .joinToString(" ") { it.second }
                         .replace(Regex("\\s+"), " ")
-                        .trim(),
+                        .trim()
                 )
             }
         }
@@ -240,7 +242,7 @@ object SbiSavingsParser {
                 reference = null,
                 kind = StatementKind.SBI_SAVINGS,
                 accountLast4 = last4,
-                balanceMinor = draft.balance,
+                balanceMinor = draft.balance
             )
         }
 
@@ -261,10 +263,10 @@ object SbiSavingsParser {
                         page = unreadPage,
                         band = band,
                         description = drafts.getOrNull(unreadDraft)?.narration,
-                        reason = unreadReason,
+                        reason = unreadReason
                     )
-                },
-            ),
+                }
+            )
         )
     }
 
@@ -288,7 +290,7 @@ object SbiSavingsParser {
      * are plain amounts between them.
      */
     private fun summaryOf(
-        pageBands: List<Pair<StatementPage, List<List<StatementWord>>>>,
+        pageBands: List<Pair<StatementPage, List<List<StatementWord>>>>
     ): Summary? {
         pageBands.forEach { (page, bands) ->
             val width = page.width
@@ -316,7 +318,7 @@ object SbiSavingsParser {
                 creditCount = countIn(DEBIT_COUNT_END, CREDIT_COUNT_END),
                 totalDebits = amountIn(CREDIT_COUNT_END, TOTAL_DEBITS_END),
                 totalCredits = amountIn(TOTAL_DEBITS_END, TOTAL_CREDITS_END),
-                closing = amountIn(TOTAL_CREDITS_END, 1f),
+                closing = amountIn(TOTAL_CREDITS_END, 1f)
             )
         }
         return null
@@ -326,7 +328,7 @@ object SbiSavingsParser {
         rows: List<StatementRow>,
         summary: Summary?,
         expected: Int,
-        unread: String?,
+        unread: String?
     ): StatementControl {
         if (rows.isEmpty()) return StatementControl(false, "No transactions were found.")
         if (summary == null || !summary.isComplete) {
@@ -337,7 +339,7 @@ object SbiSavingsParser {
             return StatementControl(
                 false,
                 "Read ${rows.size} of $expected dated rows.",
-                unread,
+                unread
             )
         }
         if (rows.size != printed) {
@@ -345,7 +347,7 @@ object SbiSavingsParser {
                 false,
                 "Read ${rows.size} of $printed rows " +
                     "(${summary.debitCount} debit, ${summary.creditCount} credit).",
-                unread,
+                unread
             )
         }
         val debits = rows.filter { it.direction == Direction.EXPENSE }.sumOf { it.amountMinor }
@@ -362,7 +364,7 @@ object SbiSavingsParser {
             ?: return StatementControl(
                 false,
                 "Closing balance missing on ${first.date}.",
-                StatementOffending.row(first, "no balance was read on this row"),
+                StatementOffending.row(first, "no balance was read on this row")
             )
         // The opening balance is not printed beside the first row, so derive it from that
         // row: an expense lowered the balance to reach it, so the previous balance was higher.
@@ -375,8 +377,8 @@ object SbiSavingsParser {
                 "The opening balance does not match the printed one.",
                 StatementOffending.row(
                     first,
-                    "the printed Brought Forward is ${formatInr(summary.broughtForward!!)}",
-                ),
+                    "the printed Brought Forward is ${formatInr(summary.broughtForward!!)}"
+                )
             )
         }
         rows.forEach { row ->
@@ -384,7 +386,7 @@ object SbiSavingsParser {
                 ?: return StatementControl(
                     false,
                     "Closing balance missing on ${row.date}.",
-                    StatementOffending.row(row, "no balance was read on this row"),
+                    StatementOffending.row(row, "no balance was read on this row")
                 )
             val expectedBalance = running -
                 (if (row.direction == Direction.EXPENSE) row.amountMinor else 0L) +
@@ -395,8 +397,8 @@ object SbiSavingsParser {
                     "Balance chain breaks on ${row.date}.",
                     StatementOffending.row(
                         row,
-                        StatementOffending.balances(balance, expectedBalance),
-                    ),
+                        StatementOffending.balances(balance, expectedBalance)
+                    )
                 )
             }
             running = balance
@@ -406,7 +408,7 @@ object SbiSavingsParser {
                 false,
                 "The closing balance does not match the printed one.",
                 "Printed closing balance ${formatInr(summary.closing!!)}, " +
-                    "the last row leaves ${formatInr(running)}.",
+                    "the last row leaves ${formatInr(running)}."
             )
         }
         return StatementControl(true, "${rows.size} rows reconciled to the closing balance.")
@@ -417,6 +419,5 @@ object SbiSavingsParser {
         ?.text
         ?.toDate(dateFormat)
 
-    private fun String.toDate(format: DateTimeFormatter): LocalDate? =
-        runCatching { LocalDate.parse(trim(), format) }.getOrNull()
+    private fun String.toDate(format: DateTimeFormatter): LocalDate? = runCatching { LocalDate.parse(trim(), format) }.getOrNull()
 }

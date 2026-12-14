@@ -1,12 +1,12 @@
 package com.rajpachori.expensemanager.data.reconcile
 
 import com.rajpachori.expensemanager.model.Direction
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class SbiSavingsParserTest {
 
@@ -19,7 +19,7 @@ class SbiSavingsParserTest {
         totalDebits: String = "1,020.00",
         totalCredits: String = "500.00",
         closing: String = "40,947.42",
-        includeSummary: Boolean = true,
+        includeSummary: Boolean = true
     ) = SbiSavingsParser.parse(
         "sbi-savings.pdf",
         listOf(
@@ -32,9 +32,9 @@ class SbiSavingsParserTest {
                 totalDebits = totalDebits,
                 totalCredits = totalCredits,
                 closing = closing,
-                includeSummary = includeSummary,
-            ),
-        ),
+                includeSummary = includeSummary
+            )
+        )
     )!!
 
     @Test
@@ -83,11 +83,11 @@ class SbiSavingsParserTest {
 
         assertEquals(
             "WDL TFR SBIY0000000000000000000001/P/ ACME STORES BENGALURU",
-            rows[0].description,
+            rows[0].description
         )
         assertEquals(
             "DEP TFR SBIY0000000000000000000002/P/ SALARY CREDIT",
-            rows[1].description,
+            rows[1].description
         )
         assertEquals("DEBIT ATMCard annual fee REF 478679*2133", rows[2].description)
     }
@@ -143,7 +143,7 @@ class SbiSavingsParserTest {
         assertFalse(statement.control?.ok == true)
         assertEquals(
             "Read 3 of 4 rows (3 debit, 1 credit).",
-            statement.control?.detail,
+            statement.control?.detail
         )
     }
 
@@ -170,7 +170,7 @@ class SbiSavingsParserTest {
         assertFalse(statement.control?.ok == true)
         assertEquals(
             "The opening balance does not match the printed one.",
-            statement.control?.detail,
+            statement.control?.detail
         )
     }
 
@@ -189,7 +189,7 @@ class SbiSavingsParserTest {
         assertFalse(statement.control?.ok == true)
         assertEquals(
             "The closing balance does not match the printed one.",
-            statement.control?.detail,
+            statement.control?.detail
         )
     }
 
@@ -208,7 +208,7 @@ class SbiSavingsParserTest {
             width = 595f,
             height = 842f,
             lines = emptyList(),
-            words = listOf(StatementFixtures.word("01/01/2026", 27.5f, 204.8f)),
+            words = listOf(StatementFixtures.word("01/01/2026", 27.5f, 204.8f))
         )
 
         assertNull(SbiSavingsParser.parse("x.pdf", listOf(withoutHeader)))

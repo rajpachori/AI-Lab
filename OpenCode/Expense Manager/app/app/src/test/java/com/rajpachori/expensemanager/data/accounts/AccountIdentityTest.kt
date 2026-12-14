@@ -5,27 +5,27 @@ import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Institution
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.Transaction
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
 
 class AccountIdentityTest {
 
     private val directory = SimpleAccountDirectory(
         listOf(
             Account("savings", "HDFC", AccountKind.SAVINGS, "6479"),
-            Account("card", "HDFC", AccountKind.CREDIT_CARD, "2205"),
-        ),
+            Account("card", "HDFC", AccountKind.CREDIT_CARD, "2205")
+        )
     )
 
     private fun transaction(
         id: String = "t",
         bank: String? = "HDFC",
         last4: String? = "2205",
-        instrument: Instrument = Instrument.CREDIT_CARD,
+        instrument: Instrument = Instrument.CREDIT_CARD
     ) = Transaction(
         id = id,
         merchant = "Shop",
@@ -35,7 +35,7 @@ class AccountIdentityTest {
         instrument = instrument,
         category = Categories.Uncategorized,
         institution = bank?.let { Institution("acct", it, last4) },
-        occurredAt = Instant.EPOCH,
+        occurredAt = Instant.EPOCH
     )
 
     @Test
@@ -74,12 +74,12 @@ class AccountIdentityTest {
         val ambiguous = SimpleAccountDirectory(
             listOf(
                 Account("s", "HDFC", AccountKind.SAVINGS, "6479"),
-                Account("c", "HDFC", AccountKind.CREDIT_CARD, "6479"),
-            ),
+                Account("c", "HDFC", AccountKind.CREDIT_CARD, "6479")
+            )
         )
         val result = AccountResolver.classify(
             transaction(last4 = "6479", instrument = Instrument.UNKNOWN),
-            ambiguous,
+            ambiguous
         )
 
         assertEquals(AccountState.AMBIGUOUS, result.state)
@@ -90,11 +90,11 @@ class AccountIdentityTest {
     fun `cash and wallet are outside reconciliation`() {
         val cash = AccountResolver.classify(
             transaction(bank = null, last4 = null, instrument = Instrument.CASH),
-            directory,
+            directory
         )
         val wallet = AccountResolver.classify(
             transaction(bank = null, last4 = null, instrument = Instrument.WALLET),
-            directory,
+            directory
         )
 
         assertEquals(AccountState.CASH_WALLET, cash.state)
@@ -107,9 +107,9 @@ class AccountIdentityTest {
             listOf(
                 transaction(id = "exact"),
                 transaction(id = "missing", last4 = null, instrument = Instrument.BANK),
-                transaction(id = "cash", bank = null, last4 = null, instrument = Instrument.CASH),
+                transaction(id = "cash", bank = null, last4 = null, instrument = Instrument.CASH)
             ),
-            directory,
+            directory
         )
 
         assertFalse(report.isClear)
@@ -127,10 +127,10 @@ class AccountIdentityTest {
                 transaction(
                     id = "savings",
                     last4 = "6479",
-                    instrument = Instrument.BANK,
-                ),
+                    instrument = Instrument.BANK
+                )
             ),
-            directory,
+            directory
         )
 
         assertTrue(report.isClear)
@@ -139,7 +139,11 @@ class AccountIdentityTest {
     @Test
     fun `custom account label overrides the default display name`() {
         val account = Account(
-            "sbi", "SBI", AccountKind.SAVINGS, "1234", label = "SBI Salary",
+            "sbi",
+            "SBI",
+            AccountKind.SAVINGS,
+            "1234",
+            label = "SBI Salary"
         )
 
         assertEquals("SBI Salary", account.displayName)
@@ -164,8 +168,8 @@ class AccountIdentityTest {
         val result = AccountResolver.classify(
             transaction(last4 = "870", instrument = Instrument.BANK),
             SimpleAccountDirectory(
-                listOf(Account("icici", "HDFC", AccountKind.SAVINGS, "4870")),
-            ),
+                listOf(Account("icici", "HDFC", AccountKind.SAVINGS, "4870"))
+            )
         )
 
         assertEquals(AccountState.EXACT, result.state)
@@ -177,8 +181,8 @@ class AccountIdentityTest {
         val result = AccountResolver.classify(
             transaction(last4 = "55", instrument = Instrument.CREDIT_CARD),
             SimpleAccountDirectory(
-                listOf(Account("sbi", "HDFC", AccountKind.CREDIT_CARD, "2655")),
-            ),
+                listOf(Account("sbi", "HDFC", AccountKind.CREDIT_CARD, "2655"))
+            )
         )
 
         assertEquals(AccountState.EXACT, result.state)
@@ -191,9 +195,9 @@ class AccountIdentityTest {
             SimpleAccountDirectory(
                 listOf(
                     Account("a", "HDFC", AccountKind.SAVINGS, "4870"),
-                    Account("b", "HDFC", AccountKind.SAVINGS, "3870"),
-                ),
-            ),
+                    Account("b", "HDFC", AccountKind.SAVINGS, "3870")
+                )
+            )
         )
 
         assertEquals(AccountState.AMBIGUOUS, result.state)
@@ -207,9 +211,9 @@ class AccountIdentityTest {
             SimpleAccountDirectory(
                 listOf(
                     Account("short", "HDFC", AccountKind.SAVINGS, "870"),
-                    Account("full", "HDFC", AccountKind.SAVINGS, "4870"),
-                ),
-            ),
+                    Account("full", "HDFC", AccountKind.SAVINGS, "4870")
+                )
+            )
         )
 
         assertEquals(AccountState.EXACT, result.state)
@@ -221,8 +225,8 @@ class AccountIdentityTest {
         val result = AccountResolver.classify(
             transaction(bank = "ICICI", last4 = "870", instrument = Instrument.BANK),
             SimpleAccountDirectory(
-                listOf(Account("icici", "HDFC", AccountKind.SAVINGS, "4870")),
-            ),
+                listOf(Account("icici", "HDFC", AccountKind.SAVINGS, "4870"))
+            )
         )
 
         assertEquals(AccountState.UNKNOWN, result.state)
@@ -233,8 +237,8 @@ class AccountIdentityTest {
         val report = IdentityGate.review(
             listOf(transaction(last4 = "870", instrument = Instrument.BANK)),
             SimpleAccountDirectory(
-                listOf(Account("icici", "HDFC", AccountKind.SAVINGS, "4870")),
-            ),
+                listOf(Account("icici", "HDFC", AccountKind.SAVINGS, "4870"))
+            )
         )
 
         assertTrue(report.isClear)
@@ -243,10 +247,10 @@ class AccountIdentityTest {
     @Test
     fun `a short masked row resolves to the account for display and export`() {
         val directory = SimpleAccountDirectory(
-            listOf(Account("icici", "HDFC", AccountKind.SAVINGS, "4870")),
+            listOf(Account("icici", "HDFC", AccountKind.SAVINGS, "4870"))
         )
         val resolved = directory.accountFor(
-            transaction(last4 = "870", instrument = Instrument.BANK),
+            transaction(last4 = "870", instrument = Instrument.BANK)
         )
 
         assertEquals("HDFC 4870", resolved?.displayName)
@@ -257,11 +261,11 @@ class AccountIdentityTest {
         val directory = SimpleAccountDirectory(
             listOf(
                 Account("a", "HDFC", AccountKind.SAVINGS, "4870"),
-                Account("b", "HDFC", AccountKind.SAVINGS, "3870"),
-            ),
+                Account("b", "HDFC", AccountKind.SAVINGS, "3870")
+            )
         )
         val resolved = directory.accountFor(
-            transaction(last4 = "870", instrument = Instrument.BANK),
+            transaction(last4 = "870", instrument = Instrument.BANK)
         )
 
         assertEquals(null, resolved)

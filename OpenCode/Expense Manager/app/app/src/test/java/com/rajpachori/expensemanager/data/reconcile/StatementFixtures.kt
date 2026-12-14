@@ -10,8 +10,7 @@ package com.rajpachori.expensemanager.data.reconcile
  */
 object StatementFixtures {
 
-    fun word(text: String, x0: Float, top: Float, x1: Float = x0 + 20f) =
-        StatementWord(text = text, x0 = x0, x1 = x1, top = top)
+    fun word(text: String, x0: Float, top: Float, x1: Float = x0 + 20f) = StatementWord(text = text, x0 = x0, x1 = x1, top = top)
 
     /**
      * ICICI savings: `dd.MM.yyyy`, remarks wrapping above and below the date line, a table
@@ -20,7 +19,7 @@ object StatementFixtures {
     fun iciciSavingsPage(
         secondBalance: String = "26868.44",
         secondAmount: String? = "55.00",
-        includeFooter: Boolean = true,
+        includeFooter: Boolean = true
     ): StatementPage {
         val words = mutableListOf<StatementWord>()
 
@@ -112,7 +111,7 @@ object StatementFixtures {
      */
     fun iciciCardPage(
         secondAmount: String? = "348.80",
-        includeBank: Boolean = true,
+        includeBank: Boolean = true
     ): StatementPage {
         val words = mutableListOf<StatementWord>()
 
@@ -181,7 +180,7 @@ object StatementFixtures {
         totalCredits: String = "500.00",
         closing: String = "40,947.42",
         includeSummary: Boolean = true,
-        bankMentions: Boolean = false,
+        bankMentions: Boolean = false
     ): StatementPage {
         val words = mutableListOf<StatementWord>()
 
@@ -219,7 +218,7 @@ object StatementFixtures {
             below = listOf("ACME STORES", "BENGALURU"),
             debit = "20.00",
             credit = null,
-            balance = "41,447.42",
+            balance = "41,447.42"
         )
         sbiRow(
             words = words,
@@ -231,7 +230,7 @@ object StatementFixtures {
             below = listOf("SALARY CREDIT"),
             debit = null,
             credit = secondCredit,
-            balance = secondBalance,
+            balance = secondBalance
         )
         sbiRow(
             words = words,
@@ -243,7 +242,7 @@ object StatementFixtures {
             below = listOf("REF 478679*2133"),
             debit = "1,000.00",
             credit = null,
-            balance = "40,947.42",
+            balance = "40,947.42"
         )
 
         if (includeSummary) {
@@ -287,7 +286,7 @@ object StatementFixtures {
         below: List<String>,
         debit: String?,
         credit: String?,
-        balance: String,
+        balance: String
     ) {
         val descriptionX = 138f
 
@@ -355,14 +354,14 @@ object StatementFixtures {
         width = 595f,
         height = 842f,
         lines = StatementColumns.bands(words).map { StatementColumns.text(it) },
-        words = words,
+        words = words
     )
 
     private fun cardPageOf(words: List<StatementWord>) = StatementPage(
         width = 611f,
         height = 1008f,
         lines = StatementColumns.bands(words).map { StatementColumns.text(it) },
-        words = words,
+        words = words
     )
 
     /**
@@ -381,7 +380,7 @@ object StatementFixtures {
         printedFees: String = "0.00",
         includeSummary: Boolean = true,
         maskedCard: String = "XX55",
-        withWrap: Boolean = true,
+        withWrap: Boolean = true
     ): StatementPage {
         val words = mutableListOf<StatementWord>()
 
@@ -457,7 +456,7 @@ object StatementFixtures {
             description = "PAYMENT RECEIVED VIA UPI",
             wrap = if (withWrap) "TRANSACTIONS FOR CARDHOLDER" else null,
             amount = "5,000.00",
-            marker = "C",
+            marker = "C"
         )
         cardRow(
             words = words,
@@ -466,7 +465,7 @@ object StatementFixtures {
             description = "ACME STORES BENGALURU",
             wrap = null,
             amount = "680.00",
-            marker = "D",
+            marker = "D"
         )
         cardRow(
             words = words,
@@ -475,7 +474,7 @@ object StatementFixtures {
             description = "UPI-EXAMPLE MERCHANT",
             wrap = null,
             amount = thirdAmount,
-            marker = thirdMarker,
+            marker = thirdMarker
         )
 
         return cardPageOf(words)
@@ -490,7 +489,7 @@ object StatementFixtures {
         amount: String? = "737.00",
         printedDebits: String = "737.00",
         printedCredits: String = "0.00",
-        includeSummary: Boolean = true,
+        includeSummary: Boolean = true
     ): StatementPage {
         val words = mutableListOf<StatementWord>()
 
@@ -528,7 +527,7 @@ object StatementFixtures {
         description: String,
         wrap: String?,
         amount: String?,
-        marker: String,
+        marker: String
     ) {
         date.forEach { (text, x0) -> words += word(text, x0, top, x0 + 10f) }
         words += word(description, 70.7f, top, 250f)
@@ -537,8 +536,7 @@ object StatementFixtures {
         wrap?.let { words += word(it, 70.7f, top + 11.8f, 235.6f) }
     }
 
-    private fun minor(text: String): Long =
-        StatementColumns.toMinor(text) ?: 0L
+    private fun minor(text: String): Long = StatementColumns.toMinor(text) ?: 0L
 
     private fun minorOf(minor: Long): String {
         val sign = if (minor < 0) "-" else ""

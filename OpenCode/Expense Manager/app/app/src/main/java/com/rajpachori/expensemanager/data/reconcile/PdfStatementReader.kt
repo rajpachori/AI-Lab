@@ -22,7 +22,7 @@ object PdfStatementReader {
         val character: String,
         val x: Float,
         val width: Float,
-        val top: Float,
+        val top: Float
     )
 
     /**
@@ -106,7 +106,7 @@ object PdfStatementReader {
                 width = pageWidth,
                 height = page.cropBox.height,
                 lines = groupLines(words),
-                words = words.toList(),
+                words = words.toList()
             )
         }
 
@@ -118,9 +118,9 @@ object PdfStatementReader {
                         character = position.unicode ?: "",
                         x = position.xDirAdj,
                         width = position.widthDirAdj,
-                        top = position.yDirAdj,
+                        top = position.yDirAdj
                     )
-                },
+                }
             )
         }
 

@@ -26,7 +26,7 @@ private val dayMonthYearFormat: DateTimeFormatter = DateTimeFormatter.ofPattern(
 fun formatRowDate(
     occurredAt: Instant,
     includeYear: Boolean = false,
-    zone: java.time.ZoneId = AppZone,
+    zone: java.time.ZoneId = AppZone
 ): String {
     val local = occurredAt.atZone(zone)
     return (if (includeYear) dayMonthYearFormat else dayMonthFormat).format(local)
@@ -82,7 +82,7 @@ fun formatTransactionTimestamp(
     occurredAt: Instant,
     timeMissing: Boolean,
     arrivalAt: Instant? = null,
-    zone: java.time.ZoneId = AppZone,
+    zone: java.time.ZoneId = AppZone
 ): String {
     if (!timeMissing) return formatFullTimestamp(occurredAt, zone)
 
@@ -107,7 +107,7 @@ fun effectiveClock(
     occurredAt: Instant,
     timeMissing: Boolean,
     arrivalAt: Instant? = null,
-    zone: java.time.ZoneId = AppZone,
+    zone: java.time.ZoneId = AppZone
 ): LocalTime? {
     val local = occurredAt.atZone(zone)
     if (!timeMissing) return local.toLocalTime()
@@ -129,8 +129,7 @@ private fun clockLabel(local: java.time.ZonedDateTime): String {
 }
 
 /** Short month label for the tree rows: 1 -> "Jan". */
-fun monthShortName(month: Int): String =
-    Month.of(month).getDisplayName(TextStyle.SHORT, InLocale)
+fun monthShortName(month: Int): String = Month.of(month).getDisplayName(TextStyle.SHORT, InLocale)
 
 /** English ordinal suffix: 1st, 2nd, 3rd, 11th, 21st, 30th. */
 internal fun ordinal(day: Int): String = when {

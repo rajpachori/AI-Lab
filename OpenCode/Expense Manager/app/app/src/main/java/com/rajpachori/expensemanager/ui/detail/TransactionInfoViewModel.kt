@@ -20,7 +20,7 @@ data class TransactionInfoUiState(
     val missing: Boolean = false,
     val deleted: Boolean = false,
     val error: String? = null,
-    val sources: List<SourceAccount> = listOf(SourceAccount.Cash, SourceAccount.Bank),
+    val sources: List<SourceAccount> = listOf(SourceAccount.Cash, SourceAccount.Bank)
 )
 
 /**
@@ -30,7 +30,7 @@ data class TransactionInfoUiState(
  */
 class TransactionInfoViewModel(
     private val transactionId: String,
-    private val repository: TransactionRepository = AppGraph.transactions,
+    private val repository: TransactionRepository = AppGraph.transactions
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TransactionInfoUiState())
@@ -57,7 +57,7 @@ class TransactionInfoViewModel(
                             transaction = transaction,
                             loading = false,
                             missing = transaction == null,
-                            error = null,
+                            error = null
                         )
                     }
                 }
@@ -65,7 +65,7 @@ class TransactionInfoViewModel(
                     _state.update {
                         it.copy(
                             loading = false,
-                            error = "Could not load this transaction.",
+                            error = "Could not load this transaction."
                         )
                     }
                 }
@@ -78,7 +78,7 @@ class TransactionInfoViewModel(
         merchant: String? = null,
         notes: String? = null,
         tag: String? = null,
-        source: SourceAccount? = null,
+        source: SourceAccount? = null
     ) {
         viewModelScope.launch {
             runCatching {
@@ -89,7 +89,7 @@ class TransactionInfoViewModel(
                     merchant = merchant,
                     notes = notes,
                     tag = tag,
-                    source = source?.toPaymentSource(),
+                    source = source?.toPaymentSource()
                 )
             }.onSuccess { updated ->
                 if (updated != null) {

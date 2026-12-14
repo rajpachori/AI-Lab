@@ -55,14 +55,13 @@ fun formatWholeRupees(amountMinor: Long): String {
  * Parses user input such as "1,234.5", "₹1234" or "1234" into integer paise.
  * Anything that is not a number returns null.
  */
-fun parseAmountInput(text: String): Long? =
-    text.replace(",", "")
-        .replace(RUPEE, "")
-        .trim()
-        .toBigDecimalOrNull()
-        ?.movePointRight(2)
-        ?.setScale(0, java.math.RoundingMode.HALF_UP)
-        ?.toLong()
+fun parseAmountInput(text: String): Long? = text.replace(",", "")
+    .replace(RUPEE, "")
+    .trim()
+    .toBigDecimalOrNull()
+    ?.movePointRight(2)
+    ?.setScale(0, java.math.RoundingMode.HALF_UP)
+    ?.toLong()
 
 /**
  * Indian digit grouping: last three digits, then pairs.

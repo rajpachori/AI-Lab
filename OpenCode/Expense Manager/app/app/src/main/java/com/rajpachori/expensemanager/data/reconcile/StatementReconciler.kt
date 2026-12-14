@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
 
 data class StatementMatchResult(
     val outcome: ReconcileOutcome,
-    val mismatches: List<Transaction>,
+    val mismatches: List<Transaction>
 )
 
 /**
@@ -33,17 +33,18 @@ data class StatementMatchResult(
  */
 class ReconcileSession(
     private val existing: List<Transaction>,
-    private val directory: AccountDirectory,
+    private val directory: AccountDirectory
 ) {
     private val used = mutableSetOf<String>()
 
     fun reconcile(
         statement: ParsedStatement,
         from: YearMonth,
-        to: YearMonth,
+        to: YearMonth
     ): StatementMatchResult {
         val account = when (val resolution = resolve(statement)) {
             is AccountResolution.Found -> resolution.account
+
             AccountResolution.Missing -> return StatementMatchResult(
                 outcome = ReconcileOutcome(
                     file = statement,
@@ -52,9 +53,9 @@ class ReconcileSession(
                     probable = 0,
                     missing = 0,
                     error = "Account ${statement.bank} ${statement.accountLast4} is not " +
-                        "confirmed.",
+                        "confirmed."
                 ),
-                mismatches = emptyList(),
+                mismatches = emptyList()
             )
 
             is AccountResolution.Ambiguous -> return StatementMatchResult(
@@ -66,9 +67,9 @@ class ReconcileSession(
                     missing = 0,
                     error = "More than one ${statement.bank} account ends in " +
                         "${statement.accountLast4}. Its four digits are needed to tell " +
-                        "them apart.",
+                        "them apart."
                 ),
-                mismatches = emptyList(),
+                mismatches = emptyList()
             )
         }
 
@@ -102,7 +103,7 @@ class ReconcileSession(
                         account,
                         "Possible match: ${best.transaction.merchant} on " +
                             "${best.transaction.occurredAt.atZone(AppZone).toLocalDate()} " +
-                            "for ₹${best.transaction.amountMinor / 100.0}",
+                            "for ₹${best.transaction.amountMinor / 100.0}"
                     )
                 }
 
@@ -119,9 +120,9 @@ class ReconcileSession(
                 parsedRows = rows.size,
                 matched = matched,
                 probable = probable,
-                missing = missing,
+                missing = missing
             ),
-            mismatches = mismatches,
+            mismatches = mismatches
         )
     }
 
@@ -129,7 +130,7 @@ class ReconcileSession(
         val transaction: Transaction,
         val score: Int,
         val strong: Boolean,
-        val probable: Boolean,
+        val probable: Boolean
     )
 
     /** Which account a statement belongs to, once its printed digits are resolved. */
@@ -263,22 +264,23 @@ class ReconcileSession(
 
     private fun noteFor(row: StatementRow): String = when {
         isCardPayment(row) -> "Card payment (settlement) — review"
+
         !row.kind.isCard && isOwnTransfer(row.description) ->
             "Transfer to own account/card — review"
+
         else -> "No match in app"
     }
 
     /** A settlement line: the savings debit and the card credit are two sides, not spending. */
-    private fun isCardPayment(row: StatementRow): Boolean =
-        row.kind.isCard &&
-            listOf("CREDIT CARD PAYMENT", "PAYMENT RECEIVED", "AUTOPAY")
-                .any { row.description.contains(it, ignoreCase = true) }
+    private fun isCardPayment(row: StatementRow): Boolean = row.kind.isCard &&
+        listOf("CREDIT CARD PAYMENT", "PAYMENT RECEIVED", "AUTOPAY")
+            .any { row.description.contains(it, ignoreCase = true) }
 
     private fun isOwnTransfer(description: String): Boolean {
         val upper = description.uppercase(Locale.ROOT)
         return listOf(
             "TOOWN", "SBICARDS", "HDFCWI", "IBBILLPAY", "CREDIT CARD",
-            "CC PAYMENT", "TOICICI", "TOHDFC", "TOSBI", "TOAXIS", "TOKOTAK",
+            "CC PAYMENT", "TOICICI", "TOHDFC", "TOSBI", "TOAXIS", "TOKOTAK"
         ).any { upper.contains(it) }
     }
 
@@ -292,13 +294,12 @@ class ReconcileSession(
 
     private fun similarity(a: String, b: String): Double = MerchantSimilarity.similarity(a, b)
 
-
     private fun toTransaction(row: StatementRow, account: Account, note: String): Transaction {
         val merchant = cleanMerchant(row)
         val institution = Institution(
             id = "stmt_${account.bank.lowercase(Locale.ROOT)}_${account.last4}",
             name = account.bank,
-            accountSuffix = account.last4,
+            accountSuffix = account.last4
         )
         val detail = buildString {
             append(note)
@@ -325,7 +326,7 @@ class ReconcileSession(
             timeMissing = row.time == null,
             notes = detail,
             tag = "",
-            parseStatus = ParseStatus.NEEDS_REVIEW,
+            parseStatus = ParseStatus.NEEDS_REVIEW
         )
     }
 

@@ -30,7 +30,7 @@ import java.util.Locale
  */
 object SmsParser {
 
-    const val UnknownMerchant = "Unknown merchant"
+    const val UNKNOWN_MERCHANT = "Unknown merchant"
 
     private val senderInstitutions: Map<String, Institution> = mapOf(
         "ICICIB" to Institutions.Icici,
@@ -67,7 +67,7 @@ object SmsParser {
         "GOOGLEPAY" to Institutions.GPay,
         "GPAYIN" to Institutions.GPay,
         "GPAY" to Institutions.GPay,
-        "GOOGLE" to Institutions.GPay,
+        "GOOGLE" to Institutions.GPay
     )
 
     /**
@@ -99,35 +99,36 @@ object SmsParser {
 
     private val amountPattern = Regex(
         """(?:INR|Rs\.?|₹)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
 
     private val referencePattern = Regex(
         """(?:UPI\s+Ref(?:erence)?(?:\s*(?:No\.?|:))?|Ref(?:erence)?(?:\s*(?:No\.?|:))?|RRN\s*:?)\s*([0-9][0-9 ]{4,}[0-9]|[A-Za-z0-9]{6,})""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
 
     private val accountSuffixPattern = Regex(
         """(?:X{2,}|\*{2,})(\d{3,4})\b|\b(?:Card|CC|A/c|Account)\s*(?:X{2,}|\*{2,})?(\d{3,4})\b|\b(?:card\s+)?ending\s+(\d{3,4})\b""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
 
     private val atPattern = Regex(
         """\bat\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val toPattern = Regex(
         """\bto\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val fromPattern = Regex(
         """\bfrom\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val towardsPattern = Regex(
         """\b(?:towards|for)\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
+
     /**
      * Cards often write "spent ... on 18-Nov-26 on AMAZON PAY IN G": the second
      * "on" is the merchant, the first is the date. Anchoring on a date before it
@@ -137,8 +138,9 @@ object SmsParser {
         """\bon\s+\d{1,2}[-/][A-Za-z0-9]{2,9}[-/]\d{2,4}(?::\d{2}(?::\d{2})?)?\s+(?:on|at)\s+""" +
             """[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)""" +
             """(?:\s+(?:on|dated|using|via|for|Ref|UPI|Avl|Available)\b|\s*[.,;]|\s*$)""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
+
     /**
      * Some credits only name the sender's linked account:
      * "by Account linked to mobile number XXXXXX73222".
@@ -146,56 +148,56 @@ object SmsParser {
     private val linkedAccountPattern = Regex(
         """\b(?:by|from|to)\s+(?:an?\s+)?account\s+linked\s+to\s+mobile\s+""" +
             """(?:number\s+)?[Xx*]+(\d{3,6})""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val creditedPartyPattern = Regex(
         """\b([A-Za-z0-9@*][A-Za-z0-9@._&'* -]{2,60}?)\s+credited\b""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val merchantLabelPattern = Regex(
         """\b(?:merchant|payee|beneficiary|name)\s*[:\-]\s*([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|using|via|Ref)\b|\s*[.,]|\s*$)""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val infoPattern = Regex(
         """\bInfo\s*[:\-]\s*([^.\n]+)""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val upiHandlePattern = Regex(
         """\b([A-Za-z0-9._-]{2,}@[A-Za-z]{2,})\b""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
 
     private val isoDateTime = Regex(
         """(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?:[T :](\d{1,2}):(\d{2})(?::\d{2})?)?(?!\d)""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val dateWithMonthName = Regex(
         """(?<!\d)(\d{1,2})-([A-Za-z]{3})-(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val spaceDate = Regex(
         """(?<!\d)(\d{1,2})\s+([A-Za-z]{3}),?\s+(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val compactDate = Regex(
         """(?<!\d)(\d{1,2})([A-Za-z]{3})(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val slashDate = Regex(
         """(?<!\d)(\d{1,2})/(\d{1,2})/(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val slashMonthNameDate = Regex(
         """(?<!\d)(\d{1,2})/([A-Za-z]{3})/(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val numericDate = Regex(
         """(?<!\d)(\d{1,2})-(\d{1,2})-(\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?(?!\d)""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val dateWithoutYear = Regex(
         """(?<!\d)(\d{1,2})-([A-Za-z]{3})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(AM|PM))?""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
 
     /** True when the sender belongs to one of the eight supported institutions (SMS-03, SMS-13). */
@@ -225,7 +227,7 @@ object SmsParser {
         val kind = parseKind(lower) ?: return null
         val direction = if (kind == SmsKind.DEBIT) Direction.EXPENSE else Direction.NON_EXPENSE
 
-        val merchant = extractMerchant(body, kind) ?: UnknownMerchant
+        val merchant = extractMerchant(body, kind) ?: UNKNOWN_MERCHANT
         val category = categoryFor(merchant, kind)
         val timestamp = parseTimestamp(body, message.receivedAt)
         val reference = extractReference(body)
@@ -234,7 +236,7 @@ object SmsParser {
         val dedupKey = reference?.let { "ref:${it.normalizedReference()}" } ?: "fp:$fingerprint"
 
         val needsReview = category == Categories.Uncategorized ||
-            merchant == UnknownMerchant ||
+            merchant == UNKNOWN_MERCHANT ||
             timestamp.timeMissing ||
             timestamp.dateMissing
 
@@ -257,8 +259,8 @@ object SmsParser {
                 body = body,
                 messageId = message.id,
                 reference = reference,
-                fingerprint = fingerprint,
-            ),
+                fingerprint = fingerprint
+            )
         )
     }
 
@@ -282,22 +284,25 @@ object SmsParser {
             "used for",
             "sent",
             "dr.",
-            "transaction of",
+            "transaction of"
         )
         val creditAt = firstIndexOfAny(lower, "credited", "credit of", "deposited", "received in")
 
         return when {
             debitAt < 0 && creditAt < 0 -> null
+
             debitAt < 0 -> SmsKind.CREDIT
+
             creditAt < 0 -> SmsKind.DEBIT
+
             // ICICI often says "debited ... SAMEER NIMJE credited": the first verb wins.
             debitAt < creditAt -> SmsKind.DEBIT
+
             else -> SmsKind.CREDIT
         }
     }
 
-    private fun firstIndexOfAny(text: String, vararg needles: String): Int =
-        needles.map { text.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: -1
+    private fun firstIndexOfAny(text: String, vararg needles: String): Int = needles.map { text.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: -1
 
     private fun extractMerchant(body: String, kind: SmsKind): String? {
         merchantLabelPattern.find(body)?.let { match ->
@@ -384,45 +389,58 @@ object SmsParser {
         return when {
             containsAny(text, "kims", "apollo", "medical", "hospital", "pharmacy", "clinic", "health") ->
                 Categories.Health
+
             containsAny(text, "big bazaar", "dmart", "grofers", "grocer", "reliance fresh") ->
                 Categories.Groceries
+
             containsAny(text, "swiggy", "zomato", "restaurant", "cafe", "food") -> Categories.Dining
+
             containsAny(text, "indian oil", "fuel", "petrol", "diesel", "hp petrol") -> Categories.Transport
+
             containsAny(text, "amazon", "flipkart", "myntra", "shopping") -> Categories.Shopping
+
             containsAny(text, "airtel", "jio", "bescom", "electricity", "broadband", "bill") ->
                 Categories.Bills
+
             containsAny(text, "rent") -> Categories.Rent
+
             containsAny(text, "school", "fees", "college", "tuition") -> Categories.Learning
+
             containsAny(text, "netflix", "bookmyshow", "pvr", "cinema") -> Categories.Entertainment
+
             containsAny(text, "irctc", "flight", "hotel", "travel") -> Categories.Travel
+
             else -> Categories.Uncategorized
         }
     }
 
     private fun parseInstrument(lower: String): Instrument = when {
         lower.contains("debit card") -> Instrument.DEBIT_CARD
+
         lower.contains("credit card") -> Instrument.CREDIT_CARD
+
         lower.contains("upi") || lower.contains("phonepe") || lower.contains("google pay") ->
             Instrument.UPI
+
         lower.contains("wallet") -> Instrument.WALLET
+
         lower.contains("neft") || lower.contains("imps") || lower.contains("net banking") ->
             Instrument.NETBANKING
+
         else -> Instrument.BANK
     }
 
-    private fun extractReference(body: String): String? =
-        referencePattern.find(body)?.groupValues?.get(1)?.takeIf { it.length >= 6 }
+    private fun extractReference(body: String): String? = referencePattern.find(body)?.groupValues?.get(1)?.takeIf { it.length >= 6 }
 
-    private fun extractAccountSuffix(body: String): String? =
-        accountSuffixPattern.find(body)
-            ?.groupValues
-            ?.drop(1)
-            ?.firstOrNull { it.isNotBlank() }
+    private fun extractAccountSuffix(body: String): String? = accountSuffixPattern.find(body)
+        ?.groupValues
+        ?.drop(1)
+        ?.firstOrNull { it.isNotBlank() }
 
     private data class ParsedTimestamp(
         val occurredAt: Instant,
         val timeMissing: Boolean,
-        val dateMissing: Boolean,
+        val dateMissing: Boolean
     )
 
     private fun parseTimestamp(body: String, receivedAt: Instant): ParsedTimestamp {
@@ -434,7 +452,7 @@ object SmsParser {
                 hour = match.groupValues[4],
                 minute = match.groupValues[5],
                 meridiem = "",
-                receivedAt = receivedAt,
+                receivedAt = receivedAt
             )
         }
         dateWithMonthName.find(body)?.let { match ->
@@ -445,7 +463,7 @@ object SmsParser {
                 hour = match.groupValues[4],
                 minute = match.groupValues[5],
                 meridiem = match.groupValues[6],
-                receivedAt = receivedAt,
+                receivedAt = receivedAt
             )
         }
         spaceDate.find(body)?.let { match ->
@@ -456,7 +474,7 @@ object SmsParser {
                 hour = match.groupValues[4],
                 minute = match.groupValues[5],
                 meridiem = match.groupValues[6],
-                receivedAt = receivedAt,
+                receivedAt = receivedAt
             )
         }
         compactDate.find(body)?.let { match ->
@@ -467,7 +485,7 @@ object SmsParser {
                 hour = match.groupValues[4],
                 minute = match.groupValues[5],
                 meridiem = match.groupValues[6],
-                receivedAt = receivedAt,
+                receivedAt = receivedAt
             )
         }
         slashDate.find(body)?.let { match ->
@@ -478,7 +496,7 @@ object SmsParser {
                 hour = match.groupValues[4],
                 minute = match.groupValues[5],
                 meridiem = match.groupValues[6],
-                receivedAt = receivedAt,
+                receivedAt = receivedAt
             )
         }
         slashMonthNameDate.find(body)?.let { match ->
@@ -489,7 +507,7 @@ object SmsParser {
                 hour = match.groupValues[4],
                 minute = match.groupValues[5],
                 meridiem = match.groupValues[6],
-                receivedAt = receivedAt,
+                receivedAt = receivedAt
             )
         }
         numericDate.find(body)?.let { match ->
@@ -500,7 +518,7 @@ object SmsParser {
                 hour = match.groupValues[4],
                 minute = match.groupValues[5],
                 meridiem = match.groupValues[6],
-                receivedAt = receivedAt,
+                receivedAt = receivedAt
             )
         }
         dateWithoutYear.find(body)?.let { match ->
@@ -510,13 +528,13 @@ object SmsParser {
                 hour = match.groupValues[3],
                 minute = match.groupValues[4],
                 meridiem = match.groupValues[5],
-                receivedAt = receivedAt,
+                receivedAt = receivedAt
             )
         }
         return ParsedTimestamp(
             occurredAt = receivedAt,
             timeMissing = false,
-            dateMissing = true,
+            dateMissing = true
         )
     }
 
@@ -528,12 +546,14 @@ object SmsParser {
         hour: String = "",
         minute: String = "",
         meridiem: String = "",
-        receivedAt: Instant,
+        receivedAt: Instant
     ): ParsedTimestamp {
         val month = when {
-            monthName != null -> Month.entries
-                .firstOrNull { it.name.startsWith(monthName.uppercase(Locale.ROOT)) }
-                ?: return ParsedTimestamp(receivedAt, false, true)
+            monthName != null ->
+                Month.entries
+                    .firstOrNull { it.name.startsWith(monthName.uppercase(Locale.ROOT)) }
+                    ?: return ParsedTimestamp(receivedAt, false, true)
+
             else -> monthNumber?.toIntOrNull()?.takeIf { it in 1..12 }?.let(Month::of)
                 ?: return ParsedTimestamp(receivedAt, false, true)
         }
@@ -575,18 +595,15 @@ object SmsParser {
         return ParsedTimestamp(
             occurredAt = occurredAt,
             timeMissing = hour.isBlank(),
-            dateMissing = false,
+            dateMissing = false
         )
     }
 
-    private fun containsAny(text: String, vararg needles: String): Boolean =
-        needles.any { text.contains(it) }
+    private fun containsAny(text: String, vararg needles: String): Boolean = needles.any { text.contains(it) }
 
-    private fun fingerprintOf(message: SmsMessage): String =
-        sha256("${message.sender.uppercase(Locale.ROOT)}|${message.receivedAt.toEpochMilli()}|${message.body}")
+    private fun fingerprintOf(message: SmsMessage): String = sha256("${message.sender.uppercase(Locale.ROOT)}|${message.receivedAt.toEpochMilli()}|${message.body}")
 
-    private fun sha256(value: String): String =
-        MessageDigest.getInstance("SHA-256")
-            .digest(value.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
+    private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(value.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
 }

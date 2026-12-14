@@ -8,7 +8,7 @@ enum class AccountState {
     CASH_WALLET,
     MISSING,
     UNKNOWN,
-    AMBIGUOUS,
+    AMBIGUOUS
 }
 
 data class AccountClassification(
@@ -17,7 +17,7 @@ data class AccountClassification(
     val kind: AccountKind?,
     val last4: String?,
     val account: Account? = null,
-    val candidates: List<Account> = emptyList(),
+    val candidates: List<Account> = emptyList()
 ) {
     val groupKey: String
         get() = "${bank ?: "?"}|${kind?.name ?: "?"}|${last4 ?: "?"}"
@@ -27,7 +27,7 @@ object AccountResolver {
 
     fun classify(
         transaction: Transaction,
-        directory: AccountDirectory,
+        directory: AccountDirectory
     ): AccountClassification {
         if (transaction.instrument == Instrument.CASH ||
             transaction.instrument == Instrument.WALLET
@@ -36,7 +36,7 @@ object AccountResolver {
                 state = AccountState.CASH_WALLET,
                 bank = null,
                 kind = null,
-                last4 = null,
+                last4 = null
             )
         }
 
@@ -51,7 +51,7 @@ object AccountResolver {
                 state = AccountState.MISSING,
                 bank = bank,
                 kind = kind,
-                last4 = mask,
+                last4 = mask
             )
         }
 
@@ -70,7 +70,7 @@ object AccountResolver {
                 state = AccountState.UNKNOWN,
                 bank = bank,
                 kind = kind,
-                last4 = mask,
+                last4 = mask
             )
         }
         if (matches.size == 1) {
@@ -79,7 +79,7 @@ object AccountResolver {
                 bank = bank,
                 kind = matches.single().kind,
                 last4 = mask,
-                account = matches.single(),
+                account = matches.single()
             )
         }
 
@@ -91,7 +91,7 @@ object AccountResolver {
                     bank = bank,
                     kind = kind,
                     last4 = mask,
-                    account = sameKind.single(),
+                    account = sameKind.single()
                 )
             }
         }
@@ -101,7 +101,7 @@ object AccountResolver {
             bank = bank,
             kind = kind,
             last4 = mask,
-            candidates = matches,
+            candidates = matches
         )
     }
 }

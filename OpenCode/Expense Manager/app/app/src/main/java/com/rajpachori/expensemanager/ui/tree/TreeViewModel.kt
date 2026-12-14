@@ -11,19 +11,19 @@ import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.model.YearTotal
+import java.time.YearMonth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.YearMonth
 
 enum class TreeView { PERIODS, CATEGORIES }
 
 /** One bar in the yearly spending trend. */
 data class TrendPoint(
     val year: Int,
-    val amountMinor: Long,
+    val amountMinor: Long
 )
 
 data class TreeUiState(
@@ -36,7 +36,7 @@ data class TreeUiState(
     val categoryPeriod: PeriodSelection = PeriodSelection.All,
     val categories: List<CategoryTotal> = emptyList(),
     val categoriesLoading: Boolean = false,
-    val trend: List<TrendPoint> = emptyList(),
+    val trend: List<TrendPoint> = emptyList()
 )
 
 /**
@@ -49,7 +49,7 @@ data class TreeUiState(
  */
 class TreeViewModel(
     private val repository: TransactionRepository = AppGraph.transactions,
-    private val today: () -> YearMonth = { YearMonth.now(AppZone) },
+    private val today: () -> YearMonth = { YearMonth.now(AppZone) }
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TreeUiState())
@@ -90,7 +90,7 @@ class TreeViewModel(
                                 current.expandedYears
                             } else {
                                 defaultExpandedYears(years, today().year)
-                            },
+                            }
                         )
                     }
                     loadedOnce = true
@@ -102,7 +102,7 @@ class TreeViewModel(
                     _state.update {
                         it.copy(
                             loading = false,
-                            error = "Could not load totals. Check back in a moment.",
+                            error = "Could not load totals. Check back in a moment."
                         )
                     }
                 }
@@ -114,10 +114,9 @@ class TreeViewModel(
     }
 
     /** Up to the last twelve years, oldest first, including years with zero spending. */
-    private fun buildTrend(years: List<YearTotal>): List<TrendPoint> =
-        years.sortedBy { it.year }
-            .takeLast(12)
-            .map { TrendPoint(year = it.year, amountMinor = it.amountMinor) }
+    private fun buildTrend(years: List<YearTotal>): List<TrendPoint> = years.sortedBy { it.year }
+        .takeLast(12)
+        .map { TrendPoint(year = it.year, amountMinor = it.amountMinor) }
 
     fun toggleAll() {
         val years = _state.value.summary?.years?.map { it.year } ?: return
@@ -151,7 +150,7 @@ class TreeViewModel(
                             CategoryTotal(
                                 category = category,
                                 amountMinor = categoryRows.sumOf { it.contributionMinor },
-                                count = categoryRows.size,
+                                count = categoryRows.size
                             )
                         }
                         .filter { it.count > 0 }

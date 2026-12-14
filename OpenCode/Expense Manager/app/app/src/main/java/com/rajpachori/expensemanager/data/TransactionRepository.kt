@@ -26,14 +26,14 @@ interface TransactionRepository {
     suspend fun summary(
         scope: Scope = Scope.ALL,
         year: Int? = null,
-        month: Int? = null,
+        month: Int? = null
     ): ExpenseSummary
 
     /** Rows for a period, newest first (TXN-08). Includes income and transfers. */
     suspend fun transactions(
         scope: Scope = Scope.ALL,
         year: Int? = null,
-        month: Int? = null,
+        month: Int? = null
     ): List<Transaction>
 
     suspend fun transaction(id: String): Transaction?
@@ -49,7 +49,7 @@ interface TransactionRepository {
         notes: String? = null,
         tag: String? = null,
         merchant: String? = null,
-        source: PaymentSource? = null,
+        source: PaymentSource? = null
     ): Transaction?
 
     /**

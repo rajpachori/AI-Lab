@@ -21,9 +21,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
-private const val PrefsName = "sms_onboarding"
-private const val KeyDisclosureShown = "disclosure_shown"
-private const val KeyPermissionRequested = "permission_requested"
+private const val PREFS_NAME = "sms_onboarding"
+private const val KEY_DISCLOSURE_SHOWN = "disclosure_shown"
+private const val KEY_PERMISSION_REQUESTED = "permission_requested"
 
 /**
  * Everything the tree needs to run the SMS onboarding: whether access is granted,
@@ -34,26 +34,26 @@ data class SmsPermissionState(
     val granted: Boolean,
     val disclosureShown: Boolean,
     val enableSms: () -> Unit,
-    val markDisclosureShown: () -> Unit,
+    val markDisclosureShown: () -> Unit
 )
 
 @Composable
 fun rememberSmsPermissionState(): SmsPermissionState {
     val context = LocalContext.current
     val preferences = remember(context) {
-        context.getSharedPreferences(PrefsName, Context.MODE_PRIVATE)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
     var granted by remember { mutableStateOf(context.hasReadSmsPermission()) }
     var disclosureShown by remember {
-        mutableStateOf(preferences.getBoolean(KeyDisclosureShown, false))
+        mutableStateOf(preferences.getBoolean(KEY_DISCLOSURE_SHOWN, false))
     }
     var permissionRequested by remember {
-        mutableStateOf(preferences.getBoolean(KeyPermissionRequested, false))
+        mutableStateOf(preferences.getBoolean(KEY_PERMISSION_REQUESTED, false))
     }
     var canAskAgain by remember { mutableStateOf(context.shouldShowRationale()) }
 
     val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
+        contract = ActivityResultContracts.RequestPermission()
     ) { result ->
         granted = result
         canAskAgain = context.shouldShowRationale()
@@ -67,14 +67,14 @@ fun rememberSmsPermissionState(): SmsPermissionState {
 
     val requestPermission = {
         permissionRequested = true
-        preferences.edit().putBoolean(KeyPermissionRequested, true).apply()
+        preferences.edit().putBoolean(KEY_PERMISSION_REQUESTED, true).apply()
         launcher.launch(Manifest.permission.READ_SMS)
     }
 
     val openSettings = {
         val intent = Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.fromParts("package", context.packageName, null),
+            Uri.fromParts("package", context.packageName, null)
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
     }
@@ -87,20 +87,19 @@ fun rememberSmsPermissionState(): SmsPermissionState {
         },
         markDisclosureShown = {
             disclosureShown = true
-            preferences.edit().putBoolean(KeyDisclosureShown, true).apply()
-        },
+            preferences.edit().putBoolean(KEY_DISCLOSURE_SHOWN, true).apply()
+        }
     )
 }
 
-fun Context.hasReadSmsPermission(): Boolean =
-    ContextCompat.checkSelfPermission(this, Manifest.permission.READ_SMS) ==
-        PackageManager.PERMISSION_GRANTED
+fun Context.hasReadSmsPermission(): Boolean = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_SMS) ==
+    PackageManager.PERMISSION_GRANTED
 
 private fun Context.shouldShowRationale(): Boolean {
     val activity = findActivity() ?: return false
     return ActivityCompat.shouldShowRequestPermissionRationale(
         activity,
-        Manifest.permission.READ_SMS,
+        Manifest.permission.READ_SMS
     )
 }
 

@@ -51,7 +51,7 @@ class StatementOffendingTest {
             direction = com.rajpachori.expensemanager.model.Direction.NON_EXPENSE,
             reference = null,
             kind = StatementKind.SBI_SAVINGS,
-            accountLast4 = "5525",
+            accountLast4 = "5525"
         )
 
         assertEquals("2026-01-02 · SALARY CREDIT · ₹500", StatementOffending.row(row))
@@ -67,7 +67,7 @@ class StatementOffendingTest {
             direction = com.rajpachori.expensemanager.model.Direction.NON_EXPENSE,
             reference = null,
             kind = StatementKind.SBI_SAVINGS,
-            accountLast4 = "5525",
+            accountLast4 = "5525"
         )
 
         val text = StatementOffending.row(row, StatementOffending.balances(41_948_42, 41_947_42))
@@ -85,7 +85,7 @@ class StatementOffendingTest {
             direction = com.rajpachori.expensemanager.model.Direction.EXPENSE,
             reference = null,
             kind = StatementKind.SBI_SAVINGS,
-            accountLast4 = "5525",
+            accountLast4 = "5525"
         )
 
         assertEquals("2026-01-02 · ₹10", StatementOffending.row(row))

@@ -21,14 +21,14 @@ object SmsRepair {
         val message = messageOf(transaction) ?: return@map transaction
         val parsed = SmsParser.parse(message) ?: return@map transaction
 
-        if (parsed.merchant == SmsParser.UnknownMerchant) {
+        if (parsed.merchant == SmsParser.UNKNOWN_MERCHANT) {
             transaction
         } else {
             val updated = transaction.copy(
                 merchant = parsed.merchant,
                 category = parsed.category,
                 direction = parsed.direction,
-                parseStatus = parsed.parseStatus,
+                parseStatus = parsed.parseStatus
             )
             if (updated.merchant == transaction.merchant &&
                 updated.category == transaction.category &&
@@ -62,7 +62,7 @@ object SmsRepair {
         val updated = transaction.copy(
             institution = institution,
             occurredAt = parsed.occurredAt,
-            timeMissing = parsed.timeMissing,
+            timeMissing = parsed.timeMissing
         )
         if (updated.institution == transaction.institution &&
             updated.occurredAt == transaction.occurredAt &&
@@ -114,7 +114,7 @@ object SmsRepair {
      */
     fun repairTimesFromInbox(
         rows: List<Transaction>,
-        inbox: List<SmsMessage>,
+        inbox: List<SmsMessage>
     ): List<Transaction> {
         if (inbox.isEmpty()) return rows
         val byId = inbox.associateBy { it.id }
@@ -133,7 +133,7 @@ object SmsRepair {
                 ?: return@map transaction
 
             val parsed = SmsParser.parse(
-                messageOf(transaction, receivedAt = candidate.receivedAt) ?: return@map transaction,
+                messageOf(transaction, receivedAt = candidate.receivedAt) ?: return@map transaction
             ) ?: return@map transaction
             val parsedLocal = parsed.occurredAt.atZone(AppZone)
             if (parsedLocal.toLocalDate() != rowDate) return@map transaction
@@ -145,8 +145,8 @@ object SmsRepair {
                 // Info no longer has to hide the clock it recovered (D83).
                 sourceSms = sms.copy(
                     receivedAt = candidate.receivedAt,
-                    receivedAtKnown = true,
-                ),
+                    receivedAtKnown = true
+                )
             )
         }
     }
@@ -182,22 +182,20 @@ object SmsRepair {
     /** Rebuilds the source message, optionally with a receipt time from the inbox. */
     private fun messageOf(
         transaction: Transaction,
-        receivedAt: Instant? = null,
+        receivedAt: Instant? = null
     ): SmsMessage? {
         val sms = transaction.sourceSms ?: return null
         return SmsMessage(
             id = sms.messageId ?: transaction.id,
             sender = sms.sender,
             body = sms.body,
-            receivedAt = receivedAt ?: sms.receivedAt,
+            receivedAt = receivedAt ?: sms.receivedAt
         )
     }
 
     private fun localOf(transaction: Transaction) = transaction.occurredAt.atZone(AppZone)
 
-    private fun receivedOn(message: SmsMessage, date: LocalDate): Boolean =
-        message.receivedAt.atZone(AppZone).toLocalDate() == date
+    private fun receivedOn(message: SmsMessage, date: LocalDate): Boolean = message.receivedAt.atZone(AppZone).toLocalDate() == date
 
-    private fun bodyKey(sender: String, body: String): String =
-        sender.uppercase(Locale.ROOT) + "|" + body
+    private fun bodyKey(sender: String, body: String): String = sender.uppercase(Locale.ROOT) + "|" + body
 }

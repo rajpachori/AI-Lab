@@ -27,13 +27,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.ui.nav.AppNavHost
-import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
+import com.rajpachori.expensemanager.ui.theme.ExpenseManagerTheme
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Radius
 import com.rajpachori.expensemanager.ui.theme.Spacing
-import com.rajpachori.expensemanager.ui.theme.ExpenseManagerTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -72,29 +72,29 @@ private fun StartupScreen() {
         modifier = Modifier
             .fillMaxSize()
             .background(CanvasBg),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Surface(
             color = androidx.compose.ui.graphics.Color.White,
             shape = RoundedCornerShape(Radius.xl),
-            shadowElevation = 6.dp,
+            shadowElevation = 6.dp
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 CircularProgressIndicator(color = ControlBlue)
                 Text(
                     text = "Preparing your transactions",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = Ink,
+                    color = Ink
                 )
                 Text(
                     text = "Large histories can take a moment",
                     style = MaterialTheme.typography.bodySmall,
-                    color = InkMuted,
+                    color = InkMuted
                 )
             }
         }

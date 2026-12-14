@@ -20,7 +20,7 @@ import com.rajpachori.expensemanager.ui.theme.Radius
 @Composable
 fun HeaderBackground(
     modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
+    content: @Composable BoxScope.() -> Unit
 ) {
     Box(
         modifier = modifier
@@ -28,12 +28,12 @@ fun HeaderBackground(
             .clip(
                 RoundedCornerShape(
                     bottomStart = Radius.xl,
-                    bottomEnd = Radius.xl,
-                ),
+                    bottomEnd = Radius.xl
+                )
             )
             .background(
-                Brush.verticalGradient(listOf(HeaderStart, HeaderEnd)),
+                Brush.verticalGradient(listOf(HeaderStart, HeaderEnd))
             ),
-        content = content,
+        content = content
     )
 }

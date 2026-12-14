@@ -25,19 +25,19 @@ import kotlin.math.floor
 data class HistoricImportResult(
     val imported: Int,
     val removed: Int,
-    val errors: Int,
+    val errors: Int
 )
 
 /** First and last calendar month present in a file. */
 data class HistoricFileRange(
     val firstMonth: YearMonth,
-    val lastMonth: YearMonth,
+    val lastMonth: YearMonth
 )
 
 /** Parsed rows plus the count of rows that could not be imported. */
 data class HistoricParsedRows(
     val rows: List<Transaction>,
-    val errors: Int,
+    val errors: Int
 )
 
 /**
@@ -52,7 +52,7 @@ class HistoricImporter(
     private val repository: TransactionRepository,
     private val existingCategories: () -> List<Category>,
     private val addCategory: (String) -> Category?,
-    private val prepareForRealData: suspend () -> Unit = {},
+    private val prepareForRealData: suspend () -> Unit = {}
 ) {
 
     /** Imports the whole file (its latest month is the cutoff). */
@@ -63,7 +63,7 @@ class HistoricImporter(
 
     suspend fun importTable(
         table: List<List<String>>,
-        until: YearMonth,
+        until: YearMonth
     ): HistoricImportResult {
         val parsed = parseRows(table, until) ?: return HistoricImportResult(0, 0, table.size)
         val incoming = parsed.rows
@@ -79,8 +79,10 @@ class HistoricImporter(
         }
         val removed = existing.count {
             !it.deleted &&
-                (inRange(it, windowStart, cutoffDate) ||
-                    isStaleMisparsedRow(it, windowStart, incomingKeys))
+                (
+                    inRange(it, windowStart, cutoffDate) ||
+                        isStaleMisparsedRow(it, windowStart, incomingKeys)
+                    )
         }
 
         prepareForRealData()
@@ -139,7 +141,7 @@ class HistoricImporter(
                 } else {
                     ParseStatus.PARSED
                 },
-                timeMissing = explicitTime == null,
+                timeMissing = explicitTime == null
             )
         }
 
@@ -158,7 +160,7 @@ class HistoricImporter(
         table.drop(headerIndex + 1).forEach { row ->
             val date = parseDate(
                 value(row, columns.date),
-                parseMonthHint(value(row, columns.month)),
+                parseMonthHint(value(row, columns.month))
             )?.date ?: return@forEach
             val currentFrom = from
             val currentTo = to
@@ -169,14 +171,14 @@ class HistoricImporter(
         val last = to ?: return null
         return HistoricFileRange(
             firstMonth = YearMonth.from(first),
-            lastMonth = YearMonth.from(last),
+            lastMonth = YearMonth.from(last)
         )
     }
 
     private fun inRange(
         transaction: Transaction,
         start: LocalDate,
-        end: LocalDate,
+        end: LocalDate
     ): Boolean {
         val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
         return !date.isBefore(start) && !date.isAfter(end)
@@ -187,7 +189,7 @@ class HistoricImporter(
         val amountMinor: Long,
         val hour: Int,
         val minute: Int,
-        val source: String,
+        val source: String
     )
 
     private fun contentKey(transaction: Transaction): ContentKey {
@@ -197,7 +199,7 @@ class HistoricImporter(
             amountMinor = transaction.amountMinor,
             hour = local.hour,
             minute = local.minute,
-            source = SourceAccount.keyOf(transaction),
+            source = SourceAccount.keyOf(transaction)
         )
     }
 
@@ -211,7 +213,7 @@ class HistoricImporter(
     private fun isStaleMisparsedRow(
         transaction: Transaction,
         windowStart: LocalDate,
-        incomingKeys: Set<ContentKey>,
+        incomingKeys: Set<ContentKey>
     ): Boolean {
         if (transaction.deleted || !transaction.id.startsWith("hist_")) return false
         val date = transaction.occurredAt.atZone(AppZone).toLocalDate()
@@ -369,7 +371,7 @@ class HistoricImporter(
     private fun chooseDate(
         dayFirst: LocalDate?,
         monthFirst: LocalDate?,
-        hint: YearMonth?,
+        hint: YearMonth?
     ): LocalDate? {
         if (dayFirst == null) return monthFirst
         if (monthFirst == null) return dayFirst
@@ -435,16 +437,14 @@ class HistoricImporter(
             .toLong()
     }
 
-    private fun value(row: List<String>, index: Int): String =
-        if (index in row.indices) row[index] else ""
+    private fun value(row: List<String>, index: Int): String = if (index in row.indices) row[index] else ""
 
-    private fun titleCase(value: String): String =
-        value.lowercase(Locale.ROOT)
-            .split(Regex("\\s+"))
-            .joinToString(" ") { word ->
-                if (word == "&") "&" else word.replaceFirstChar { it.titlecase(Locale.ROOT) }
-            }
-            .trim()
+    private fun titleCase(value: String): String = value.lowercase(Locale.ROOT)
+        .split(Regex("\\s+"))
+        .joinToString(" ") { word ->
+            if (word == "&") "&" else word.replaceFirstChar { it.titlecase(Locale.ROOT) }
+        }
+        .trim()
 
     private companion object {
         val dateFormats: List<DateTimeFormatter> = listOf(
@@ -456,7 +456,7 @@ class HistoricImporter(
             "dd MMM yyyy",
             "d MMM yyyy",
             "dd MMM yy",
-            "d MMM yy",
+            "d MMM yy"
         ).map { pattern ->
             DateTimeFormatterBuilder()
                 .parseCaseInsensitive()
@@ -468,7 +468,7 @@ class HistoricImporter(
             "MMM yyyy",
             "MMM yy",
             "MMM-yyyy",
-            "MMM-yy",
+            "MMM-yy"
         ).map { pattern ->
             DateTimeFormatterBuilder()
                 .parseCaseInsensitive()
@@ -480,7 +480,7 @@ class HistoricImporter(
         val timePattern = Regex("""(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?""")
         val combinedDateTime = Regex(
             """^(.+?)\s+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)$""",
-            RegexOption.IGNORE_CASE,
+            RegexOption.IGNORE_CASE
         )
 
         /** Common category spellings mapped onto the built-in categories. */
@@ -514,7 +514,7 @@ class HistoricImporter(
             "TRANSFERS" to "Transfers",
             "ACCOUNT TRANSFER" to "Transfers",
             "KIDS ECPENSES" to "Kids Expenses",
-            "HOME APPLIANCES" to "Home Appliance",
+            "HOME APPLIANCES" to "Home Appliance"
         )
     }
 }

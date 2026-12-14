@@ -47,7 +47,7 @@ import com.rajpachori.expensemanager.ui.theme.SurfaceCard
 fun CategoryDonutCard(
     totals: List<CategoryTotal>,
     periodLabel: String,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val positive = totals.filter { it.amountMinor > 0 }
     val total = positive.sumOf { it.amountMinor }
@@ -60,7 +60,7 @@ fun CategoryDonutCard(
         modifier = modifier.fillMaxWidth(),
         color = SurfaceCard,
         shape = RoundedCornerShape(Radius.xl),
-        border = BorderStroke(1.dp, DividerGrey),
+        border = BorderStroke(1.dp, DividerGrey)
     ) {
         Column(modifier = Modifier.padding(Spacing.lg)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -68,19 +68,19 @@ fun CategoryDonutCard(
                     Text(
                         text = "By category",
                         style = MaterialTheme.typography.titleMedium,
-                        color = Ink,
+                        color = Ink
                     )
                     Text(
                         text = periodLabel,
                         style = MaterialTheme.typography.bodySmall,
-                        color = InkMuted,
+                        color = InkMuted
                     )
                 }
                 Text(
                     text = formatWholeRupees(netTotal),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Ink,
+                    color = Ink
                 )
             }
 
@@ -88,13 +88,13 @@ fun CategoryDonutCard(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.lg)
             ) {
                 Box(
                     modifier = Modifier
                         .size(140.dp)
                         .semantics { contentDescription = description },
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     Canvas(modifier = Modifier.size(140.dp)) {
                         val stroke = 22.dp.toPx()
@@ -110,7 +110,7 @@ fun CategoryDonutCard(
                                 useCenter = false,
                                 topLeft = topLeft,
                                 size = arcSize,
-                                style = Stroke(width = stroke),
+                                style = Stroke(width = stroke)
                             )
                         } else {
                             var start = -90f
@@ -124,7 +124,7 @@ fun CategoryDonutCard(
                                     useCenter = false,
                                     topLeft = topLeft,
                                     size = arcSize,
-                                    style = Stroke(width = stroke),
+                                    style = Stroke(width = stroke)
                                 )
                                 start += sweep
                             }
@@ -135,30 +135,30 @@ fun CategoryDonutCard(
                         Text(
                             text = totalText,
                             style = MaterialTheme.typography.titleLarge.copy(
-                                fontSize = if (totalText.length > 8) 13.sp else 20.sp,
+                                fontSize = if (totalText.length > 8) 13.sp else 20.sp
                             ),
                             fontWeight = FontWeight.Bold,
                             color = Ink,
-                            maxLines = 1,
+                            maxLines = 1
                         )
                         Text(
                             text = "net",
                             style = MaterialTheme.typography.labelSmall,
-                            color = InkMuted,
+                            color = InkMuted
                         )
                     }
                 }
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     val shown = positive.take(4)
                     shown.forEach { item ->
                         LegendRow(
                             color = categoryColor(item.category),
                             name = item.category.name,
-                            amountMinor = item.amountMinor,
+                            amountMinor = item.amountMinor
                         )
                     }
                     if (positive.size > shown.size) {
@@ -166,7 +166,7 @@ fun CategoryDonutCard(
                         LegendRow(
                             color = InkMuted,
                             name = "Others",
-                            amountMinor = others,
+                            amountMinor = others
                         )
                     }
                 }
@@ -181,7 +181,7 @@ private fun LegendRow(color: Color, name: String, amountMinor: Long) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .background(color, CircleShape),
+                .background(color, CircleShape)
         )
         Spacer(Modifier.size(Spacing.sm))
         Text(
@@ -189,12 +189,12 @@ private fun LegendRow(color: Color, name: String, amountMinor: Long) {
             style = MaterialTheme.typography.bodySmall,
             color = Ink,
             modifier = Modifier.weight(1f),
-            maxLines = 1,
+            maxLines = 1
         )
         Text(
             text = formatWholeRupees(amountMinor),
             style = MaterialTheme.typography.labelSmall,
-            color = InkMuted,
+            color = InkMuted
         )
     }
 }

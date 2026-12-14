@@ -9,7 +9,9 @@ import com.rajpachori.expensemanager.model.Scope
  */
 fun periodLabel(period: PeriodSelection): String = when (period.scope) {
     Scope.ALL -> "All Time"
+
     Scope.YEAR -> period.year?.toString().orEmpty()
+
     Scope.MONTH -> {
         val month = period.month
         val year = period.year

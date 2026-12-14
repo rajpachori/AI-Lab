@@ -2,15 +2,15 @@ package com.rajpachori.expensemanager.data
 
 import android.content.SharedPreferences
 import com.rajpachori.expensemanager.model.Category
+import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.util.UUID
 
 @Serializable
 private data class StoredCategory(
     val id: String,
     val name: String,
-    val iconKey: String = "custom",
+    val iconKey: String = "custom"
 )
 
 /**
@@ -23,9 +23,12 @@ private data class StoredCategory(
  * (D59). Categories created after the purge are kept.
  */
 class CategoryStore(
-    private val preferences: SharedPreferences,
+    private val preferences: SharedPreferences
 ) {
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
     private val custom: MutableList<Category> = load()
 
     init {
@@ -36,8 +39,7 @@ class CategoryStore(
         }
     }
 
-    fun all(): List<Category> =
-        Categories.all + custom.filterNot { Categories.byName(it.name) != null }
+    fun all(): List<Category> = Categories.all + custom.filterNot { Categories.byName(it.name) != null }
 
     fun find(id: String): Category? = all().firstOrNull { it.id == id }
 
@@ -51,7 +53,7 @@ class CategoryStore(
         val category = Category(
             id = "cat_custom_" + UUID.randomUUID().toString().take(8),
             name = name,
-            iconKey = "custom",
+            iconKey = "custom"
         )
         custom += category
         persist()

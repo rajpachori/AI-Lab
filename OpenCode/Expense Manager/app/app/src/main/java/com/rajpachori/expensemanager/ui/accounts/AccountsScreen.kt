@@ -46,8 +46,8 @@ import com.rajpachori.expensemanager.data.accounts.AccountKind
 import com.rajpachori.expensemanager.ui.components.BackArrowIcon
 import com.rajpachori.expensemanager.ui.components.HeaderBackground
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
-import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
@@ -57,7 +57,7 @@ import com.rajpachori.expensemanager.ui.theme.SurfaceCard
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountsScreen(
-    onBack: () -> Unit,
+    onBack: () -> Unit
 ) {
     var accounts by remember { mutableStateOf(AppGraph.accounts.all()) }
     var addOpen by remember { mutableStateOf(false) }
@@ -86,7 +86,7 @@ fun AccountsScreen(
                         Text(
                             text = "Accounts",
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.SemiBold
                         )
                     },
                     navigationIcon = {
@@ -97,11 +97,11 @@ fun AccountsScreen(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                         titleContentColor = Color.White,
-                        navigationIconContentColor = Color.White,
-                    ),
+                        navigationIconContentColor = Color.White
+                    )
                 )
             }
-        },
+        }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -109,26 +109,26 @@ fun AccountsScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.xxl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             Text(
                 text = "Confirmed bank and card accounts",
                 style = MaterialTheme.typography.titleMedium,
                 color = Ink,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = "Accounts are normally added when you reconcile a statement. " +
                     "You can add one manually if you know all 4 digits - a shortened SMS " +
                     "mask cannot identify an account.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkMuted,
+                color = InkMuted
             )
 
             Button(
                 onClick = { addOpen = true },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
+                colors = ButtonDefaults.buttonColors(containerColor = ControlBlue)
             ) {
                 Text("Add account", fontWeight = FontWeight.SemiBold)
             }
@@ -137,7 +137,7 @@ fun AccountsScreen(
                 Text(
                     text = "No accounts yet. Add one or reconcile a statement.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = InkMuted,
+                    color = InkMuted
                 )
             }
 
@@ -146,17 +146,17 @@ fun AccountsScreen(
                     Surface(
                         color = SurfaceCard,
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(Spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                         ) {
                             Text(
                                 text = account.displayName,
                                 style = MaterialTheme.typography.titleSmall,
                                 color = Ink,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = "${account.bank} · " +
@@ -166,7 +166,7 @@ fun AccountsScreen(
                                         "Savings/current"
                                     } + " · ${account.last4}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = InkMuted,
+                                color = InkMuted
                             )
                             if (account.last4.length < 4) {
                                 // It only exists because a shortened mask was once accepted
@@ -178,11 +178,11 @@ fun AccountsScreen(
                                         "not. Remove it once its transactions are assigned " +
                                         "to the full account.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = ErrorRed,
+                                    color = ErrorRed
                                 )
                             }
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                             ) {
                                 OutlinedButton(onClick = { renameTarget = account }) {
                                     Text("Rename", color = ControlBlue)
@@ -200,7 +200,7 @@ fun AccountsScreen(
                 text = "Renaming changes only the display name. Removing an account makes " +
                     "its transactions unconfirmed until they are assigned again.",
                 style = MaterialTheme.typography.bodySmall,
-                color = InkMuted,
+                color = InkMuted
             )
 
             // Nothing in the app used to say which build it was, so "is the statement
@@ -209,7 +209,7 @@ fun AccountsScreen(
             Text(
                 text = "Expense Manager $version",
                 style = MaterialTheme.typography.bodySmall,
-                color = InkMuted,
+                color = InkMuted
             )
         }
     }
@@ -227,7 +227,7 @@ fun AccountsScreen(
                     addOpen = false
                     true
                 }
-            },
+            }
         )
     }
 
@@ -239,7 +239,7 @@ fun AccountsScreen(
                 AppGraph.accounts.rename(account.id, label)
                 refresh()
                 renameTarget = null
-            },
+            }
         )
     }
 
@@ -250,7 +250,7 @@ fun AccountsScreen(
             text = {
                 Text(
                     "Transactions using this account will become unconfirmed and will " +
-                        "need to be assigned again.",
+                        "need to be assigned again."
                 )
             },
             confirmButton = {
@@ -259,7 +259,7 @@ fun AccountsScreen(
                         AppGraph.accounts.remove(account.id)
                         refresh()
                         removeTarget = null
-                    },
+                    }
                 ) {
                     Text("Remove", color = ErrorRed, fontWeight = FontWeight.SemiBold)
                 }
@@ -269,7 +269,7 @@ fun AccountsScreen(
                     Text("Cancel", color = InkMuted)
                 }
             },
-            containerColor = Color.White,
+            containerColor = Color.White
         )
     }
 }
@@ -278,7 +278,7 @@ fun AccountsScreen(
 @Composable
 private fun AddAccountDialog(
     onDismiss: () -> Unit,
-    onAdd: (String, AccountKind, String, String?, (String) -> Unit) -> Boolean,
+    onAdd: (String, AccountKind, String, String?, (String) -> Unit) -> Boolean
 ) {
     var bank by remember { mutableStateOf("") }
     var last4 by remember { mutableStateOf("") }
@@ -297,11 +297,11 @@ private fun AddAccountDialog(
                     onValueChange = { bank = it },
                     label = { Text("Bank") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 ExposedDropdownMenuBox(
                     expanded = kindOpen,
-                    onExpandedChange = { kindOpen = it },
+                    onExpandedChange = { kindOpen = it }
                 ) {
                     OutlinedTextField(
                         value = if (kind == AccountKind.CREDIT_CARD) {
@@ -317,25 +317,25 @@ private fun AddAccountDialog(
                         },
                         modifier = Modifier
                             .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
                     )
                     ExposedDropdownMenu(
                         expanded = kindOpen,
-                        onDismissRequest = { kindOpen = false },
+                        onDismissRequest = { kindOpen = false }
                     ) {
                         DropdownMenuItem(
                             text = { Text("Savings/current") },
                             onClick = {
                                 kind = AccountKind.SAVINGS
                                 kindOpen = false
-                            },
+                            }
                         )
                         DropdownMenuItem(
                             text = { Text("Credit card") },
                             onClick = {
                                 kind = AccountKind.CREDIT_CARD
                                 kindOpen = false
-                            },
+                            }
                         )
                     }
                 }
@@ -346,14 +346,14 @@ private fun AddAccountDialog(
                     },
                     label = { Text("Last 4 digits") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
                     label = { Text("Display name (optional)") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 error?.let { Text(it, color = ErrorRed, style = MaterialTheme.typography.bodySmall) }
             }
@@ -364,7 +364,7 @@ private fun AddAccountDialog(
                     onAdd(bank, kind, last4, label.ifBlank { null }) { message ->
                         error = message
                     }
-                },
+                }
             ) {
                 Text("Add", color = ControlBlue, fontWeight = FontWeight.SemiBold)
             }
@@ -372,7 +372,7 @@ private fun AddAccountDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = InkMuted) }
         },
-        containerColor = Color.White,
+        containerColor = Color.White
     )
 }
 
@@ -380,7 +380,7 @@ private fun AddAccountDialog(
 private fun RenameAccountDialog(
     account: Account,
     onDismiss: () -> Unit,
-    onSave: (String?) -> Unit,
+    onSave: (String?) -> Unit
 ) {
     var label by remember { mutableStateOf(account.label.orEmpty()) }
     AlertDialog(
@@ -393,12 +393,12 @@ private fun RenameAccountDialog(
                     onValueChange = { label = it },
                     label = { Text("Display name") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Text(
                     text = "Leave blank to use the default name.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = InkMuted,
+                    color = InkMuted
                 )
             }
         },
@@ -410,6 +410,6 @@ private fun RenameAccountDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = InkMuted) }
         },
-        containerColor = Color.White,
+        containerColor = Color.White
     )
 }

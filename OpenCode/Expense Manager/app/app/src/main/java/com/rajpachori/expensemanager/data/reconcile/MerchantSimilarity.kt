@@ -36,7 +36,7 @@ internal object MerchantSimilarity {
         "PAY", "PAYMENT", "DR", "CR", "REF", "NO", "TXN", "SB", "IN", "REQPAY",
         "EAW", "NWD", "EMI", "CARD", "CREDIT", "DEBIT", "BANK", "LTD", "PVT",
         "BENGALURU", "BANGALORE", "MUMBAI", "DELHI", "GURGAON", "NOIDA",
-        "CHENNAI", "KOLKATA", "HYDERABAD", "PUNE", "INDIA",
+        "CHENNAI", "KOLKATA", "HYDERABAD", "PUNE", "INDIA"
     )
 
     /** Below this many letters the squashed comparison is noise, not evidence. */

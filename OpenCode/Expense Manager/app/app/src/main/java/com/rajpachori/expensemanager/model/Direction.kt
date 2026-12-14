@@ -8,8 +8,8 @@ package com.rajpachori.expensemanager.model
  */
 enum class Direction(
     val marker: String,
-    val accessibleLabel: String,
+    val accessibleLabel: String
 ) {
     EXPENSE("\u2197", "Expense"),
-    NON_EXPENSE("\u2198", "Non Expense"),
+    NON_EXPENSE("\u2198", "Non Expense")
 }

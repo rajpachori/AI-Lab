@@ -14,14 +14,14 @@ import java.time.YearMonth
  */
 enum class StatementKind(
     val bank: String,
-    val isCard: Boolean,
+    val isCard: Boolean
 ) {
     HDFC_SAVINGS("HDFC", false),
     HDFC_CARD("HDFC", true),
     ICICI_SAVINGS("ICICI", false),
     ICICI_CARD("ICICI", true),
     SBI_SAVINGS("SBI", false),
-    SBI_CARD("SBI", true),
+    SBI_CARD("SBI", true)
 }
 
 /** The catalogue keys on savings versus credit card, not on the bank's statement name. */
@@ -46,7 +46,7 @@ data class StatementRow(
     val reference: String?,
     val kind: StatementKind,
     val accountLast4: String,
-    val balanceMinor: Long? = null,
+    val balanceMinor: Long? = null
 )
 
 /**
@@ -59,7 +59,7 @@ data class StatementRow(
 data class StatementControl(
     val ok: Boolean,
     val detail: String,
-    val offending: String? = null,
+    val offending: String? = null
 )
 
 data class ParsedStatement(
@@ -71,7 +71,7 @@ data class ParsedStatement(
     val rows: List<StatementRow>,
     val skipped: Int = 0,
     val bank: String = kind.bank,
-    val control: StatementControl? = null,
+    val control: StatementControl? = null
 )
 
 data class ReconcileOutcome(
@@ -80,12 +80,12 @@ data class ReconcileOutcome(
     val matched: Int,
     val probable: Int,
     val missing: Int,
-    val error: String? = null,
+    val error: String? = null
 )
 
 data class ReconcileReport(
     val from: YearMonth,
     val to: YearMonth,
     val outcomes: List<ReconcileOutcome>,
-    val mismatches: List<Transaction>,
+    val mismatches: List<Transaction>
 )

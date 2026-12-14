@@ -20,7 +20,7 @@ data class TransactionListUiState(
     val rows: List<Transaction> = emptyList(),
     val filter: TransactionFilter = TransactionFilter(),
     val loading: Boolean = true,
-    val error: String? = null,
+    val error: String? = null
 )
 
 /**
@@ -35,7 +35,7 @@ data class TransactionListUiState(
 class TransactionListViewModel(
     initialPeriod: PeriodSelection,
     private val repository: TransactionRepository = AppGraph.transactions,
-    private val categoryId: String? = null,
+    private val categoryId: String? = null
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TransactionListUiState(period = initialPeriod))
@@ -92,7 +92,7 @@ class TransactionListViewModel(
                     .filter { categoryId == null || it.category.id == categoryId }
                     .filter { filter.matches(it) }
                 val scoped = summary.copy(
-                    totalMinor = rows.sumOf { it.contributionMinor },
+                    totalMinor = rows.sumOf { it.contributionMinor }
                 )
                 scoped to rows
             }.onSuccess { (summary, rows) ->
@@ -105,7 +105,7 @@ class TransactionListViewModel(
                 _state.update {
                     it.copy(
                         loading = false,
-                        error = "Could not load transactions. Try again.",
+                        error = "Could not load transactions. Try again."
                     )
                 }
             }

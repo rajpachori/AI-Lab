@@ -32,7 +32,7 @@ fun Transaction.matchesSearch(rawQuery: String): Boolean {
         formatInr(amountMinor),
         formatAmountPlain(amountMinor),
         amountMinor.toString(),
-        (amountMinor / 100).toString(),
+        (amountMinor / 100).toString()
     )
     return haystacks.any { it.contains(query, ignoreCase = true) }
 }

@@ -1,5 +1,8 @@
 package com.rajpachori.expensemanager.ui.tree
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -55,9 +58,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import android.net.Uri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,16 +69,18 @@ import com.rajpachori.expensemanager.data.imports.HistoricFileRange
 import com.rajpachori.expensemanager.data.imports.HistoricImporter
 import com.rajpachori.expensemanager.data.imports.TableReader
 import com.rajpachori.expensemanager.data.storage.TransactionCodec
-import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.Category
+import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.MonthTotal
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.model.YearTotal
+import com.rajpachori.expensemanager.ui.charts.CategoryDonutCard
+import com.rajpachori.expensemanager.ui.charts.SpendingTrendCard
+import com.rajpachori.expensemanager.ui.components.AddListIcon
 import com.rajpachori.expensemanager.ui.components.CalendarIcon
 import com.rajpachori.expensemanager.ui.components.CategoryBadge
-import com.rajpachori.expensemanager.ui.components.AddListIcon
 import com.rajpachori.expensemanager.ui.components.ChevronDownIcon
 import com.rajpachori.expensemanager.ui.components.FilterIcon
 import com.rajpachori.expensemanager.ui.components.FolderIcon
@@ -87,33 +89,31 @@ import com.rajpachori.expensemanager.ui.components.MenuIcon
 import com.rajpachori.expensemanager.ui.components.SearchIcon
 import com.rajpachori.expensemanager.ui.components.TreeRow
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
-import com.rajpachori.expensemanager.ui.charts.CategoryDonutCard
-import com.rajpachori.expensemanager.ui.charts.SpendingTrendCard
 import com.rajpachori.expensemanager.ui.format.monthShortName
 import com.rajpachori.expensemanager.ui.format.periodLabel
 import com.rajpachori.expensemanager.ui.sms.hasReadSmsPermission
 import com.rajpachori.expensemanager.ui.sms.rememberSmsPermissionState
 import com.rajpachori.expensemanager.ui.theme.BrandBlue
 import com.rajpachori.expensemanager.ui.theme.BrandBlueDeep
-import com.rajpachori.expensemanager.ui.theme.ControlBlue
-import com.rajpachori.expensemanager.ui.theme.HeaderEnd
-import com.rajpachori.expensemanager.ui.theme.HeaderStart
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
 import com.rajpachori.expensemanager.ui.theme.ChipBlue
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
 import com.rajpachori.expensemanager.ui.theme.ExpenseManagerTheme
+import com.rajpachori.expensemanager.ui.theme.HeaderEnd
+import com.rajpachori.expensemanager.ui.theme.HeaderStart
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Radius
 import com.rajpachori.expensemanager.ui.theme.Spacing
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.Month
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Mockup 2. The tree is one scrollable list: All, then every year newest-first, with
@@ -132,7 +132,7 @@ fun TreeScreen(
     onSearch: () -> Unit,
     onFilter: () -> Unit,
     onShowTerms: () -> Unit,
-    viewModel: TreeViewModel = viewModel(),
+    viewModel: TreeViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -167,7 +167,7 @@ fun TreeScreen(
         smsPermission.granted,
         smsPermission.disclosureShown,
         disclosureVisible,
-        backupDialogVisible,
+        backupDialogVisible
     ) {
         if (!autoPromptHandled &&
             !backupState.linked &&
@@ -194,12 +194,12 @@ fun TreeScreen(
                                 "Imported 1 transaction"
                             } else {
                                 "Imported ${result.imported} transactions"
-                            },
+                            }
                         )
                     } else if (result.rejected > 0 && !scanAnnounced) {
                         scanAnnounced = true
                         snackbarHostState.showSnackbar(
-                            "Found bank messages, but none looked like a transaction.",
+                            "Found bank messages, but none looked like a transaction."
                         )
                     }
                 }
@@ -223,7 +223,7 @@ fun TreeScreen(
     }
 
     val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
+        ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         coroutineScope.launch {
@@ -244,32 +244,32 @@ fun TreeScreen(
     }
 
     val createBackupLauncher = rememberLauncherForActivityResult(
-        CreateBackupDocument(),
+        CreateBackupDocument()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         coroutineScope.launch {
             val linked = AppGraph.driveBackup.linkAndWrite(uri)
             snackbarHostState.showSnackbar(
-                if (linked) "Excel backup enabled" else "Could not enable the backup",
+                if (linked) "Excel backup enabled" else "Could not enable the backup"
             )
         }
     }
 
     val useExistingBackupLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
+        ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         pendingLinkUri = uri
     }
 
     val moveBackupLauncher = rememberLauncherForActivityResult(
-        CreateBackupDocument(),
+        CreateBackupDocument()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         coroutineScope.launch {
             val moved = AppGraph.driveBackup.moveTo(uri)
             snackbarHostState.showSnackbar(
-                if (moved) "Backup moved" else "Could not move the backup",
+                if (moved) "Backup moved" else "Could not move the backup"
             )
         }
     }
@@ -285,7 +285,7 @@ fun TreeScreen(
                     repository = AppGraph.transactions,
                     existingCategories = { AppGraph.categories.all() },
                     addCategory = { AppGraph.categories.add(it) },
-                    prepareForRealData = { AppGraph.clearDemoIfNeeded() },
+                    prepareForRealData = { AppGraph.clearDemoIfNeeded() }
                 )
                 table to importer.fileRange(table)
             }
@@ -293,7 +293,7 @@ fun TreeScreen(
             pendingImportRange = result.second
         } catch (error: Exception) {
             snackbarHostState.showSnackbar(
-                "Could not read that file. Use a CSV or Excel export with the standard columns.",
+                "Could not read that file. Use a CSV or Excel export with the standard columns."
             )
         } finally {
             transactionImporting = false
@@ -301,7 +301,7 @@ fun TreeScreen(
     }
 
     val importTransactionsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
+        ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
             coroutineScope.launch { prepareImport(uri) }
@@ -316,7 +316,7 @@ fun TreeScreen(
                     repository = AppGraph.transactions,
                     existingCategories = { AppGraph.categories.all() },
                     addCategory = { AppGraph.categories.add(it) },
-                    prepareForRealData = { AppGraph.clearDemoIfNeeded() },
+                    prepareForRealData = { AppGraph.clearDemoIfNeeded() }
                 ).importTable(table, until)
             }
             if (result.imported > 0) {
@@ -328,8 +328,11 @@ fun TreeScreen(
             }
             val message = buildString {
                 append(
-                    if (result.imported == 1) "Imported 1 transaction"
-                    else "Imported ${result.imported} transactions",
+                    if (result.imported == 1) {
+                        "Imported 1 transaction"
+                    } else {
+                        "Imported ${result.imported} transactions"
+                    }
                 )
                 if (result.removed > 0) append(", replaced ${result.removed} existing rows")
                 if (result.errors > 0) append(", ${result.errors} rows skipped")
@@ -340,7 +343,7 @@ fun TreeScreen(
             snackbarHostState.showSnackbar(message)
         } catch (error: Exception) {
             snackbarHostState.showSnackbar(
-                "Could not import that file. Use a CSV or Excel export with the standard columns.",
+                "Could not import that file. Use a CSV or Excel export with the standard columns."
             )
         } finally {
             transactionImporting = false
@@ -354,7 +357,7 @@ fun TreeScreen(
                 onBackupSettings = { backupDialogVisible = true },
                 onImportBackup = {
                     importLauncher.launch(
-                        arrayOf("application/json", "text/plain", "application/octet-stream"),
+                        arrayOf("application/json", "text/plain", "application/octet-stream")
                     )
                 },
                 onImportTransactions = {
@@ -366,8 +369,8 @@ fun TreeScreen(
                             "text/plain",
                             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             "application/vnd.ms-excel",
-                            "application/octet-stream",
-                        ),
+                            "application/octet-stream"
+                        )
                     )
                 },
                 onSearch = onSearch,
@@ -376,26 +379,26 @@ fun TreeScreen(
                 onBulkImport = onBulkImport,
                 onReconcile = onReconcile,
                 onAccounts = onAccounts,
-                onShowTerms = onShowTerms,
+                onShowTerms = onShowTerms
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
         ) {
             when {
                 state.loading -> CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = ControlBlue,
+                    color = ControlBlue
                 )
 
                 state.summary == null -> LoadError(
                     message = state.error ?: "Could not load totals.",
                     onRetry = viewModel::refresh,
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier.align(Alignment.Center)
                 )
 
                 else -> TreeContent(
@@ -410,7 +413,7 @@ fun TreeScreen(
                     onSelectView = viewModel::setView,
                     onSelectCategoryPeriod = viewModel::setCategoryPeriod,
                     showSmsBanner = !smsPermission.granted && smsPermission.disclosureShown,
-                    onEnableSms = smsPermission.enableSms,
+                    onEnableSms = smsPermission.enableSms
                 )
             }
 
@@ -419,18 +422,18 @@ fun TreeScreen(
                     modifier = Modifier.align(Alignment.Center),
                     color = Color.White,
                     shape = RoundedCornerShape(Radius.lg),
-                    shadowElevation = 6.dp,
+                    shadowElevation = 6.dp
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
                     ) {
                         CircularProgressIndicator(color = ControlBlue)
                         Text(
                             text = "Importing bank SMS…",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = InkMuted,
+                            color = InkMuted
                         )
                     }
                 }
@@ -440,18 +443,18 @@ fun TreeScreen(
                 Surface(
                     modifier = Modifier.align(Alignment.Center),
                     color = Color.White,
-                    shape = RoundedCornerShape(Radius.lg),
+                    shape = RoundedCornerShape(Radius.lg)
                 ) {
                     Column(
                         modifier = Modifier.padding(Spacing.xxl),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
                     ) {
                         CircularProgressIndicator(color = ControlBlue)
                         Text(
                             text = "Importing transactions…",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = InkMuted,
+                            color = InkMuted
                         )
                     }
                 }
@@ -491,7 +494,7 @@ fun TreeScreen(
                 Text(
                     text = "Import transactions",
                     style = MaterialTheme.typography.titleLarge,
-                    color = Ink,
+                    color = Ink
                 )
             },
             text = {
@@ -502,27 +505,27 @@ fun TreeScreen(
                             "Data in that range will be replaced by the file; " +
                             "later months stay unchanged.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = InkMuted,
+                        color = InkMuted
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Month",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = InkMuted,
+                                color = InkMuted
                             )
                             ImportPeriodDropdown(
                                 text = monthName(selectedMonth),
                                 options = (minMonth..maxMonth).toList(),
                                 optionText = ::monthName,
-                                onSelect = { selectedMonth = it },
+                                onSelect = { selectedMonth = it }
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Year",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = InkMuted,
+                                color = InkMuted
                             )
                             ImportPeriodDropdown(
                                 text = selectedYear.toString(),
@@ -543,14 +546,14 @@ fun TreeScreen(
                                     if (selectedMonth !in newMin..newMax) {
                                         selectedMonth = newMax
                                     }
-                                },
+                                }
                             )
                         }
                     }
                     Text(
                         text = "Import up to ${monthName(selectedMonth)} $selectedYear",
                         style = MaterialTheme.typography.titleMedium,
-                        color = Ink,
+                        color = Ink
                     )
                 }
             },
@@ -564,7 +567,7 @@ fun TreeScreen(
                     Text("Cancel", color = InkMuted)
                 }
             },
-            containerColor = Color.White,
+            containerColor = Color.White
         )
     }
 
@@ -578,7 +581,7 @@ fun TreeScreen(
             onDismiss = {
                 smsPermission.markDisclosureShown()
                 disclosureVisible = false
-            },
+            }
         )
     }
 
@@ -595,7 +598,7 @@ fun TreeScreen(
                 Text(
                     text = if (isDriveLink) "Restore and link backup?" else "Import backup?",
                     style = MaterialTheme.typography.titleLarge,
-                    color = Ink,
+                    color = Ink
                 )
             },
             text = {
@@ -608,7 +611,7 @@ fun TreeScreen(
                             "active rows from the file. The original SMS stays untouched."
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = InkMuted,
+                    color = InkMuted
                 )
             },
             confirmButton = {
@@ -629,15 +632,15 @@ fun TreeScreen(
                                     !restored -> "Could not import the backup"
                                     !linked -> "Imported, but auto-backup could not be linked"
                                     else -> "Backup imported"
-                                },
+                                }
                             )
                         }
-                    },
+                    }
                 ) {
                     Text(
                         text = if (isDriveLink) "Restore" else "Import",
                         color = ControlBlue,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             },
@@ -646,12 +649,12 @@ fun TreeScreen(
                     onClick = {
                         pendingRestore = null
                         pendingBackupLink = null
-                    },
+                    }
                 ) {
                     Text("Cancel", color = InkMuted)
                 }
             },
-            containerColor = Color.White,
+            containerColor = Color.White
         )
     }
 
@@ -665,7 +668,7 @@ fun TreeScreen(
                         "phone. To restore from it instead, cancel and use Import " +
                         "Transactions first.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = InkMuted,
+                    color = InkMuted
                 )
             },
             confirmButton = {
@@ -675,10 +678,10 @@ fun TreeScreen(
                         coroutineScope.launch {
                             val linked = AppGraph.driveBackup.linkAndWrite(uri)
                             snackbarHostState.showSnackbar(
-                                if (linked) "Excel backup linked" else "Could not link that file",
+                                if (linked) "Excel backup linked" else "Could not link that file"
                             )
                         }
-                    },
+                    }
                 ) {
                     Text("Link and overwrite", color = ControlBlue, fontWeight = FontWeight.SemiBold)
                 }
@@ -688,7 +691,7 @@ fun TreeScreen(
                     Text("Cancel", color = InkMuted)
                 }
             },
-            containerColor = Color.White,
+            containerColor = Color.White
         )
     }
 
@@ -706,8 +709,8 @@ fun TreeScreen(
                     arrayOf(
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                         "application/vnd.ms-excel",
-                        "application/octet-stream",
-                    ),
+                        "application/octet-stream"
+                    )
                 )
             },
             onMove = {
@@ -718,7 +721,7 @@ fun TreeScreen(
                 coroutineScope.launch {
                     val ok = AppGraph.driveBackup.writeNow()
                     snackbarHostState.showSnackbar(
-                        if (ok) "Backup updated" else "Could not update the backup",
+                        if (ok) "Backup updated" else "Could not update the backup"
                     )
                 }
             },
@@ -728,7 +731,7 @@ fun TreeScreen(
                 coroutineScope.launch {
                     snackbarHostState.showSnackbar("Auto-backup stopped")
                 }
-            },
+            }
         )
     }
 }
@@ -741,7 +744,7 @@ private fun DriveBackupDialog(
     onUseExisting: () -> Unit,
     onMove: () -> Unit,
     onBackupNow: () -> Unit,
-    onUnlink: () -> Unit,
+    onUnlink: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -749,7 +752,7 @@ private fun DriveBackupDialog(
             Text(
                 text = "Google Drive backup",
                 style = MaterialTheme.typography.titleLarge,
-                color = Ink,
+                color = Ink
             )
         },
         text = {
@@ -760,13 +763,13 @@ private fun DriveBackupDialog(
                             "Excel file a few seconds later. Restore it with Import " +
                             "Transactions or Bulk transactions.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = InkMuted,
+                        color = InkMuted
                     )
                     state.lastError?.let { error ->
                         Text(
                             text = error,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = ErrorRed,
+                            color = ErrorRed
                         )
                     }
                     TextButton(onClick = onMove) {
@@ -781,7 +784,7 @@ private fun DriveBackupDialog(
                             "then saved automatically. You can move it to another folder or " +
                             "Drive later.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = InkMuted,
+                        color = InkMuted
                     )
                     TextButton(onClick = onUseExisting) {
                         Text("Link an existing Excel file", color = ControlBlue)
@@ -791,26 +794,26 @@ private fun DriveBackupDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = if (state.linked) onBackupNow else onCreate,
+                onClick = if (state.linked) onBackupNow else onCreate
             ) {
                 Text(
                     text = if (state.linked) "Backup now" else "Create Excel file",
                     color = ControlBlue,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Close", color = InkMuted) }
         },
-        containerColor = Color.White,
+        containerColor = Color.White
     )
 }
 
 @Composable
 private fun SmsDisclosureDialog(
     onAllow: () -> Unit,
-    onDismiss: () -> Unit,
+    onDismiss: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -818,7 +821,7 @@ private fun SmsDisclosureDialog(
             Text(
                 text = "Read your bank SMS?",
                 style = MaterialTheme.typography.titleLarge,
-                color = Ink,
+                color = Ink
             )
         },
         text = {
@@ -827,14 +830,14 @@ private fun SmsDisclosureDialog(
                     text = "Expense Manager reads transaction messages from supported " +
                         "banks, cards and payment apps so expenses are added for you.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = InkMuted,
+                    color = InkMuted
                 )
                 Text(
                     text = "• Messages stay on this phone; nothing is uploaded.\n" +
                         "• Supported bank messages from 2024 onwards are read.\n" +
                         "• OTPs, offers and personal messages are ignored.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = InkMuted,
+                    color = InkMuted
                 )
             }
         },
@@ -846,7 +849,7 @@ private fun SmsDisclosureDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Not now", color = InkMuted) }
         },
-        containerColor = Color.White,
+        containerColor = Color.White
     )
 }
 
@@ -855,17 +858,17 @@ private fun SmsOffBanner(onEnable: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = ChipBlue,
-        shape = RoundedCornerShape(Radius.md),
+        shape = RoundedCornerShape(Radius.md)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "SMS access is off. Enable it or import a file from the menu.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = BrandBlueDeep,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
             TextButton(onClick = onEnable) {
                 Text("Enable", color = ControlBlue, fontWeight = FontWeight.SemiBold)
@@ -884,7 +887,7 @@ private fun TreeContent(
     onSelectView: (TreeView) -> Unit,
     onSelectCategoryPeriod: (PeriodSelection) -> Unit,
     showSmsBanner: Boolean = false,
-    onEnableSms: () -> Unit = {},
+    onEnableSms: () -> Unit = {}
 ) {
     val summary = state.summary ?: return
 
@@ -894,9 +897,9 @@ private fun TreeContent(
             start = Spacing.lg,
             end = Spacing.lg,
             top = Spacing.sm,
-            bottom = Spacing.xxxl,
+            bottom = Spacing.xxxl
         ),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         if (showSmsBanner) {
             item(key = "sms-banner") {
@@ -909,17 +912,17 @@ private fun TreeContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = Spacing.xs),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 HeaderChip(
                     label = "Trends",
                     selected = state.view == TreeView.PERIODS,
-                    onClick = { onSelectView(TreeView.PERIODS) },
+                    onClick = { onSelectView(TreeView.PERIODS) }
                 )
                 HeaderChip(
                     label = "Categories",
                     selected = state.view == TreeView.CATEGORIES,
-                    onClick = { onSelectView(TreeView.CATEGORIES) },
+                    onClick = { onSelectView(TreeView.CATEGORIES) }
                 )
             }
         }
@@ -930,7 +933,7 @@ private fun TreeContent(
                     points = state.trend,
                     onSelectYear = { point ->
                         onOpen(PeriodSelection.year(point.year))
-                    },
+                    }
                 )
             }
         } else {
@@ -938,13 +941,13 @@ private fun TreeContent(
                 CategoryPeriodSelector(
                     period = state.categoryPeriod,
                     years = summary.years,
-                    onSelect = onSelectCategoryPeriod,
+                    onSelect = onSelectCategoryPeriod
                 )
             }
             item(key = "category-chart") {
                 CategoryDonutCard(
                     totals = state.categories,
-                    periodLabel = periodLabel(state.categoryPeriod),
+                    periodLabel = periodLabel(state.categoryPeriod)
                 )
             }
         }
@@ -978,9 +981,9 @@ private fun TreeContent(
                             state.categoryPeriod
                         } else {
                             PeriodSelection.All
-                        },
+                        }
                     )
-                },
+                }
             )
         }
 
@@ -991,7 +994,7 @@ private fun TreeContent(
                         modifier = Modifier
                             .padding(Spacing.xxl)
                             .size(24.dp),
-                        color = ControlBlue,
+                        color = ControlBlue
                     )
                 }
 
@@ -1000,20 +1003,20 @@ private fun TreeContent(
                         text = "No categorised expenses yet.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = InkMuted,
-                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xl),
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xl)
                     )
                 }
 
                 else -> items(
                     items = state.categories,
-                    key = { total -> "category-${total.category.id}" },
+                    key = { total -> "category-${total.category.id}" }
                 ) { total ->
                     TreeRow(
                         label = total.category.name,
                         amountMinor = total.amountMinor,
                         level = 0,
                         leadingIcon = { CategoryBadge(total.category, size = 22.dp) },
-                        onClick = { onOpenCategory(total.category, state.categoryPeriod) },
+                        onClick = { onOpenCategory(total.category, state.categoryPeriod) }
                     )
                 }
             }
@@ -1024,7 +1027,7 @@ private fun TreeContent(
                         text = "No transactions yet. Enable SMS or import a file from the menu.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = InkMuted,
-                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xl),
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xl)
                     )
                 }
             }
@@ -1042,18 +1045,18 @@ private fun TreeContent(
                         expanded = year.year in state.expandedYears,
                         leadingIcon = {
                             CalendarIcon(
-                                tint = if (selectedYear) Color.White else BrandBlue,
+                                tint = if (selectedYear) Color.White else BrandBlue
                             )
                         },
                         onToggleExpand = { onToggleYear(year.year) },
-                        onClick = { onOpen(PeriodSelection.year(year.year)) },
+                        onClick = { onOpen(PeriodSelection.year(year.year)) }
                     )
                 }
 
                 if (year.year in state.expandedYears) {
                     items(
                         items = year.months,
-                        key = { month -> "month-${year.year}-${month.month}" },
+                        key = { month -> "month-${year.year}-${month.month}" }
                     ) { month ->
                         val selectedMonth = state.selected.scope == Scope.MONTH &&
                             state.selected.year == year.year &&
@@ -1065,10 +1068,10 @@ private fun TreeContent(
                             selected = selectedMonth,
                             leadingIcon = {
                                 CalendarIcon(
-                                    tint = if (selectedMonth) Color.White else BrandBlue,
+                                    tint = if (selectedMonth) Color.White else BrandBlue
                                 )
                             },
-                            onClick = { onOpen(PeriodSelection.month(year.year, month.month)) },
+                            onClick = { onOpen(PeriodSelection.month(year.year, month.month)) }
                         )
                     }
                 }
@@ -1083,7 +1086,7 @@ private fun TreeContent(
 private fun CategoryPeriodSelector(
     period: PeriodSelection,
     years: List<YearTotal>,
-    onSelect: (PeriodSelection) -> Unit,
+    onSelect: (PeriodSelection) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
     val visibleYear = period.year ?: years.firstOrNull()?.year
@@ -1094,17 +1097,17 @@ private fun CategoryPeriodSelector(
                 .clickable { open = true }
                 .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             Text(
                 text = "Period:",
                 style = MaterialTheme.typography.titleMedium,
-                color = InkMuted,
+                color = InkMuted
             )
             Text(
                 text = periodLabel(period),
                 style = MaterialTheme.typography.titleMedium,
-                color = BrandBlue,
+                color = BrandBlue
             )
             ChevronDownIcon(tint = BrandBlue, size = 14.dp)
         }
@@ -1114,20 +1117,20 @@ private fun CategoryPeriodSelector(
                 onClick = {
                     open = false
                     onSelect(PeriodSelection.All)
-                },
+                }
             )
             years.forEach { year ->
                 DropdownMenuItem(
                     text = {
                         Text(
                             text = year.year.toString(),
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.SemiBold
                         )
                     },
                     onClick = {
                         open = false
                         onSelect(PeriodSelection.year(year.year))
-                    },
+                    }
                 )
                 if (year.year == visibleYear) {
                     year.months.forEach { month ->
@@ -1135,13 +1138,13 @@ private fun CategoryPeriodSelector(
                             text = {
                                 Text(
                                     text = monthShortName(month.month),
-                                    modifier = Modifier.padding(start = 20.dp),
+                                    modifier = Modifier.padding(start = 20.dp)
                                 )
                             },
                             onClick = {
                                 open = false
                                 onSelect(PeriodSelection.month(year.year, month.month))
-                            },
+                            }
                         )
                     }
                 }
@@ -1162,7 +1165,7 @@ private fun TreeTopBar(
     onBulkImport: () -> Unit,
     onReconcile: () -> Unit,
     onAccounts: () -> Unit,
-    onShowTerms: () -> Unit,
+    onShowTerms: () -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var addMenuOpen by remember { mutableStateOf(false) }
@@ -1173,12 +1176,12 @@ private fun TreeTopBar(
             .clip(
                 RoundedCornerShape(
                     bottomStart = Radius.xl,
-                    bottomEnd = Radius.xl,
-                ),
+                    bottomEnd = Radius.xl
+                )
             )
             .background(
-                Brush.verticalGradient(listOf(HeaderStart, HeaderEnd)),
-            ),
+                Brush.verticalGradient(listOf(HeaderStart, HeaderEnd))
+            )
     ) {
         TopAppBar(
             title = {
@@ -1188,8 +1191,8 @@ private fun TreeTopBar(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.combinedClickable(
                         onClick = {},
-                        onLongClick = onImportBackup,
-                    ),
+                        onLongClick = onImportBackup
+                    )
                 )
             },
             navigationIcon = {
@@ -1197,40 +1200,40 @@ private fun TreeTopBar(
                     IconButton(onClick = { menuOpen = true }) {
                         MenuIcon(
                             tint = Color.White,
-                            modifier = Modifier.semantics { contentDescription = "Menu" },
+                            modifier = Modifier.semantics { contentDescription = "Menu" }
                         )
                     }
                     DropdownMenu(
                         expanded = menuOpen,
-                        onDismissRequest = { menuOpen = false },
+                        onDismissRequest = { menuOpen = false }
                     ) {
                         DropdownMenuItem(
                             text = { Text("Google Drive backup", color = Ink) },
                             onClick = {
                                 menuOpen = false
                                 onBackupSettings()
-                            },
+                            }
                         )
                         DropdownMenuItem(
                             text = { Text("Import transactions", color = Ink) },
                             onClick = {
                                 menuOpen = false
                                 onImportTransactions()
-                            },
+                            }
                         )
                         DropdownMenuItem(
                             text = { Text("Reconcile statements", color = Ink) },
                             onClick = {
                                 menuOpen = false
                                 onReconcile()
-                            },
+                            }
                         )
                         DropdownMenuItem(
                             text = { Text("Accounts", color = Ink) },
                             onClick = {
                                 menuOpen = false
                                 onAccounts()
-                            },
+                            }
                         )
                         HorizontalDivider(color = DividerGrey)
                         DropdownMenuItem(
@@ -1238,7 +1241,7 @@ private fun TreeTopBar(
                             onClick = {
                                 menuOpen = false
                                 onShowTerms()
-                            },
+                            }
                         )
                     }
                 }
@@ -1247,39 +1250,39 @@ private fun TreeTopBar(
                 IconButton(onClick = onSearch) {
                     SearchIcon(
                         tint = Color.White,
-                        modifier = Modifier.semantics { contentDescription = "Search" },
+                        modifier = Modifier.semantics { contentDescription = "Search" }
                     )
                 }
                 IconButton(onClick = onFilter) {
                     FilterIcon(
                         tint = Color.White,
-                        modifier = Modifier.semantics { contentDescription = "Filter" },
+                        modifier = Modifier.semantics { contentDescription = "Filter" }
                     )
                 }
                 Box {
                     IconButton(onClick = { addMenuOpen = true }) {
                         AddListIcon(
                             tint = Color.White,
-                            modifier = Modifier.semantics { contentDescription = "Add transaction" },
+                            modifier = Modifier.semantics { contentDescription = "Add transaction" }
                         )
                     }
                     DropdownMenu(
                         expanded = addMenuOpen,
-                        onDismissRequest = { addMenuOpen = false },
+                        onDismissRequest = { addMenuOpen = false }
                     ) {
                         DropdownMenuItem(
                             text = { Text("Single transaction", color = Ink) },
                             onClick = {
                                 addMenuOpen = false
                                 onAdd()
-                            },
+                            }
                         )
                         DropdownMenuItem(
                             text = { Text("Bulk transactions", color = Ink) },
                             onClick = {
                                 addMenuOpen = false
                                 onBulkImport()
-                            },
+                            }
                         )
                     }
                 }
@@ -1288,8 +1291,8 @@ private fun TreeTopBar(
                 containerColor = Color.Transparent,
                 titleContentColor = Color.White,
                 navigationIconContentColor = Color.White,
-                actionIconContentColor = Color.White,
-            ),
+                actionIconContentColor = Color.White
+            )
         )
     }
 }
@@ -1304,22 +1307,21 @@ private fun monthName(month: Int): String = monthNameFormat.format(Month.of(mont
 
 private fun monthYearLabel(month: YearMonth): String = importMonthFormat.format(month)
 
-private fun monthRangeLabel(range: HistoricFileRange): String =
-    "${importMonthFormat.format(range.firstMonth)} – " +
-        importMonthFormat.format(range.lastMonth)
+private fun monthRangeLabel(range: HistoricFileRange): String = "${importMonthFormat.format(range.firstMonth)} – " +
+    importMonthFormat.format(range.lastMonth)
 
 @Composable
 private fun ImportPeriodDropdown(
     text: String,
     options: List<Int>,
     optionText: (Int) -> String,
-    onSelect: (Int) -> Unit,
+    onSelect: (Int) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(
             onClick = { open = true },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text(text = text, color = ControlBlue, maxLines = 1)
         }
@@ -1330,7 +1332,7 @@ private fun ImportPeriodDropdown(
                     onClick = {
                         open = false
                         onSelect(option)
-                    },
+                    }
                 )
             }
         }
@@ -1341,16 +1343,17 @@ private fun ImportPeriodDropdown(
 private fun LoadError(
     message: String,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-) {    Column(
+    modifier: Modifier = Modifier
+) {
+    Column(
         modifier = modifier.padding(Spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,
-            color = InkMuted,
+            color = InkMuted
         )
         TextButton(onClick = onRetry) { Text("Retry") }
     }
@@ -1369,30 +1372,30 @@ private fun TreeContentPreview() {
                 months = listOf(
                     MonthTotal(6, 13_196_300L),
                     MonthTotal(5, 8_245_000L),
-                    MonthTotal(4, 7_632_000L),
-                ),
+                    MonthTotal(4, 7_632_000L)
+                )
             ),
-            YearTotal(year = 2025, amountMinor = 40_082_500L, months = emptyList()),
-        ),
+            YearTotal(year = 2025, amountMinor = 40_082_500L, months = emptyList())
+        )
     )
     ExpenseManagerTheme {
         Scaffold(
             containerColor = CanvasBg,
-            topBar = { TreeTopBar({}, {}, {}, {}, {}, {}, {}, {}, {}, {}) },
+            topBar = { TreeTopBar({}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 TreeContent(
                     state = TreeUiState(
                         summary = preview,
                         expandedYears = setOf(2026),
-                        loading = false,
+                        loading = false
                     ),
                     onOpen = {},
                     onToggleYear = {},
                     onToggleAll = {},
                     onOpenCategory = { _, _ -> },
                     onSelectView = {},
-                    onSelectCategoryPeriod = {},
+                    onSelectCategoryPeriod = {}
                 )
             }
         }

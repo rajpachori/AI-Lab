@@ -3,10 +3,10 @@ package com.rajpachori.expensemanager.data.export
 import com.rajpachori.expensemanager.data.Fixtures
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Transaction
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.util.zip.ZipInputStream
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class XlsxWriterTest {
 
@@ -53,7 +53,7 @@ class XlsxWriterTest {
     @Test
     fun `backup workbook omits the total row so it stays importable`() {
         val sheet = entries(
-            XlsxWriter.write(Fixtures.transactions.take(3), includeTotal = false),
+            XlsxWriter.write(Fixtures.transactions.take(3), includeTotal = false)
         )["xl/worksheets/sheet1.xml"].orEmpty()
 
         assertTrue(sheet.contains("<autoFilter"))
@@ -73,7 +73,7 @@ class XlsxWriterTest {
     @Test
     fun `escapes xml characters in merchant names`() {
         val row: Transaction = Fixtures.transactions.first().copy(
-            merchant = "Cafe & Bar <South>",
+            merchant = "Cafe & Bar <South>"
         )
         val sheet = entries(XlsxWriter.write(listOf(row)))["xl/worksheets/sheet1.xml"].orEmpty()
 

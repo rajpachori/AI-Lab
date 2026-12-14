@@ -21,7 +21,7 @@ object StatementColumns {
 
     fun bands(
         words: List<StatementWord>,
-        tolerance: Float = BAND_TOLERANCE,
+        tolerance: Float = BAND_TOLERANCE
     ): List<List<StatementWord>> {
         if (words.isEmpty()) return emptyList()
         val sorted = words.sortedBy { it.top }
@@ -40,8 +40,7 @@ object StatementColumns {
         return bands.map { it.sortedBy { word -> word.x0 } }
     }
 
-    fun text(band: List<StatementWord>): String =
-        band.joinToString(" ") { it.text }.replace(Regex("\\s+"), " ").trim()
+    fun text(band: List<StatementWord>): String = band.joinToString(" ") { it.text }.replace(Regex("\\s+"), " ").trim()
 
     /**
      * Page text rebuilt band by band. Joining the raw words instead interleaves columns that
@@ -49,17 +48,14 @@ object StatementColumns {
      */
     fun textOf(bands: List<List<StatementWord>>): String = bands.joinToString("\n") { text(it) }
 
-    fun wordsIn(band: List<StatementWord>, fromX: Float, toX: Float): List<StatementWord> =
-        band.filter { it.x0 >= fromX && it.x0 < toX }
+    fun wordsIn(band: List<StatementWord>, fromX: Float, toX: Float): List<StatementWord> = band.filter { it.x0 >= fromX && it.x0 < toX }
 
-    fun textIn(band: List<StatementWord>, fromX: Float, toX: Float): String =
-        wordsIn(band, fromX, toX).joinToString(" ") { it.text }
-            .replace(Regex("\\s+"), " ")
-            .trim()
+    fun textIn(band: List<StatementWord>, fromX: Float, toX: Float): String = wordsIn(band, fromX, toX).joinToString(" ") { it.text }
+        .replace(Regex("\\s+"), " ")
+        .trim()
 
     /** Money cells right of [fromX], left to right. */
-    fun moneyIn(band: List<StatementWord>, fromX: Float): List<StatementWord> =
-        band.filter { it.x0 >= fromX && moneyPattern.matches(it.text) }
+    fun moneyIn(band: List<StatementWord>, fromX: Float): List<StatementWord> = band.filter { it.x0 >= fromX && moneyPattern.matches(it.text) }
 
     fun toMinor(text: String): Long? = text
         .replace(",", "")

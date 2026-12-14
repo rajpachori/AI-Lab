@@ -9,20 +9,20 @@ import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.ParseStatus
 import com.rajpachori.expensemanager.model.Transaction
+import java.time.Instant
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.util.UUID
 
 /** A source the user can attach to a manual transaction: cash or a known account. */
 data class AddTransactionState(
     val saving: Boolean = false,
     val saved: Boolean = false,
     val error: String? = null,
-    val sources: List<SourceAccount> = listOf(SourceAccount.Cash, SourceAccount.Bank),
+    val sources: List<SourceAccount> = listOf(SourceAccount.Cash, SourceAccount.Bank)
 )
 
 /**
@@ -33,7 +33,7 @@ data class AddTransactionState(
 class AddTransactionViewModel(
     private val repository: TransactionRepository = AppGraph.transactions,
     private val prepareForRealData: suspend () -> Unit = { AppGraph.clearDemoIfNeeded() },
-    private val now: () -> Instant = { Instant.now() },
+    private val now: () -> Instant = { Instant.now() }
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AddTransactionState())
@@ -58,7 +58,7 @@ class AddTransactionViewModel(
         notes: String,
         tag: String = "",
         occurredAt: Instant = now(),
-        source: SourceAccount = SourceAccount.Cash,
+        source: SourceAccount = SourceAccount.Cash
     ) {
         if (_state.value.saving || amountMinor <= 0 || merchant.isBlank()) return
         _state.update { it.copy(saving = true, error = null) }
@@ -79,9 +79,9 @@ class AddTransactionViewModel(
                             occurredAt = occurredAt,
                             notes = notes.trim(),
                             tag = tag.trim(),
-                            parseStatus = ParseStatus.PARSED,
-                        ),
-                    ),
+                            parseStatus = ParseStatus.PARSED
+                        )
+                    )
                 )
             }
             _state.update { current ->
@@ -90,9 +90,9 @@ class AddTransactionViewModel(
                     onFailure = {
                         current.copy(
                             saving = false,
-                            error = "Could not save the transaction.",
+                            error = "Could not save the transaction."
                         )
-                    },
+                    }
                 )
             }
         }

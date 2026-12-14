@@ -67,8 +67,8 @@ import com.rajpachori.expensemanager.ui.components.HeaderBackground
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
 import com.rajpachori.expensemanager.ui.format.formatFullTimestamp
 import com.rajpachori.expensemanager.ui.format.parseAmountInput
-import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.CanvasBg
+import com.rajpachori.expensemanager.ui.theme.ControlBlue
 import com.rajpachori.expensemanager.ui.theme.DividerGrey
 import com.rajpachori.expensemanager.ui.theme.ErrorRed
 import com.rajpachori.expensemanager.ui.theme.Ink
@@ -97,7 +97,7 @@ private val timeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a"
 fun AddTransactionScreen(
     onBack: () -> Unit,
     onSaved: () -> Unit,
-    viewModel: AddTransactionViewModel = viewModel { AddTransactionViewModel() },
+    viewModel: AddTransactionViewModel = viewModel { AddTransactionViewModel() }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val categories = remember { AppGraph.categories.all() }
@@ -132,7 +132,7 @@ fun AddTransactionScreen(
                         Text(
                             text = "New transaction",
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.SemiBold
                         )
                     },
                     navigationIcon = {
@@ -143,11 +143,11 @@ fun AddTransactionScreen(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                         titleContentColor = Color.White,
-                        navigationIconContentColor = Color.White,
-                    ),
+                        navigationIconContentColor = Color.White
+                    )
                 )
             }
-        },
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -157,219 +157,219 @@ fun AddTransactionScreen(
                 .imePadding()
                 .padding(horizontal = Spacing.lg)
                 .padding(top = Spacing.lg, bottom = Spacing.xxxl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             Surface(
                 color = SurfaceCard,
                 shape = RoundedCornerShape(Radius.xl),
-                border = BorderStroke(1.dp, DividerGrey),
+                border = BorderStroke(1.dp, DividerGrey)
             ) {
                 Column(
                     modifier = Modifier.padding(Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.lg)
                 ) {
-            OutlinedTextField(
-                value = amountText,
-                onValueChange = { amountText = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Amount") },
-                prefix = { Text("₹ ") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            )
-
-            OutlinedTextField(
-                value = merchant,
-                onValueChange = { merchant = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Merchant / person") },
-                singleLine = true,
-            )
-
-            ExposedDropdownMenuBox(
-                expanded = categoryMenuOpen,
-                onExpandedChange = { categoryMenuOpen = it },
-            ) {
-                OutlinedTextField(
-                    value = category.name,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Category") },
-                    trailingIcon = {
-                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryMenuOpen)
-                    },
-                    modifier = Modifier
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth(),
-                )
-                ExposedDropdownMenu(
-                    expanded = categoryMenuOpen,
-                    onDismissRequest = { categoryMenuOpen = false },
-                ) {
-                    categories.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(option.name) },
-                            onClick = {
-                                category = option
-                                categoryMenuOpen = false
-                            },
-                        )
-                    }
-                }
-            }
-
-            ExposedDropdownMenuBox(
-                expanded = sourceMenuOpen,
-                onExpandedChange = { sourceMenuOpen = it },
-            ) {
-                OutlinedTextField(
-                    value = source.label,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Source") },
-                    trailingIcon = {
-                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = sourceMenuOpen)
-                    },
-                    modifier = Modifier
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth(),
-                )
-                ExposedDropdownMenu(
-                    expanded = sourceMenuOpen,
-                    onDismissRequest = { sourceMenuOpen = false },
-                ) {
-                    state.sources.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(option.label) },
-                            onClick = {
-                                source = option
-                                sourceMenuOpen = false
-                            },
-                        )
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Text(
-                    text = "Direction",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Ink,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = if (direction == Direction.EXPENSE) "Expense" else "Non Expense",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Ink,
+                    OutlinedTextField(
+                        value = amountText,
+                        onValueChange = { amountText = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Amount") },
+                        prefix = { Text("₹ ") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
-                    Switch(
-                        checked = direction == Direction.EXPENSE,
-                        onCheckedChange = {
-                            direction = if (it) Direction.EXPENSE else Direction.NON_EXPENSE
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = ControlBlue,
-                            uncheckedThumbColor = Color.White,
-                            uncheckedTrackColor = Color(0xFFB9C3CF),
-                        ),
-                    )
-                }
-            }
 
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Text(
-                    text = "Date & time",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Ink,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    OutlinedButton(
-                        onClick = { datePickerOpen = true },
-                        modifier = Modifier.weight(1f),
+                    OutlinedTextField(
+                        value = merchant,
+                        onValueChange = { merchant = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Merchant / person") },
+                        singleLine = true
+                    )
+
+                    ExposedDropdownMenuBox(
+                        expanded = categoryMenuOpen,
+                        onExpandedChange = { categoryMenuOpen = it }
                     ) {
-                        Text(dateLabel(occurredAt), color = ControlBlue)
+                        OutlinedTextField(
+                            value = category.name,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Category") },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryMenuOpen)
+                            },
+                            modifier = Modifier
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                .fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = categoryMenuOpen,
+                            onDismissRequest = { categoryMenuOpen = false }
+                        ) {
+                            categories.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option.name) },
+                                    onClick = {
+                                        category = option
+                                        categoryMenuOpen = false
+                                    }
+                                )
+                            }
+                        }
                     }
-                    OutlinedButton(
-                        onClick = { timePickerOpen = true },
-                        modifier = Modifier.weight(1f),
+
+                    ExposedDropdownMenuBox(
+                        expanded = sourceMenuOpen,
+                        onExpandedChange = { sourceMenuOpen = it }
                     ) {
+                        OutlinedTextField(
+                            value = source.label,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Source") },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = sourceMenuOpen)
+                            },
+                            modifier = Modifier
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                .fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = sourceMenuOpen,
+                            onDismissRequest = { sourceMenuOpen = false }
+                        ) {
+                            state.sources.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option.label) },
+                                    onClick = {
+                                        source = option
+                                        sourceMenuOpen = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         Text(
-                            text = timeFormat.format(occurredAt.atZone(AppZone)),
-                            color = ControlBlue,
+                            text = "Direction",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Ink
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = if (direction == Direction.EXPENSE) "Expense" else "Non Expense",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = Ink
+                            )
+                            Switch(
+                                checked = direction == Direction.EXPENSE,
+                                onCheckedChange = {
+                                    direction = if (it) Direction.EXPENSE else Direction.NON_EXPENSE
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = ControlBlue,
+                                    uncheckedThumbColor = Color.White,
+                                    uncheckedTrackColor = Color(0xFFB9C3CF)
+                                )
+                            )
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        Text(
+                            text = "Date & time",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Ink
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                        ) {
+                            OutlinedButton(
+                                onClick = { datePickerOpen = true },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(dateLabel(occurredAt), color = ControlBlue)
+                            }
+                            OutlinedButton(
+                                onClick = { timePickerOpen = true },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = timeFormat.format(occurredAt.atZone(AppZone)),
+                                    color = ControlBlue
+                                )
+                            }
+                        }
+                        Text(
+                            text = formatFullTimestamp(occurredAt),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = InkMuted
                         )
                     }
-                }
-                Text(
-                    text = formatFullTimestamp(occurredAt),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = InkMuted,
-                )
-            }
 
-            OutlinedTextField(
-                value = notes,
-                onValueChange = { notes = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Notes") },
-                minLines = 3,
-                maxLines = 6,
-            )
-
-            OutlinedTextField(
-                value = tag,
-                onValueChange = { tag = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Tag") },
-                singleLine = true,
-            )
-
-            state.error?.let { message ->
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ErrorRed,
-                )
-            }
-
-            Spacer(Modifier.height(Spacing.sm))
-            Button(
-                onClick = {
-                    val amount = amountMinor ?: return@Button
-                    viewModel.save(
-                        amountMinor = amount,
-                        merchant = merchant,
-                        category = category,
-                        direction = direction,
-                        notes = notes,
-                        tag = tag,
-                        occurredAt = occurredAt,
-                        source = source,
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Notes") },
+                        minLines = 3,
+                        maxLines = 6
                     )
-                },
-                enabled = canSave,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = ControlBlue),
-            ) {
-                if (state.saving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp,
+
+                    OutlinedTextField(
+                        value = tag,
+                        onValueChange = { tag = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Tag") },
+                        singleLine = true
                     )
-                } else {
-                    Text("Save transaction", fontWeight = FontWeight.SemiBold)
-                }
-            }
+
+                    state.error?.let { message ->
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ErrorRed
+                        )
+                    }
+
+                    Spacer(Modifier.height(Spacing.sm))
+                    Button(
+                        onClick = {
+                            val amount = amountMinor ?: return@Button
+                            viewModel.save(
+                                amountMinor = amount,
+                                merchant = merchant,
+                                category = category,
+                                direction = direction,
+                                notes = notes,
+                                tag = tag,
+                                occurredAt = occurredAt,
+                                source = source
+                            )
+                        },
+                        enabled = canSave,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ControlBlue)
+                    ) {
+                        if (state.saving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text("Save transaction", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
         }
@@ -382,7 +382,7 @@ fun AddTransactionScreen(
             onPick = { date ->
                 occurredAt = combine(date, occurredAt.atZone(AppZone).toLocalTime())
                 datePickerOpen = false
-            },
+            }
         )
     }
 
@@ -393,31 +393,29 @@ fun AddTransactionScreen(
             onPick = { time ->
                 occurredAt = combine(occurredAt.atZone(AppZone).toLocalDate(), time)
                 timePickerOpen = false
-            },
+            }
         )
     }
 }
 
-private fun combine(date: LocalDate, time: LocalTime): Instant =
-    date.atTime(time).atZone(AppZone).toInstant()
+private fun combine(date: LocalDate, time: LocalTime): Instant = date.atTime(time).atZone(AppZone).toInstant()
 
-private fun dateLabel(instant: Instant): String =
-    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-        .withLocale(InLocale)
-        .format(instant.atZone(AppZone))
+private fun dateLabel(instant: Instant): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+    .withLocale(InLocale)
+    .format(instant.atZone(AppZone))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TransactionDatePicker(
     initial: LocalDate,
     onDismiss: () -> Unit,
-    onPick: (LocalDate) -> Unit,
+    onPick: (LocalDate) -> Unit
 ) {
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initial
             .atStartOfDay(ZoneOffset.UTC)
             .toInstant()
-            .toEpochMilli(),
+            .toEpochMilli()
     )
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -427,14 +425,14 @@ private fun TransactionDatePicker(
                     state.selectedDateMillis?.let { millis ->
                         onPick(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
                     } ?: onDismiss()
-                },
+                }
             ) {
                 Text("OK", color = ControlBlue)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = InkMuted) }
-        },
+        }
     ) {
         DatePicker(state = state)
     }
@@ -445,12 +443,12 @@ private fun TransactionDatePicker(
 private fun TransactionTimePicker(
     initial: LocalTime,
     onDismiss: () -> Unit,
-    onPick: (LocalTime) -> Unit,
+    onPick: (LocalTime) -> Unit
 ) {
     val state = rememberTimePickerState(
         initialHour = initial.hour,
         initialMinute = initial.minute,
-        is24Hour = false,
+        is24Hour = false
     )
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -458,7 +456,7 @@ private fun TransactionTimePicker(
             Text(
                 text = "Time",
                 style = MaterialTheme.typography.titleLarge,
-                color = Ink,
+                color = Ink
             )
         },
         text = {
@@ -470,7 +468,7 @@ private fun TransactionTimePicker(
             TextButton(
                 onClick = {
                     onPick(LocalTime.of(state.hour, state.minute))
-                },
+                }
             ) {
                 Text("OK", color = ControlBlue, fontWeight = FontWeight.SemiBold)
             }
@@ -478,6 +476,6 @@ private fun TransactionTimePicker(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = InkMuted) }
         },
-        containerColor = Color.White,
+        containerColor = Color.White
     )
 }

@@ -28,7 +28,7 @@ private val LightColors = lightColorScheme(
     outline = OutlineGrey,
     outlineVariant = ChipBlue,
     error = ErrorRed,
-    onError = androidx.compose.ui.graphics.Color.White,
+    onError = androidx.compose.ui.graphics.Color.White
 )
 
 private val DarkColors = darkColorScheme(
@@ -52,7 +52,7 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHigh = DarkSurfaceCard,
     outline = OutlineGrey,
     error = ErrorRed,
-    onError = DarkOnSurface,
+    onError = DarkOnSurface
 )
 
 /**
@@ -62,12 +62,12 @@ private val DarkColors = darkColorScheme(
 @Composable
 fun ExpenseManagerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
+    content: @Composable () -> Unit
 ) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = AppTypography,
         shapes = AppShapes,
-        content = content,
+        content = content
     )
 }

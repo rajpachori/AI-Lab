@@ -6,7 +6,7 @@ package com.rajpachori.expensemanager.model
 data class Category(
     val id: String,
     val name: String,
-    val iconKey: String,
+    val iconKey: String
 ) {
     /** Refunds are neither expenses nor income, whatever the stored direction says (D55). */
     val isRefund: Boolean

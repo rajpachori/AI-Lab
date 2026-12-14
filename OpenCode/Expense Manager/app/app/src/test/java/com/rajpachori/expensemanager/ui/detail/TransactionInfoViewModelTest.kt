@@ -34,7 +34,7 @@ class TransactionInfoViewModelTest {
 
     private fun viewModel(
         id: String = "j26_kims",
-        repository: FakeTransactionRepository = FakeTransactionRepository(),
+        repository: FakeTransactionRepository = FakeTransactionRepository()
     ) = TransactionInfoViewModel(id, repository)
 
     @Test
@@ -63,7 +63,7 @@ class TransactionInfoViewModelTest {
             category = Categories.Dining,
             direction = Direction.NON_EXPENSE,
             merchant = "Kims Hospital",
-            notes = "  Lunch after discharge  ",
+            notes = "  Lunch after discharge  "
         )
 
         val updated = vm.state.value.transaction!!
@@ -86,7 +86,7 @@ class TransactionInfoViewModelTest {
         // Kims was ₹499 of June spending; as Non Expense it no longer contributes.
         assertEquals(
             13_241_800L - 49_900L,
-            repository.summary(Scope.MONTH, year = 2026, month = 6).totalMinor,
+            repository.summary(Scope.MONTH, year = 2026, month = 6).totalMinor
         )
     }
 

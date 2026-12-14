@@ -63,7 +63,7 @@ class StatementKindTest {
             accountLast4 = "4870",
             periodStart = null,
             periodEnd = null,
-            rows = emptyList(),
+            rows = emptyList()
         )
 
         assertEquals("ICICI", statement.bank)

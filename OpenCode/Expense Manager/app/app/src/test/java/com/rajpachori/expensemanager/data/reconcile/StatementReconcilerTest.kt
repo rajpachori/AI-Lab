@@ -11,21 +11,21 @@ import com.rajpachori.expensemanager.model.Institution
 import com.rajpachori.expensemanager.model.Instrument
 import com.rajpachori.expensemanager.model.SourceSms
 import com.rajpachori.expensemanager.model.Transaction
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class StatementReconcilerTest {
 
     private val directory = SimpleAccountDirectory(
         listOf(
             Account("savings", "HDFC", AccountKind.SAVINGS, "6479"),
-            Account("card", "HDFC", AccountKind.CREDIT_CARD, "2205"),
-        ),
+            Account("card", "HDFC", AccountKind.CREDIT_CARD, "2205")
+        )
     )
 
     private fun session(existing: List<Transaction>) = ReconcileSession(existing, directory)
@@ -38,7 +38,7 @@ class StatementReconcilerTest {
         direction: Direction = Direction.EXPENSE,
         last4: String? = "2205",
         reference: String? = null,
-        instrument: Instrument = Instrument.CREDIT_CARD,
+        instrument: Instrument = Instrument.CREDIT_CARD
     ) = Transaction(
         id = id,
         merchant = merchant,
@@ -54,9 +54,9 @@ class StatementReconcilerTest {
                 sender = "HDFC",
                 receivedAt = date.atTime(18, 8).atZone(AppZone).toInstant(),
                 body = "body",
-                reference = it,
+                reference = it
             )
-        },
+        }
     )
 
     private fun row(
@@ -64,7 +64,7 @@ class StatementReconcilerTest {
         description: String,
         amountMinor: Long,
         direction: Direction = Direction.EXPENSE,
-        reference: String? = null,
+        reference: String? = null
     ) = StatementRow(
         date = date,
         time = LocalTime.of(18, 8),
@@ -73,7 +73,7 @@ class StatementReconcilerTest {
         direction = direction,
         reference = reference,
         kind = StatementKind.HDFC_CARD,
-        accountLast4 = "2205",
+        accountLast4 = "2205"
     )
 
     private fun statement(rows: List<StatementRow>) = ParsedStatement(
@@ -82,20 +82,20 @@ class StatementReconcilerTest {
         accountLast4 = "2205",
         periodStart = LocalDate.of(2025, 11, 14),
         periodEnd = LocalDate.of(2025, 12, 13),
-        rows = rows,
+        rows = rows
     )
 
     @Test
     fun `matches same amount date and merchant`() {
         val existing = listOf(
-            transaction("a", LocalDate.of(2025, 11, 16), "Life Style International", 725_214),
+            transaction("a", LocalDate.of(2025, 11, 16), "Life Style International", 725_214)
         )
         val session = session(existing)
 
         val result = session.reconcile(
             statement(listOf(row(LocalDate.of(2025, 11, 16), "EMI LIFE STYLE INTERNATIONAL", 725_214))),
             YearMonth.of(2025, 11),
-            YearMonth.of(2025, 11),
+            YearMonth.of(2025, 11)
         )
 
         assertEquals(1, result.outcome.matched)
@@ -106,9 +106,13 @@ class StatementReconcilerTest {
     fun `reference match survives a date gap`() {
         val existing = listOf(
             transaction(
-                "a", LocalDate.of(2025, 11, 16), "Raj Darshan Pachori", 3_500_000,
-                last4 = "6479", reference = "509110743616",
-            ),
+                "a",
+                LocalDate.of(2025, 11, 16),
+                "Raj Darshan Pachori",
+                3_500_000,
+                last4 = "6479",
+                reference = "509110743616"
+            )
         )
         val savingsRow = StatementRow(
             date = LocalDate.of(2025, 11, 20),
@@ -118,17 +122,21 @@ class StatementReconcilerTest {
             direction = Direction.EXPENSE,
             reference = "0000509110743616",
             kind = StatementKind.HDFC_SAVINGS,
-            accountLast4 = "6479",
+            accountLast4 = "6479"
         )
         val session = session(existing)
 
         val result = session.reconcile(
             ParsedStatement(
-                "savings.pdf", StatementKind.HDFC_SAVINGS, "6479",
-                LocalDate.of(2025, 11, 1), LocalDate.of(2025, 11, 30), listOf(savingsRow),
+                "savings.pdf",
+                StatementKind.HDFC_SAVINGS,
+                "6479",
+                LocalDate.of(2025, 11, 1),
+                LocalDate.of(2025, 11, 30),
+                listOf(savingsRow)
             ),
             YearMonth.of(2025, 11),
-            YearMonth.of(2025, 11),
+            YearMonth.of(2025, 11)
         )
 
         assertEquals(1, result.outcome.matched)
@@ -137,14 +145,14 @@ class StatementReconcilerTest {
     @Test
     fun `probable match is exported with a note`() {
         val existing = listOf(
-            transaction("a", LocalDate.of(2025, 11, 16), "Life Style International", 725_214),
+            transaction("a", LocalDate.of(2025, 11, 16), "Life Style International", 725_214)
         )
         val session = session(existing)
 
         val result = session.reconcile(
             statement(listOf(row(LocalDate.of(2025, 11, 19), "EMI LIFE STYLE INTERNATIONAL", 725_214))),
             YearMonth.of(2025, 11),
-            YearMonth.of(2025, 11),
+            YearMonth.of(2025, 11)
         )
 
         assertEquals(1, result.outcome.probable)
@@ -161,15 +169,18 @@ class StatementReconcilerTest {
                 "HDFC Bank Cardmember",
                 5_823_500,
                 direction = Direction.NON_EXPENSE,
-                last4 = null,
-            ),
+                last4 = null
+            )
         )
         val session = session(existing)
 
         val result = session.reconcile(
             ParsedStatement(
-                "card.pdf", StatementKind.HDFC_CARD, "2205",
-                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 15),
+                "card.pdf",
+                StatementKind.HDFC_CARD,
+                "2205",
+                LocalDate.of(2026, 1, 1),
+                LocalDate.of(2026, 1, 15),
                 listOf(
                     StatementRow(
                         date = LocalDate.of(2026, 1, 1),
@@ -179,12 +190,12 @@ class StatementReconcilerTest {
                         direction = Direction.NON_EXPENSE,
                         reference = "00000000001201020518950",
                         kind = StatementKind.HDFC_CARD,
-                        accountLast4 = "2205",
-                    ),
-                ),
+                        accountLast4 = "2205"
+                    )
+                )
             ),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         assertEquals(0, result.outcome.matched)
@@ -200,8 +211,8 @@ class StatementReconcilerTest {
                 "HDFC Bank Cardmember",
                 9_490_900,
                 direction = Direction.NON_EXPENSE,
-                last4 = "2205",
-            ),
+                last4 = "2205"
+            )
         )
         val session = session(existing)
 
@@ -212,12 +223,12 @@ class StatementReconcilerTest {
                         LocalDate.of(2026, 2, 1),
                         "CREDIT CARD PAYMENTNet Banking",
                         9_490_900,
-                        Direction.NON_EXPENSE,
-                    ),
-                ),
+                        Direction.NON_EXPENSE
+                    )
+                )
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         assertEquals(1, result.outcome.matched)
@@ -234,8 +245,8 @@ class StatementReconcilerTest {
                 9_490_900,
                 direction = Direction.NON_EXPENSE,
                 last4 = "6479",
-                instrument = Instrument.BANK,
-            ),
+                instrument = Instrument.BANK
+            )
         )
         val session = session(existing)
 
@@ -246,12 +257,12 @@ class StatementReconcilerTest {
                         LocalDate.of(2026, 2, 1),
                         "CREDIT CARD PAYMENTNet Banking",
                         9_490_900,
-                        Direction.NON_EXPENSE,
-                    ),
-                ),
+                        Direction.NON_EXPENSE
+                    )
+                )
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         assertEquals(0, result.outcome.matched)
@@ -269,8 +280,8 @@ class StatementReconcilerTest {
                 9_490_900,
                 direction = Direction.NON_EXPENSE,
                 last4 = null,
-                instrument = Instrument.BANK,
-            ),
+                instrument = Instrument.BANK
+            )
         )
         val session = session(existing)
 
@@ -281,12 +292,12 @@ class StatementReconcilerTest {
                         LocalDate.of(2026, 2, 1),
                         "CREDIT CARD PAYMENTNet Banking",
                         9_490_900,
-                        Direction.NON_EXPENSE,
-                    ),
-                ),
+                        Direction.NON_EXPENSE
+                    )
+                )
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         assertEquals(0, result.outcome.matched)
@@ -304,12 +315,12 @@ class StatementReconcilerTest {
                         LocalDate.of(2025, 12, 1),
                         "CREDIT CARD PAYMENTNet Banking",
                         2_498_900,
-                        Direction.NON_EXPENSE,
-                    ),
-                ),
+                        Direction.NON_EXPENSE
+                    )
+                )
             ),
             YearMonth.of(2025, 12),
-            YearMonth.of(2025, 12),
+            YearMonth.of(2025, 12)
         )
 
         assertEquals(1, result.outcome.missing)
@@ -321,7 +332,7 @@ class StatementReconcilerTest {
     @Test
     fun `one app row is used only once across the queue`() {
         val existing = listOf(
-            transaction("a", LocalDate.of(2025, 11, 16), "Life Style International", 725_214),
+            transaction("a", LocalDate.of(2025, 11, 16), "Life Style International", 725_214)
         )
         val session = session(existing)
 
@@ -329,11 +340,11 @@ class StatementReconcilerTest {
             statement(
                 listOf(
                     row(LocalDate.of(2025, 11, 16), "EMI LIFE STYLE INTERNATIONAL", 725_214),
-                    row(LocalDate.of(2025, 11, 16), "EMI LIFE STYLE INTERNATIONAL", 725_214),
-                ),
+                    row(LocalDate.of(2025, 11, 16), "EMI LIFE STYLE INTERNATIONAL", 725_214)
+                )
             ),
             YearMonth.of(2025, 11),
-            YearMonth.of(2025, 11),
+            YearMonth.of(2025, 11)
         )
 
         assertEquals(1, result.outcome.matched)
@@ -347,7 +358,7 @@ class StatementReconcilerTest {
         val result = session.reconcile(
             statement(listOf(row(LocalDate.of(2025, 10, 31), "OUTSIDE", 10_000))),
             YearMonth.of(2025, 11),
-            YearMonth.of(2025, 11),
+            YearMonth.of(2025, 11)
         )
 
         assertEquals(0, result.outcome.parsedRows)
@@ -359,8 +370,8 @@ class StatementReconcilerTest {
     private val icici = SimpleAccountDirectory(
         listOf(
             Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870"),
-            Account("icici-card", "ICICI", AccountKind.CREDIT_CARD, "8002"),
-        ),
+            Account("icici-card", "ICICI", AccountKind.CREDIT_CARD, "8002")
+        )
     )
 
     private fun iciciCardStatement(rows: List<StatementRow>) = ParsedStatement(
@@ -369,7 +380,7 @@ class StatementReconcilerTest {
         accountLast4 = "8002",
         periodStart = LocalDate.of(2025, 12, 29),
         periodEnd = LocalDate.of(2026, 1, 28),
-        rows = rows,
+        rows = rows
     )
 
     private fun iciciRow(
@@ -378,7 +389,7 @@ class StatementReconcilerTest {
         amountMinor: Long,
         direction: Direction = Direction.EXPENSE,
         kind: StatementKind = StatementKind.ICICI_CARD,
-        last4: String = "8002",
+        last4: String = "8002"
     ) = StatementRow(
         date = date,
         time = null,
@@ -387,7 +398,7 @@ class StatementReconcilerTest {
         direction = direction,
         reference = null,
         kind = kind,
-        accountLast4 = last4,
+        accountLast4 = last4
     )
 
     @Test
@@ -404,16 +415,16 @@ class StatementReconcilerTest {
                 instrument = Instrument.CREDIT_CARD,
                 category = Categories.Uncategorized,
                 institution = Institution("icici", "ICICI", "8002"),
-                occurredAt = LocalDate.of(2026, 1, 23).atTime(12, 0).atZone(AppZone).toInstant(),
-            ),
+                occurredAt = LocalDate.of(2026, 1, 23).atTime(12, 0).atZone(AppZone).toInstant()
+            )
         )
 
         val result = ReconcileSession(existing, icici).reconcile(
             iciciCardStatement(
-                listOf(iciciRow(LocalDate.of(2026, 1, 23), "AMAZON PAY IN GROCERY", 34_880)),
+                listOf(iciciRow(LocalDate.of(2026, 1, 23), "AMAZON PAY IN GROCERY", 34_880))
             ),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         assertEquals(1, result.outcome.matched)
@@ -425,7 +436,7 @@ class StatementReconcilerTest {
         val result = ReconcileSession(emptyList(), icici).reconcile(
             iciciCardStatement(emptyList()).copy(accountLast4 = "9999"),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         assertEquals("Account ICICI 9999 is not confirmed.", result.outcome.error)
@@ -440,12 +451,12 @@ class StatementReconcilerTest {
                         LocalDate.of(2026, 1, 1),
                         "INFINITY PAYMENT RECEIVED, THANK YOU",
                         95_500,
-                        Direction.NON_EXPENSE,
-                    ),
-                ),
+                        Direction.NON_EXPENSE
+                    )
+                )
             ),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         assertEquals(Direction.NON_EXPENSE, result.mismatches.single().direction)
@@ -468,12 +479,12 @@ class StatementReconcilerTest {
                         "MMT/IMPS/600117154242/TOICICI/CARD PAYMENT",
                         45_000_00,
                         kind = StatementKind.ICICI_SAVINGS,
-                        last4 = "4870",
-                    ),
-                ),
+                        last4 = "4870"
+                    )
+                )
             ),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         assertEquals(Direction.NON_EXPENSE, result.mismatches.single().direction)
@@ -492,8 +503,8 @@ class StatementReconcilerTest {
         val directory = SimpleAccountDirectory(
             listOf(
                 Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870"),
-                masked,
-            ),
+                masked
+            )
         )
         val existing = listOf(
             Transaction(
@@ -505,8 +516,8 @@ class StatementReconcilerTest {
                 instrument = Instrument.UPI,
                 category = Categories.Uncategorized,
                 institution = Institution("icici", "ICICI", "870"),
-                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant(),
-            ),
+                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant()
+            )
         )
 
         val result = ReconcileSession(existing, directory).reconcile(
@@ -522,12 +533,12 @@ class StatementReconcilerTest {
                         "JITA RAM UPI/JITA RAM/paytmqr6ujqkc@/NO REMARKS/YES BANK L/0",
                         1_000,
                         kind = StatementKind.ICICI_SAVINGS,
-                        last4 = "4870",
-                    ),
-                ),
+                        last4 = "4870"
+                    )
+                )
             ),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         assertEquals(1, result.outcome.matched)
@@ -537,7 +548,7 @@ class StatementReconcilerTest {
     @Test
     fun `a two digit mask still finds the account`() {
         val directory = SimpleAccountDirectory(
-            listOf(Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870")),
+            listOf(Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870"))
         )
         val existing = listOf(
             Transaction(
@@ -549,8 +560,8 @@ class StatementReconcilerTest {
                 instrument = Instrument.UPI,
                 category = Categories.Uncategorized,
                 institution = Institution("icici", "ICICI", "70"),
-                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant(),
-            ),
+                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant()
+            )
         )
 
         val result = ReconcileSession(existing, directory).reconcile(
@@ -566,12 +577,12 @@ class StatementReconcilerTest {
                         "blinkit.rzp@hdf UPI",
                         45_300,
                         kind = StatementKind.ICICI_SAVINGS,
-                        last4 = "4870",
-                    ),
-                ),
+                        last4 = "4870"
+                    )
+                )
             ),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         assertEquals(1, result.outcome.matched)
@@ -580,7 +591,7 @@ class StatementReconcilerTest {
     @Test
     fun `a mask that is not a tail of the account does not match`() {
         val directory = SimpleAccountDirectory(
-            listOf(Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870")),
+            listOf(Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870"))
         )
         val existing = listOf(
             Transaction(
@@ -592,8 +603,8 @@ class StatementReconcilerTest {
                 instrument = Instrument.UPI,
                 category = Categories.Uncategorized,
                 institution = Institution("icici", "ICICI", "9999"),
-                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant(),
-            ),
+                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant()
+            )
         )
 
         val result = ReconcileSession(existing, directory).reconcile(
@@ -609,12 +620,12 @@ class StatementReconcilerTest {
                         "blinkit.rzp@hdf UPI",
                         45_300,
                         kind = StatementKind.ICICI_SAVINGS,
-                        last4 = "4870",
-                    ),
-                ),
+                        last4 = "4870"
+                    )
+                )
             ),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         assertEquals(0, result.outcome.matched)
@@ -624,7 +635,7 @@ class StatementReconcilerTest {
     @Test
     fun `a short mask on a different bank is not a match`() {
         val directory = SimpleAccountDirectory(
-            listOf(Account("hdfc-savings", "HDFC", AccountKind.SAVINGS, "6479")),
+            listOf(Account("hdfc-savings", "HDFC", AccountKind.SAVINGS, "6479"))
         )
         val existing = listOf(
             Transaction(
@@ -636,8 +647,8 @@ class StatementReconcilerTest {
                 instrument = Instrument.UPI,
                 category = Categories.Uncategorized,
                 institution = Institution("icici", "ICICI", "479"),
-                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant(),
-            ),
+                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant()
+            )
         )
 
         val result = ReconcileSession(existing, directory).reconcile(
@@ -656,12 +667,12 @@ class StatementReconcilerTest {
                         direction = Direction.EXPENSE,
                         reference = null,
                         kind = StatementKind.HDFC_SAVINGS,
-                        accountLast4 = "6479",
-                    ),
-                ),
+                        accountLast4 = "6479"
+                    )
+                )
             ),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         assertEquals(0, result.outcome.matched)
@@ -671,7 +682,7 @@ class StatementReconcilerTest {
     @Test
     fun `one trailing digit is too weak to identify an account`() {
         val directory = SimpleAccountDirectory(
-            listOf(Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870")),
+            listOf(Account("icici-savings", "ICICI", AccountKind.SAVINGS, "4870"))
         )
         val existing = listOf(
             Transaction(
@@ -683,8 +694,8 @@ class StatementReconcilerTest {
                 instrument = Instrument.UPI,
                 category = Categories.Uncategorized,
                 institution = Institution("icici", "ICICI", "0"),
-                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant(),
-            ),
+                occurredAt = LocalDate.of(2026, 1, 1).atTime(9, 30).atZone(AppZone).toInstant()
+            )
         )
 
         val result = ReconcileSession(existing, directory).reconcile(
@@ -700,12 +711,12 @@ class StatementReconcilerTest {
                         "blinkit.rzp@hdf UPI",
                         45_300,
                         kind = StatementKind.ICICI_SAVINGS,
-                        last4 = "4870",
-                    ),
-                ),
+                        last4 = "4870"
+                    )
+                )
             ),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         assertEquals(0, result.outcome.matched)
@@ -730,12 +741,12 @@ class StatementReconcilerTest {
                         "MMT/IMPS/1234",
                         45_300,
                         kind = StatementKind.ICICI_SAVINGS,
-                        last4 = "4870",
-                    ),
-                ),
+                        last4 = "4870"
+                    )
+                )
             ),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         val mismatch = result.mismatches.single()
@@ -756,12 +767,12 @@ class StatementReconcilerTest {
                     iciciRow(
                         LocalDate.of(2026, 1, 5),
                         "AMAZON",
-                        45_300,
-                    ).copy(time = LocalTime.of(16, 55)),
-                ),
+                        45_300
+                    ).copy(time = LocalTime.of(16, 55))
+                )
             ),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         val mismatch = result.mismatches.single()
@@ -770,7 +781,7 @@ class StatementReconcilerTest {
     }
 
     private fun sbiCard(accountLast4: String) = SimpleAccountDirectory(
-        listOf(Account("sbi-$accountLast4", "SBI", AccountKind.CREDIT_CARD, accountLast4)),
+        listOf(Account("sbi-$accountLast4", "SBI", AccountKind.CREDIT_CARD, accountLast4))
     )
 
     private fun sbiTransaction(
@@ -778,7 +789,7 @@ class StatementReconcilerTest {
         date: LocalDate,
         merchant: String,
         amountMinor: Long,
-        last4: String,
+        last4: String
     ) = Transaction(
         id = id,
         merchant = merchant,
@@ -788,7 +799,7 @@ class StatementReconcilerTest {
         instrument = Instrument.CREDIT_CARD,
         category = Categories.Uncategorized,
         institution = Institution("sbi", "SBI", last4),
-        occurredAt = date.atTime(18, 8).atZone(AppZone).toInstant(),
+        occurredAt = date.atTime(18, 8).atZone(AppZone).toInstant()
     )
 
     private fun sbiCardStatement(masked: String, rows: List<StatementRow>) = ParsedStatement(
@@ -797,13 +808,13 @@ class StatementReconcilerTest {
         accountLast4 = masked,
         periodStart = LocalDate.of(2026, 1, 23),
         periodEnd = LocalDate.of(2026, 2, 22),
-        rows = rows,
+        rows = rows
     )
 
     private fun sbiCardRow(
         date: LocalDate,
         description: String,
-        amountMinor: Long,
+        amountMinor: Long
     ) = StatementRow(
         date = date,
         time = null,
@@ -812,7 +823,7 @@ class StatementReconcilerTest {
         direction = Direction.EXPENSE,
         reference = null,
         kind = StatementKind.SBI_CARD,
-        accountLast4 = "55",
+        accountLast4 = "55"
     )
 
     @Test
@@ -820,17 +831,17 @@ class StatementReconcilerTest {
         // The card statement masks the number as XXXX XXXX XXXX XX55, so the catalogue is
         // searched for the one card whose four digits end with them (D90, D92).
         val existing = listOf(
-            sbiTransaction("a", LocalDate.of(2026, 2, 2), "Example Merchant", 132_000, "2655"),
+            sbiTransaction("a", LocalDate.of(2026, 2, 2), "Example Merchant", 132_000, "2655")
         )
         val session = ReconcileSession(existing, sbiCard("2655"))
 
         val result = session.reconcile(
             sbiCardStatement(
                 "55",
-                listOf(sbiCardRow(LocalDate.of(2026, 2, 2), "UPI-EXAMPLE MERCHANT", 132_000)),
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 2), "UPI-EXAMPLE MERCHANT", 132_000))
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         assertEquals(null, result.outcome.error)
@@ -842,24 +853,24 @@ class StatementReconcilerTest {
         val directory = SimpleAccountDirectory(
             listOf(
                 Account("one", "SBI", AccountKind.CREDIT_CARD, "2655"),
-                Account("two", "SBI", AccountKind.CREDIT_CARD, "7755"),
-            ),
+                Account("two", "SBI", AccountKind.CREDIT_CARD, "7755")
+            )
         )
         val session = ReconcileSession(emptyList(), directory)
 
         val result = session.reconcile(
             sbiCardStatement(
                 "55",
-                listOf(sbiCardRow(LocalDate.of(2026, 2, 2), "UPI-EXAMPLE MERCHANT", 132_000)),
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 2), "UPI-EXAMPLE MERCHANT", 132_000))
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         assertEquals(
             "More than one SBI account ends in 55. Its four digits are needed to tell " +
                 "them apart.",
-            result.outcome.error,
+            result.outcome.error
         )
     }
 
@@ -870,10 +881,10 @@ class StatementReconcilerTest {
         val result = session.reconcile(
             sbiCardStatement(
                 "99",
-                listOf(sbiCardRow(LocalDate.of(2026, 2, 2), "UPI-EXAMPLE MERCHANT", 132_000)),
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 2), "UPI-EXAMPLE MERCHANT", 132_000))
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         assertEquals("Account SBI 99 is not confirmed.", result.outcome.error)
@@ -888,10 +899,10 @@ class StatementReconcilerTest {
         val result = session.reconcile(
             sbiCardStatement(
                 "55",
-                listOf(sbiCardRow(LocalDate.of(2026, 2, 2), "UPI-EXAMPLE MERCHANT", 132_000)),
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 2), "UPI-EXAMPLE MERCHANT", 132_000))
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         val mismatch = result.mismatches.single()
@@ -912,19 +923,23 @@ class StatementReconcilerTest {
         val session = ReconcileSession(
             listOf(
                 sbiTransaction(
-                    "a", LocalDate.of(2026, 1, 22), "Hallisanthevegetables", 68_000, "2655",
-                ),
+                    "a",
+                    LocalDate.of(2026, 1, 22),
+                    "Hallisanthevegetables",
+                    68_000,
+                    "2655"
+                )
             ),
-            sbiCard("2655"),
+            sbiCard("2655")
         )
 
         val result = session.reconcile(
             sbiCardStatement(
                 "55",
-                listOf(sbiCardRow(LocalDate.of(2026, 1, 22), "HALLI SANTHE VEGETABLE IN", 68_000)),
+                listOf(sbiCardRow(LocalDate.of(2026, 1, 22), "HALLI SANTHE VEGETABLE IN", 68_000))
             ),
             YearMonth.of(2026, 1),
-            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 1)
         )
 
         assertEquals(1, result.outcome.matched)
@@ -940,7 +955,7 @@ class StatementReconcilerTest {
             sbiTransaction("a", LocalDate.of(2026, 2, 13), "Nnrsupermarket", 21_000, "2655"),
             sbiTransaction("b", LocalDate.of(2026, 2, 18), "Trentlimited", 39_900, "2655"),
             sbiTransaction("c", LocalDate.of(2026, 2, 18), "Zudioaunitoftrent", 95_600, "2655"),
-            sbiTransaction("d", LocalDate.of(2026, 2, 21), "Ramdevmedical", 17_500, "2655"),
+            sbiTransaction("d", LocalDate.of(2026, 2, 21), "Ramdevmedical", 17_500, "2655")
         )
         val session = ReconcileSession(existing, sbiCard("2655"))
 
@@ -951,11 +966,11 @@ class StatementReconcilerTest {
                     sbiCardRow(LocalDate.of(2026, 2, 13), "NNR SUPER MARKET IN", 21_000),
                     sbiCardRow(LocalDate.of(2026, 2, 18), "TRENT LIMITED IN", 39_900),
                     sbiCardRow(LocalDate.of(2026, 2, 18), "ZUDIO A UNIT OF TRENT IN", 95_600),
-                    sbiCardRow(LocalDate.of(2026, 2, 21), "UPI-RAMDEV MEDICAL", 17_500),
-                ),
+                    sbiCardRow(LocalDate.of(2026, 2, 21), "UPI-RAMDEV MEDICAL", 17_500)
+                )
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         assertEquals(4, result.outcome.matched)
@@ -969,19 +984,23 @@ class StatementReconcilerTest {
         val session = ReconcileSession(
             listOf(
                 sbiTransaction(
-                    "a", LocalDate.of(2026, 2, 6), "Urbanhometel", 1_656_000, "2655",
-                ),
+                    "a",
+                    LocalDate.of(2026, 2, 6),
+                    "Urbanhometel",
+                    1_656_000,
+                    "2655"
+                )
             ),
-            sbiCard("2655"),
+            sbiCard("2655")
         )
 
         val result = session.reconcile(
             sbiCardStatement(
                 "55",
-                listOf(sbiCardRow(LocalDate.of(2026, 2, 6), "UPI-URBAN HOMETEL", 1_656_000)),
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 6), "UPI-URBAN HOMETEL", 1_656_000))
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         assertEquals(1, result.outcome.matched)
@@ -993,18 +1012,18 @@ class StatementReconcilerTest {
         // against a different card would hide a genuinely missing transaction.
         val session = ReconcileSession(
             listOf(
-                sbiTransaction("a", LocalDate.of(2026, 2, 13), "Nnrsupermarket", 21_000, "9999"),
+                sbiTransaction("a", LocalDate.of(2026, 2, 13), "Nnrsupermarket", 21_000, "9999")
             ),
-            sbiCard("2655"),
+            sbiCard("2655")
         )
 
         val result = session.reconcile(
             sbiCardStatement(
                 "55",
-                listOf(sbiCardRow(LocalDate.of(2026, 2, 13), "NNR SUPER MARKET IN", 21_000)),
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 13), "NNR SUPER MARKET IN", 21_000))
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         assertEquals(0, result.outcome.matched)
@@ -1018,9 +1037,9 @@ class StatementReconcilerTest {
         // within a week carries those amounts.
         val session = ReconcileSession(
             listOf(
-                sbiTransaction("a", LocalDate.of(2026, 2, 11), "Croma", 1_899_900, "2655"),
+                sbiTransaction("a", LocalDate.of(2026, 2, 11), "Croma", 1_899_900, "2655")
             ),
-            sbiCard("2655"),
+            sbiCard("2655")
         )
 
         val result = session.reconcile(
@@ -1028,11 +1047,11 @@ class StatementReconcilerTest {
                 "55",
                 listOf(
                     sbiCardRow(LocalDate.of(2026, 2, 11), "SAI KRISHNA SERVICE ST IN", 43_467),
-                    sbiCardRow(LocalDate.of(2026, 2, 21), "UPI-Avighna Enterprises", 199_325),
-                ),
+                    sbiCardRow(LocalDate.of(2026, 2, 21), "UPI-Avighna Enterprises", 199_325)
+                )
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         assertEquals(0, result.outcome.matched)
@@ -1052,18 +1071,18 @@ class StatementReconcilerTest {
         // be confirmed rather than reported - the same risk savings statements have always had.
         val session = ReconcileSession(
             listOf(
-                sbiTransaction("a", LocalDate.of(2026, 2, 11), "Croma", 43_467, "2655"),
+                sbiTransaction("a", LocalDate.of(2026, 2, 11), "Croma", 43_467, "2655")
             ),
-            sbiCard("2655"),
+            sbiCard("2655")
         )
 
         val result = session.reconcile(
             sbiCardStatement(
                 "55",
-                listOf(sbiCardRow(LocalDate.of(2026, 2, 11), "SAI KRISHNA SERVICE ST IN", 43_467)),
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 11), "SAI KRISHNA SERVICE ST IN", 43_467))
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         assertEquals(1, result.outcome.matched)
@@ -1076,18 +1095,18 @@ class StatementReconcilerTest {
         // their own, and the payee does not agree, so the row stays for review.
         val session = ReconcileSession(
             listOf(
-                sbiTransaction("a", LocalDate.of(2026, 2, 8), "Croma", 43_467, "2655"),
+                sbiTransaction("a", LocalDate.of(2026, 2, 8), "Croma", 43_467, "2655")
             ),
-            sbiCard("2655"),
+            sbiCard("2655")
         )
 
         val result = session.reconcile(
             sbiCardStatement(
                 "55",
-                listOf(sbiCardRow(LocalDate.of(2026, 2, 11), "SAI KRISHNA SERVICE ST IN", 43_467)),
+                listOf(sbiCardRow(LocalDate.of(2026, 2, 11), "SAI KRISHNA SERVICE ST IN", 43_467))
             ),
             YearMonth.of(2026, 2),
-            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 2)
         )
 
         assertEquals(0, result.outcome.matched)

@@ -45,13 +45,13 @@ object Categories {
         Bills, Business, Charity, Dining, Entertainment, Gifts, Groceries, Health,
         Household, Income, Insurance, Interior, Investment, Kids, Learning, Loan,
         Maintenance, Others, PersonalCare, Refund, Rent, Shopping, Transfers,
-        Transport, Travel, Vehicle, Wages, Withdrawals, Uncategorized,
+        Transport, Travel, Vehicle, Wages, Withdrawals, Uncategorized
     )
 
     /** Old names that should now resolve to a workbook category. */
     private val legacyNames: Map<String, Category> = mapOf(
         "Food" to Dining,
-        "Education" to Learning,
+        "Education" to Learning
     )
 
     /** Exact name first (case-insensitive), then the two retired names. */
