@@ -31,6 +31,7 @@ android {
             // Keep release builds obfuscated (Sonar kotlin:S7204). Debug is the
             // sideloaded build and is unaffected.
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
