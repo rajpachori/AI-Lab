@@ -1,15 +1,15 @@
 ﻿{
-  "generatedAt": "2026-12-15T15:17:24Z",
+  "generatedAt": "2026-12-15T17:25:00Z",
   "source": "Local Jenkins controller 2.580.3, job expense-manager-verify",
   "note": "Fallback for tools/dashboard.ps1 when JENKINS_URL, JENKINS_USER and JENKINS_API_TOKEN are not set. Rewritten whenever the job is queried; the dashboard shows this timestamp so staleness is visible.",
   "job": "expense-manager-verify",
   "url": "http://localhost:8080/job/expense-manager-verify/",
   "lastBuild": {
-    "number": 17,
+    "number": 18,
     "result": "SUCCESS",
-    "durationSec": 425,
-    "timestamp": "2026-12-15T15:09:43Z",
-    "revision": "ade4a08ad13731b1d6f2db72e6834fb672d35e60"
+    "durationSec": 304,
+    "timestamp": "2026-12-15T17:19:41Z",
+    "revision": "220a873f65beefa6caa50cd897bbf1220bf186a5"
   },
   "tests": {
     "total": 465,
@@ -19,6 +19,7 @@
     "skipped": 0
   },
   "recent": [
+    { "number": 18, "result": "SUCCESS", "durationSec": 304 },
     { "number": 17, "result": "SUCCESS", "durationSec": 425 },
     { "number": 16, "result": "FAILURE", "durationSec": 675 },
     { "number": 15, "result": "FAILURE", "durationSec": 357 },

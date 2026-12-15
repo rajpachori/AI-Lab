@@ -18,7 +18,7 @@ configuration at all yet) and the accuracy gates below.
 | ③ | Git/GitHub (MCP) | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ④ | Local build, lint & test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ⑤ | CI - pipeline & quality gate (MCP) | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
-| ⑥ | CI - automated UI & device testing (MCP) | **done (D118, D119, D120, D121, D123)** | Maestro CLI 2.14.0; `tools/run-maestro.ps1`; Jenkins build #17 green with 4/4 flows; merged JUnit, per-flow JUnit and debug bundles archived and linked from the dashboard |
+| ⑥ | CI - automated UI & device testing (MCP) | **done (D118, D119, D120, D121, D123)** | Maestro CLI 2.14.0; `tools/run-maestro.ps1`; Jenkins build #18 green with 4/4 flows; merged JUnit, per-flow JUnit and debug bundles archived and linked from the dashboard |
 | ⑦ | CD - release pipeline | not started | Signing, versioned artifact, distribution; refined later |
 
 Numbering changed at D113 (2026-12-15): Jira intake (①) and architecture/design (②) were added
@@ -395,7 +395,7 @@ is `http://localhost:8080` - use the same host the controller is configured with
 ## ⑥ CI - automated UI & device testing (MCP)
 
 **Done (D118, D119, D120, D121).** Maestro CLI 2.14.0 runs locally on the Android
-emulator and in Jenkins. Four flows pass locally and in Jenkins build #17: `smoke.yaml`
+emulator and in Jenkins. Four flows pass locally and in Jenkins build #18: `smoke.yaml`
 (fresh install), `tree.yaml` (seeded totals and period rows), `add-cash-expense.yaml`
 (manual Cash Expense through save to the December list) and `transaction-info.yaml` (open a
 seeded row and return to the list). `tools/run-maestro.ps1` reads each flow's
@@ -424,7 +424,7 @@ the Step 6 card on the dashboard links straight to it:
 | Flow definitions | `maestro/<flow>.yaml` | repository | steps and the `# Requires fixture scenario:` header |
 
 The Jenkins post block publishes the merged report with the unit tests as JUnit (so the job
-page keeps one trend: 461 unit tests plus 4 UI flows = 465 in build #17) and archives
+page keeps one trend: 461 unit tests plus 4 UI flows = 465 in build #18) and archives
 `build-artifacts/maestro/**` so failure screenshots, command traces and logcat survive the
 workspace wipe. The dashboard CI card splits the merged count (`461 unit tests ·
 4 UI flows`); live mode classifies Maestro's `Test Suite` suite, while
