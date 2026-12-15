@@ -361,6 +361,21 @@ tr:last-child td { border-bottom: none; }
 td.key, th.key { font-family: "Cascadia Mono", Consolas, monospace; white-space: nowrap; font-size: 12.5px; }
 .strip { height: 6px; border-radius: 3px; background: #E2E8F0; overflow: hidden; margin-top: 11px; }
 .strip > span { display: block; height: 100%; background: var(--pass); }
+.steps { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.steps-head, .step > summary { display: grid; grid-template-columns: 26px 38px minmax(160px, 1fr) 190px; gap: 10px; align-items: center; padding: 10px 13px; }
+.steps-head { background: #F1F5F9; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
+.steps-head span:last-child { text-align: right; }
+.step { border-top: 1px solid #EEF2F7; }
+.step > summary { cursor: pointer; list-style: none; }
+.step > summary::-webkit-details-marker { display: none; }
+.step .marker { font-family: Consolas, monospace; font-size: 17px; font-weight: 700; color: var(--control); text-align: center; line-height: 1; }
+.step .marker::before { content: "+"; }
+.step[open] .marker::before { content: "-"; }
+.step .num { color: var(--muted); font-weight: 700; font-size: 14px; }
+.step .name { font-weight: 700; }
+.step .state { text-align: right; }
+.step-body { padding: 0 13px 16px 87px; }
+.step-body .lead { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
 footer { padding: 0 30px 34px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
 .muted { color: var(--muted); }
 '@
@@ -380,23 +395,12 @@ $headWhen = if ($headParts.Count -ge 3) { $headParts[2] } else { '' }
 [void]$sb.AppendLine("<div class=""sub"">$(Esc $headWhen) &middot; v$(Esc $apk.VersionName) (code $(Esc $apk.VersionCode)) &middot; $($greenCount.Count) of 4 gates green</div>")
 [void]$sb.AppendLine('</header><main>')
 
-# --- delivery pipeline
-[void]$sb.AppendLine('<h2>Delivery Pipeline</h2>')
-if ($steps.Count -gt 0) {
-    [void]$sb.AppendLine('<table><tr><th>Step</th><th>Integration</th><th>State</th><th>What it does</th></tr>')
-    foreach ($s in $steps) {
-        $state = $s.State.ToLowerInvariant()
-        $kind = if ($state -like '*done*') { 'pass' } elseif ($state -like '*not started*') { 'idle' } else { 'warn' }
-        [void]$sb.AppendLine("<tr><td>$(Esc $s.Number)</td><td><strong>$(Esc $s.Name)</strong></td><td>$(Badge $s.State $kind)</td><td class=""muted"">$(Esc $s.Notes)</td></tr>")
-    }
-    [void]$sb.AppendLine('</table>')
-    [void]$sb.AppendLine('<div class="detail">Read from <code>docs/pipeline.md</code>, so the page and the plan cannot disagree.</div>')
-} else {
-    [void]$sb.AppendLine('<div class="card">No step table found in docs/pipeline.md</div>')
-}
+# Each step's detail is rendered into its own buffer, then nested under the step row.
+$page = $sb
+$sb = New-Object System.Text.StringBuilder
 
-# --- gates
-[void]$sb.AppendLine("<h2>Gates <span class=""src"" title=""$(Esc $buildDir)"">last local build</span></h2><div class=""grid"">")
+# --- gates (step 4: local harness)
+[void]$sb.AppendLine('<div class="grid">')
 
 [void]$sb.AppendLine('<div class="card"><h3>Unit tests</h3>')
 if ($tests.Ran) {
@@ -447,8 +451,10 @@ if ($apk.Present) {
 }
 [void]$sb.AppendLine('</div></div>')
 
-# --- continuous integration
-[void]$sb.AppendLine('<h2>Continuous integration <span class="src">on Jenkins, from a clean checkout of origin/main</span></h2>')
+$gatesHtml = $sb.ToString()
+$sb = New-Object System.Text.StringBuilder
+
+# --- continuous integration (step 5: CI)
 if ($ci.Number -gt 0) {
     $ciAsOf = if ($ci.AsOf) { ([datetime]$ci.AsOf).ToLocalTime().ToString('yyyy-MM-dd HH:mm') } else { 'unknown' }
     $ciKind = if ($ci.Result -eq 'SUCCESS') { 'pass' } else { 'fail' }
@@ -488,8 +494,11 @@ if ($ci.Number -gt 0) {
     [void]$sb.AppendLine('<div class="card">No CI runs recorded. Set <code>JENKINS_URL</code>, <code>JENKINS_USER</code> and <code>JENKINS_API_TOKEN</code>, or write <code>docs/ci-snapshot.json</code>.</div>')
 }
 
-# --- jira
-[void]$sb.AppendLine('<h2>Jira board</h2><div class="grid">')
+$ciHtml = $sb.ToString()
+$sb = New-Object System.Text.StringBuilder
+
+# --- jira (step 1: intake)
+[void]$sb.AppendLine('<div class="grid">')
 $asOf = if ($jira.AsOf) { ([datetime]$jira.AsOf).ToLocalTime().ToString('yyyy-MM-dd HH:mm') } else { 'unknown' }
 $jiraKind = if ($jira.Open -eq 0) { 'pass' } elseif ($jira.InProgress -gt 0) { 'info' } else { 'idle' }
 [void]$sb.AppendLine('<div class="card"><h3>Work items</h3>')
@@ -517,17 +526,22 @@ if ($jira.OpenItems.Count -gt 0) {
     [void]$sb.AppendLine('</table></div>')
 }
 
+$jiraHtml = $sb.ToString()
+$sb = New-Object System.Text.StringBuilder
+
 if ($jira.Recent.Count -gt 0) {
-    [void]$sb.AppendLine('<h2>Recently closed</h2><table><tr><th class="key">Key</th><th>Summary</th><th>Closed</th></tr>')
+    [void]$sb.AppendLine('<div style="margin-top:14px"><table><tr><th class="key">Key</th><th>Summary</th><th>Closed</th></tr>')
     foreach ($r in $jira.Recent) {
         $when = if ($r.updated) { ([datetime]$r.updated).ToLocalTime().ToString('MMM d, HH:mm') } else { '' }
         [void]$sb.AppendLine("<tr><td class=""key"">$(Esc $r.key)</td><td>$(Esc $r.summary)</td><td class=""muted"">$(Esc $when)</td></tr>")
     }
-    [void]$sb.AppendLine('</table>')
+    [void]$sb.AppendLine('</table></div>')
 }
 
-# --- commits
-[void]$sb.AppendLine('<h2>Recent commits</h2>')
+$recentHtml = $sb.ToString()
+$sb = New-Object System.Text.StringBuilder
+
+# --- commits (step 3: git)
 if ($git.Commits.Count -gt 0) {
     [void]$sb.AppendLine('<table><tr><th class="key">Commit</th><th>Message</th><th>When</th></tr>')
     foreach ($commit in $git.Commits) {
@@ -537,6 +551,33 @@ if ($git.Commits.Count -gt 0) {
         [void]$sb.AppendLine("<tr><td class=""key"">$(Esc $parts[0])</td><td>$(Esc $parts[1])</td><td class=""muted"">$(Esc $when)</td></tr>")
     }
     [void]$sb.AppendLine('</table>')
+}
+
+$commitsHtml = $sb.ToString()
+
+# --- delivery pipeline
+$sb = $page
+[void]$sb.AppendLine('<h2>Delivery Pipeline</h2>')
+if ($steps.Count -gt 0) {
+    [void]$sb.AppendLine('<div class="steps"><div class="steps-head"><span></span><span>Step</span><span>Integration</span><span>State</span></div>')
+    $stepIndex = 0
+    foreach ($s in $steps) {
+        $stepIndex++
+        $state = $s.State.ToLowerInvariant()
+        $kind = if ($state -like '*done*') { 'pass' } elseif ($state -like '*not started*') { 'idle' } else { 'warn' }
+        $body = switch ($stepIndex) {
+            1 { "$jiraHtml$recentHtml" }
+            3 { $commitsHtml }
+            4 { $gatesHtml }
+            5 { $ciHtml }
+            default { '' }
+        }
+        [void]$sb.AppendLine("<details class=""step""><summary><span class=""marker""></span><span class=""num"">$(Esc $s.Number)</span><span class=""name"">$(Esc $s.Name)</span><span class=""state"">$(Badge $s.State $kind)</span></summary><div class=""step-body""><div class=""lead"">$(Esc $s.Notes)</div>$body</div></details>")
+    }
+    [void]$sb.AppendLine('</div>')
+    [void]$sb.AppendLine('<div class="detail">Read from <code>docs/pipeline.md</code>, so the page and the plan cannot disagree.</div>')
+} else {
+    [void]$sb.AppendLine('<div class="card">No step table found in docs/pipeline.md</div>')
 }
 
 [void]$sb.AppendLine('</main><footer>')
