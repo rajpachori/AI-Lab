@@ -17,7 +17,7 @@ configuration at all yet) and the accuracy gates below.
 | ② | Architecture and design | **done** | `docs/architecture.md` (v1 as built, D115), `docs/architecture-target.md` (deferred S11/S12), `docs/requirements.md`, `docs/api-contract.md` and the decision log (D01–D115); UI/UX tokens and palette in `ui/theme` |
 | ③ | Git/GitHub (MCP) | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ④ | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
-| ⑤ | CI — pipeline and quality gate | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
+| ⑤ | CI — pipeline and quality gate (MCP) | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
 | ⑥ | CI — automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
 | ⑦ | CD — release pipeline | not started | Signing, versioned artifact, distribution; refined later |
 
@@ -124,7 +124,7 @@ lowercase route *builder*, which the compiler rejected.
 gate enforces layout but not width. Raising `max_line_length` later is a deliberate
 commit, not an accident of adopting the tool.
 
-## ⑤ CI — pipeline and quality gate
+## ⑤ CI — pipeline and quality gate (MCP)
 
 The CI umbrella: the gates and the carriers that run them. Step ④ is the same commands executed
 locally, and step ⑥ joins this group as its own row once built so its state stays visible.
