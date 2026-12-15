@@ -8,7 +8,8 @@
     "number": 12,
     "result": "SUCCESS",
     "durationSec": 298,
-    "timestamp": "2026-12-15T07:01:19Z"
+    "timestamp": "2026-12-15T07:01:19Z",
+    "revision": "7a06f6936bf2c044d9ea2b25260b1c4854564627"
   },
   "tests": {
     "total": 461,

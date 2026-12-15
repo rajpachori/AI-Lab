@@ -261,7 +261,7 @@ if ($snapshot) {
 # renders when Jenkins is off. The token is never stored in the repository.
 $ci = [pscustomobject]@{
     Source = 'none'; AsOf = ''; Job = ''; Url = ''
-    Number = 0; Result = ''; DurationSec = 0; Tests = 0; Failures = 0; Skipped = 0; Recent = @()
+    Number = 0; Result = ''; DurationSec = 0; Tests = 0; Failures = 0; Skipped = 0; Revision = ''; Recent = @()
 }
 $ciSnapshotPath = Join-Path $projectRoot 'docs\ci-snapshot.json'
 $ciSnapshot = $null
@@ -276,7 +276,7 @@ if ($env:JENKINS_URL -and $env:JENKINS_USER -and $env:JENKINS_API_TOKEN) {
         $ciHeaders = @{ Authorization = "Basic $pair"; Accept = 'application/json' }
         $ciBase = $env:JENKINS_URL.TrimEnd('/')
         $ciJob = if ($ciSnapshot -and $ciSnapshot.job) { $ciSnapshot.job } else { 'expense-manager-verify' }
-        $lb = Invoke-RestMethod -Uri "$ciBase/job/$ciJob/lastBuild/api/json?tree=number,result,duration,url" -Headers $ciHeaders -TimeoutSec 20
+        $lb = Invoke-RestMethod -Uri "$ciBase/job/$ciJob/lastBuild/api/json?tree=number,result,duration,url,actions%5BlastBuiltRevision%5BSHA1%5D%5D" -Headers $ciHeaders -TimeoutSec 20
         $ci.Source = 'live'
         $ci.AsOf = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mmZ')
         $ci.Job = $ciJob
@@ -284,6 +284,12 @@ if ($env:JENKINS_URL -and $env:JENKINS_USER -and $env:JENKINS_API_TOKEN) {
         $ci.Number = $lb.number
         $ci.Result = $lb.result
         $ci.DurationSec = [math]::Round($lb.duration / 1000)
+        foreach ($action in @($lb.actions)) {
+            if ($action.lastBuiltRevision -and $action.lastBuiltRevision.SHA1) {
+                $ci.Revision = $action.lastBuiltRevision.SHA1
+                break
+            }
+        }
         # A build that died before the tests ran has no report; that is not an error here.
         # Note: TestResult exports passCount, not totalCount - asking for totalCount
         # returns the field missing rather than an error, which silently reads as zero.
@@ -313,6 +319,7 @@ if (-not $ciLive) {
             $ci.Number = $ciSnapshot.lastBuild.number
             $ci.Result = $ciSnapshot.lastBuild.result
             $ci.DurationSec = $ciSnapshot.lastBuild.durationSec
+            $ci.Revision = $ciSnapshot.lastBuild.revision
         }
         if ($ciSnapshot.tests) {
             $ci.Tests = $ciSnapshot.tests.total
@@ -407,11 +414,12 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine("<style>$css</style></head><body>")
 
 $headParts = $git.Head -split "`t"
+$headHash = if ($headParts.Count -ge 1 -and $headParts[0]) { $headParts[0] } else { 'unknown' }
 $headWhen = if ($headParts.Count -ge 3) { $headParts[2] } else { '' }
 
 [void]$sb.AppendLine('<header>')
 [void]$sb.AppendLine('<h1>Governance Dashboard - Expense Manager</h1>')
-[void]$sb.AppendLine("<div class=""sub"">$(Esc $headWhen) &middot; v$(Esc $apk.VersionName) (code $(Esc $apk.VersionCode)) &middot; $($greenCount.Count) of 4 gates green</div>")
+[void]$sb.AppendLine("<div class=""sub"">$(Esc $headWhen) &middot; v$(Esc $apk.VersionName) (code $(Esc $apk.VersionCode)) &middot; $($greenCount.Count) of 4 gates green &middot; HEAD <code>$(Esc $headHash)</code></div>")
 [void]$sb.AppendLine('</header><main>')
 
 # Each step's detail is rendered into its own buffer, then nested under the step row.
@@ -482,12 +490,26 @@ if ($ci.Number -gt 0) {
     $ciDur = if ($ciMins -gt 0) { "$($ciMins)m $($ciSecs)s" } else { "$($ciSecs)s" }
     $ciNoFailures = ($ci.Failures -eq 0)
     $ciLink = if ($ci.Url) { "<a href=""$(Esc $ci.Url)"">open on Jenkins</a>" } else { '' }
+    $ciShort = if ($ci.Revision) { $ci.Revision.Substring(0, [Math]::Min(7, $ci.Revision.Length)) } else { '' }
+    $ciSame = $ci.Revision -and $ci.Revision.StartsWith($headHash)
+    $ciRevKind = if ($ciSame) { 'pass' } else { 'warn' }
+    $ciRevLabel = if ($ciSame) { 'matches HEAD' } else { 'not HEAD' }
+    $ciRevDetail = if ($ci.Revision) {
+        "<div class=""detail"">revision <code>$(Esc $ciShort)</code> $(Badge $ciRevLabel $ciRevKind)</div>"
+    } else {
+        "<div class=""detail"">$(Badge 'revision unknown' 'idle')</div>"
+    }
+    $ciWarning = if ($ci.Revision -and -not $ciSame) {
+        "<div class=""card"" style=""border-color:#FCA5A5;background:#FEF2F2;margin-bottom:14px""><div class=""detail"">This build ran on <code>$(Esc $ciShort)</code>, but HEAD is <code>$(Esc $headHash)</code>. CI evidence belongs to an earlier commit; re-run the job before treating it as release evidence.</div></div>"
+    } else { '' }
 
+    [void]$sb.AppendLine($ciWarning)
     [void]$sb.AppendLine('<div class="grid">')
     [void]$sb.AppendLine('<div class="card"><h3>Last build</h3>')
     [void]$sb.AppendLine("<div class=""big"">#$(Num $ci.Number)<span class=""unit""> $ciDur</span></div>")
     [void]$sb.AppendLine("<div class=""detail"">$(Badge $ci.Result $ciKind) $(Esc $ci.Job)</div>")
     [void]$sb.AppendLine("<div class=""detail"">$ciLink</div>")
+    [void]$sb.AppendLine($ciRevDetail)
     [void]$sb.AppendLine("<div class=""detail"">$(Badge $ci.Source 'info') as of $(Esc $ciAsOf)</div></div>")
 
     [void]$sb.AppendLine('<div class="card"><h3>Tests on the runner</h3>')

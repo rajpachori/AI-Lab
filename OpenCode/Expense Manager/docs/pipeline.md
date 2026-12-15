@@ -177,6 +177,11 @@ resolved under **LAB-118 (D111)**:
 - `kotlin:S5332`: the two SAX feature URIs in `TableReader.kt` are parser identifiers, not
   network endpoints; marked `// NOSONAR` with that rationale.
 
+**Release evidence is per commit (D114).** The CI card shows the build revision and flags it
+when it differs from `HEAD`; `docs/ci-snapshot.json` records `lastBuild.revision`. A version
+name is not an identifier because documentation-only commits keep the same `versionName`.
+Per-release history is deferred.
+
 **Traps.**
 - The scanner warns `No input file found for ...\lint-baseline.xml` because the Android Lint
   report only holds the `LintBaseline` hint on the baseline file; harmless.
