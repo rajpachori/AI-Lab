@@ -42,6 +42,9 @@ sonar {
         // JGit blame on this checkout intermittently throws MissingObjectException;
         // blame is optional metadata, so keep the analysis deterministic without SCM.
         property("sonar.scm.disabled", "true")
+        // src/debug holds the Maestro fixture seam only (absent from release builds), so
+        // it is test tooling rather than production code for the quality gate.
+        property("sonar.exclusions", "**/src/debug/**")
     }
 }
 

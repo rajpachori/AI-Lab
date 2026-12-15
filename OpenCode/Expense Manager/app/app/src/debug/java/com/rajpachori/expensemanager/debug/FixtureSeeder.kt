@@ -1,8 +1,8 @@
 package com.rajpachori.expensemanager.debug
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.rajpachori.expensemanager.data.Fixtures
 import com.rajpachori.expensemanager.data.accounts.AccountCatalogue
 import com.rajpachori.expensemanager.data.accounts.AccountKind
@@ -60,7 +60,6 @@ object FixtureSeeder {
         val accounts: Int
     )
 
-    @SuppressLint("ApplySharedPref")
     fun seed(context: Context, scenario: String): Seeded {
         require(scenario == SCENARIO_DEFAULT || scenario == SCENARIO_EMPTY) {
             "Unknown fixture scenario: $scenario"
@@ -75,36 +74,33 @@ object FixtureSeeder {
         }
     }
 
-    @SuppressLint("ApplySharedPref")
     private fun reset(context: Context) {
         context.filesDir.listFiles()?.forEach { it.deleteRecursively() }
-        prefs(context, PREFS_MAIN).edit().clear().commit()
-        prefs(context, PREFS_DRIVE_BACKUP).edit().clear().commit()
-        prefs(context, PREFS_SMS_ONBOARDING).edit().clear().commit()
+        prefs(context, PREFS_MAIN).edit(commit = true) { clear() }
+        prefs(context, PREFS_DRIVE_BACKUP).edit(commit = true) { clear() }
+        prefs(context, PREFS_SMS_ONBOARDING).edit(commit = true) { clear() }
     }
 
-    @SuppressLint("ApplySharedPref")
     private fun suppressFirstRunDialogs(context: Context) {
-        prefs(context, PREFS_SMS_ONBOARDING).edit()
-            .putBoolean(KEY_DISCLOSURE_SHOWN, true)
-            .commit()
-        prefs(context, PREFS_DRIVE_BACKUP).edit()
-            .putBoolean(KEY_PROMPTED, true)
-            .commit()
+        prefs(context, PREFS_SMS_ONBOARDING).edit(commit = true) {
+            putBoolean(KEY_DISCLOSURE_SHOWN, true)
+        }
+        prefs(context, PREFS_DRIVE_BACKUP).edit(commit = true) {
+            putBoolean(KEY_PROMPTED, true)
+        }
     }
 
-    @SuppressLint("ApplySharedPref")
     private fun seedMainPreferences(context: Context) {
         val main = prefs(context, PREFS_MAIN)
         // Seeded rows are already in post-repair shape, and the device inbox must not
         // leak into a fixture run. Move the SMS cutoff to today and mark the inbox as
         // scanned so only a deliberate later SMS flow can import messages.
-        main.edit()
-            .putBoolean(KEY_DEMO_CLEARED, true)
-            .putBoolean(KEY_SUFFIX_DATE_REPAIR, true)
-            .putBoolean(KEY_MIDNIGHT_TIME_REPAIR, true)
-            .putBoolean(KEY_INBOX_TIME_REPAIR, true)
-            .commit()
+        main.edit(commit = true) {
+            putBoolean(KEY_DEMO_CLEARED, true)
+            putBoolean(KEY_SUFFIX_DATE_REPAIR, true)
+            putBoolean(KEY_MIDNIGHT_TIME_REPAIR, true)
+            putBoolean(KEY_INBOX_TIME_REPAIR, true)
+        }
         ImportCutoffStore(main).advanceTo(LocalDate.now(AppZone))
         SmsScanStore(main).markScanned(Instant.now())
     }
