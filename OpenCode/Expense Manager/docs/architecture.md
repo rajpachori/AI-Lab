@@ -1,190 +1,209 @@
-**SOLUTION ARCHITECTURE**
+# Solution Architecture - Expense Manager (v1 as built)
 
-**Expense Manager Android App**
-
-Service-Based Architecture Proposal
-
-| DOCUMENT VERSION<br>1.0 | ARCHITECTURE STYLE<br>Service-Based / Layered | BACKEND DEPLOYMENT<br>Single application |
-|---|---|---|
-
-
-# 1. Executive Recommendation
-
-Adopt a modular, service-based architecture implemented as a single ASP.NET Core backend application. Organize the application into distinct business services and layers, but deploy and operate the backend as one application initially. This gives the Expense Manager clear separation of responsibilities without introducing the deployment, networking and operational overhead of Microservices.
-
-> Architecture decision
->
-> One Android app + one ASP.NET Core backend + one relational database. Business services are logical modules within the backend, not independently deployed services.
-
-
-The application will collect relevant transaction SMS messages with user consent, extract transaction details, identify the financial institution, classify the transaction as income or expense, assign a category, and make the resulting records available through the four-screen user journey.
-
-# 2. Architecture Overview
-
-> ANDROID APPLICATION
->
-> Kotlin UI \| SMS permission and ingestion \| Local preferences / secure storage \| REST API client
-
-
-**↓ HTTPS / REST + JWT**
-
-> ASP.NET CORE API / PRESENTATION LAYER
->
-> Controllers \| DTO validation \| Authentication / authorization \| API versioning
-
-
-**↓**
-
-| SMS Processing<br>Filter, parse and normalize transaction messages | Institution Identification<br>Resolve bank / card / wallet / UPI provider |
+| Field | Value |
 |---|---|
-| Transaction Management<br>Create, update, deduplicate and retrieve records | Categorization<br>Assign merchant and expense category |
-| Income / Expense Classification<br>Determine debit, credit, refund or transfer | Expense Aggregation & Reporting<br>Calculate All / year / month totals |
+| Scope | Android application, device-only |
+| Status | As-built for v0.17.16 (D115) |
+| Target architecture | [architecture-target.md](architecture-target.md) - deferred to S11/S12 |
+| Authority | [decisions.md](decisions.md) outranks this document; where they disagree, the decision log wins |
 
+This document describes the system that actually ships in v1. The original
+service-based proposal (one Android app + one ASP.NET Core backend + one relational
+database) is preserved in [architecture-target.md](architecture-target.md). It is a
+design target, not current behaviour: v1 has **no server** (D10) and **no login**
+(D34).
 
-**↓**
+## 1. Architecture overview
 
-> DATA ACCESS LAYER
->
-> Repositories \| Entity Framework Core \| Unit of Work / database transactions \| Query projections
+The app is a single Kotlin/Jetpack Compose Android application. Everything - UI,
+domain rules, SMS parsing, statement reconciliation, storage, backup and export - runs
+on the device. There is no backend process, no network API and no SQLite/Room
+database.
 
+```text
++---------------------------------------------------------------+
+| UI layer                     app/.../ui/                       |
+| Compose screens + ViewModels, navigation, theme tokens         |
+| tree, transactions, detail, add, bulk, search, reconcile,     |
+| accounts, terms                                                |
++------------------------------+--------------------------------+
+                               | state / events
++---------------------------------------------------------------+
+| Domain model                 app/.../model/                    |
+| Transaction, Direction, Category, SourceSms, ParseStatus,      |
+| PaymentSource, PeriodSelection, Summary, Scope, ...            |
++------------------------------+--------------------------------+
+                               | repository + pure logic
++---------------------------------------------------------------+
+| Data layer                   app/.../data/                     |
+| AppGraph (composition root), TransactionRepository,            |
+| sms, imports, reconcile, accounts, backup, export, storage    |
++------------------------------+--------------------------------+
+                               | JSON snapshot / SAF
 
-**↓**
++---------------------------------------------------------------+
+| Device storage                                                 |
+| Versioned atomic JSON snapshot in app files dir (D10);         |
+| Android Auto Backup; user-linked backup document via SAF (D28) |
++---------------------------------------------------------------+
+```
 
-> SHARED RELATIONAL DATABASE
->
-> Users \| Institutions \| Transactions \| Categories \| Merchant mappings \| Processing metadata
+No network calls are made by the app itself. Backup writes to a user-selected
+Storage Access Framework document (typically in Google Drive) without a Google OAuth
+client (D60).
 
+## 2. Components and responsibilities
 
-*Cross-cutting: logging · monitoring · configuration · encryption · audit trail*
+### 2.1 App entry and composition
 
-# 3. Application Components and Responsibilities
+| Component | Responsibility |
+|---|---|
+| `MainActivity` | Hosts Compose content and triggers `AppGraph` initialisation from the first screen so a large snapshot never blocks the first frame. |
+| `ExpenseManagerApplication` | Application class; composition root is initialised lazily. |
+| `data/AppGraph.kt` | Tiny composition root: wires repository, SMS import coordinator, backup manager, categories, accounts, import cutoff and the reconcile draft store. A fresh install starts empty - no mockup fixtures are seeded. |
+| `TransactionRepository` | The data seam. Screens depend on this interface (`summary`, `transactions`, `transaction`, `patch`, `delete`, `addAll`, `clearAll`, `snapshot`, `restoreAll`), not on file formats. |
 
-| **Component**                             | **Primary responsibility**                                                                                                                                   |
-|-------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Android application                       | Login / OTP experience, screen navigation, SMS permission and ingestion, local preferences, secure token storage, API communication.                         |
-| API / presentation layer                  | Expose REST endpoints, validate requests, enforce authentication/authorization, map requests to business services, return consistent responses.              |
-| SMS Processing Service                    | Identify candidate transaction messages, parse fields, normalize dates and amounts, detect message format and parsing confidence.                            |
-| Institution Identification Service        | Identify the bank, card issuer, wallet, UPI provider or other financial institution using sender identifiers, message patterns and known account references. |
-| Transaction Management Service            | Create, retrieve, update and delete/soft-delete transactions; prevent duplicates; support user corrections and transaction detail retrieval.                 |
-| Categorization Service                    | Assign a category such as Health, Shopping, Groceries, Utilities or Travel using merchant mappings, keywords and user corrections.                           |
-| Income / Expense Classification Service   | Determine debit, credit, refund or transfer using message semantics and transaction context. Flag uncertain cases for user review.                           |
-| Expense Aggregation and Reporting Service | Calculate the All, year and month totals used by the Expense Manager tree view and transaction summary screen.                                               |
-| Data access layer                         | Encapsulate database access through repositories and Entity Framework Core; manage transactions, queries and persistence.                                    |
-| Relational database                       | Store users, institution definitions, transactions, categories, merchant mappings, processing status and audit metadata.                                     |
+### 2.2 UI layer
 
-# 4. Key End-to-End Processing Flow
+- `ui/nav/AppNavHost.kt` owns navigation (Navigation Compose). The start destination is
+  the Tree; there is no login screen (D34). Routes cover Tree, Transactions,
+  category-scoped Transactions, Transaction Info, Add Transaction, Bulk Import, Search,
+  Reconcile, Accounts and Terms.
+- Screen packages pair a Compose screen with a ViewModel: `tree`, `transactions`,
+  `detail`, `add`, `bulk`, `search`, `reconcile`, `accounts`, `terms`.
+- `ui/components` holds shared controls (rows, total ring, header, icons, money text,
+  category badge); `ui/charts` holds the category donut and trend bars; `ui/format`
+  holds Indian money and date formatting.
+- `ui/theme` holds `Color.kt`, `Type.kt`, `Dimens.kt` and `Theme.kt`: the Material 3
+  palette (D12, D100), Manrope type scale, spacing/radius/size tokens and the theme.
+  Screens use tokens, not hard-coded colours or sizes.
 
-1.  User signs in using the mobile number and OTP. The backend verifies the OTP and issues an authenticated session/token.
+### 2.3 Domain model
 
-2.  The Android app requests the relevant SMS permission and explains why transaction messages are needed. SMS access must be limited to the agreed scope and consent.
+`model/` contains plain Kotlin types with no Android dependencies:
 
-3.  The app identifies candidate financial transaction messages and submits the required message content or extracted fields to the backend over HTTPS.
+| Type | Meaning |
+|---|---|
+| `Transaction` | A stored row: amount, merchant, direction, category, payment source, timestamp, notes, optional SMS provenance and dedup identity. |
+| `Direction` | Exactly two values: **Expense** and **Non Expense**. `Income` is a category, never a direction. Refunds contribute nothing to any total. |
+| `PaymentSource` | Where the money moved: an account (bank + instrument + last4), cash or wallet. |
+| `Category` / `CategoryTotal` | The category catalogue and per-category aggregates used by the tree and charts. |
+| `SourceSms` | SMS provenance for an imported row, including the deterministic fingerprint (SMS-09) and sender/time metadata. |
+| `ParseStatus` | Includes `NEEDS_REVIEW`: rows shown but never auto-categorised (AC-11). |
+| `Summary`, `PeriodSelection`, `Scope` | Aggregation shapes and the All / year / month period model (TREE-06). |
+| `Institution`, `Instrument`, `AppZone` | Supported institutions, account instrument kinds and app-wide constants. |
 
-4.  The SMS Processing Service parses the sender, amount, currency, transaction date/time, merchant/description, account or card suffix, reference and available balance when present.
+### 2.4 Data layer
 
-5.  The Institution Identification Service resolves the issuing bank or financial institution. Unrecognized senders are retained as unknown rather than assigned an unreliable institution.
+| Package / component | Responsibility |
+|---|---|
+| `data/sms` | `SmsInboxReader` reads only candidate transaction messages with the user's consent (SMS-04); `SmsParser` parses supported bank templates; `SmsImporter` / `SmsImportCoordinator` apply duplicate prevention and import policy; `SmsRepair` handles the one-time stored-row repair; `SmsScanStore` remembers scan state; `SmsCorpus` holds anonymised fixtures. |
+| `data/imports` | `HistoricImporter` replaces the file range through the chosen month only; `BulkImportMatcher` and the bulk flow append without a month prompt; `TableReader` reads spreadsheet-like input; `ImportCutoffStore` records the historic cutoff. |
+| `data/reconcile` | PDF statement reading and reconciliation. `PdfStatementReader` uses PdfBox-Android; `StatementDetector` selects the profile; `HdfcSavingsParser`, `HdfcCardParser`, `IciciSavingsParser`, `IciciCardParser`, `SbiSavingsParser` parse statements; `StatementVerdict` / `StatementOffending` enforce completeness controls; `IdentityGate` blocks rows without a resolved account; `StatementReconciler` and `MerchantSimilarity` match statement rows to app rows. |
+| `data/accounts` | `AccountCatalogue` and `AccountResolver` resolve accounts to `bank | SAVINGS or CREDIT_CARD | last4`; `AccountNumbers`, `AccountRetirement` and `SuffixMatch` manage masked suffixes and retirement. |
+| `data/storage` | `TransactionFileStorage` / `TransactionSnapshot` / `TransactionCodec` implement the versioned atomic JSON snapshot; `ReconcileDraftFileStorage` / `ReconcileDraftSnapshot` persist an in-progress reconcile batch (D76). |
+| `data/backup` | `CreateBackupDocument` and `DriveBackupManager` write a copy after repository changes to a user-selected SAF document; the document is backup-only, while restoring uses Import Transactions or Bulk. Android Auto Backup covers reinstall (D28). |
+| `data/export` | `TransactionExports` formats copy/Excel/PDF rows consistently (D88, D89); `XlsxWriter` writes Excel without POI; `PdfExporter` is a pure Kotlin PDF 1.4 writer. |
+| `data/Categories`, `CategoryStore`, `Institutions`, `SourceAccount`, `Fixtures`, `FakeTransactionRepository` | Catalogue, preference-backed stores, institution/source definitions, test fixtures and the fake repository used by screens/tests. |
 
-6.  The Income / Expense Classification Service determines the transaction direction. Refunds, reversals and transfers should be represented distinctly where the source message supports it.
+## 3. Persistence and runtime model
 
-7.  The Categorization Service assigns a category using known merchant rules, message keywords and user-defined mappings. Low-confidence results are marked for review.
+- **Primary store:** a versioned JSON snapshot in the app's files directory (D10).
+  `TransactionFileStorage` writes to a sibling temp file, flushes with `fsync`, then
+  renames over the real file; a crash mid-write leaves the previous snapshot intact.
+- **Reconcile draft:** a separate versioned JSON snapshot so leaving the Reconcile
+  screen and returning from Accounts does not lose the batch (D76).
+- **Small settings:** stored in `SharedPreferences` (`expense_manager`) and preference
+  stores (demo flag, import cutoff, category/account state).
+- **Backup:** Android Auto Backup covers reinstall; when the user links a backup
+  document through SAF, the same snapshot is written there after mutations (D28).
+  Restoring data uses Import Transactions or Bulk; a hidden JSON restore remains for
+  older snapshots.
+- **Build/run:** one debug APK sideloaded to a device or emulator; minSdk 26, target
+  and compile SDK 37.
 
-8.  The Transaction Management Service checks for duplicates and persists the transaction. A user can correct the institution, category, direction or other editable fields.
+## 4. End-to-end flows
 
-9.  The Expense Aggregation and Reporting Service calculates totals for All, year and month nodes. The UI reads these values through the API.
+### 4.1 SMS import
 
-10. The All Transactions screen lists transactions for the selected period. Selecting a row opens Transaction Info, including the original SMS information where available.
+1. The user grants SMS permission; `SmsInboxReader` selects candidate transaction
+   messages only - unrelated messages are never retained (SMS-04).
+2. `SmsParser` identifies supported sender/institution templates and extracts amount,
+   merchant, date/time (with year), direction and masked account suffix when present.
+3. OTP and marketing traffic is rejected (SMS-04); unknown merchants/categories are
+   still imported and flagged `NEEDS_REVIEW` (AC-11).
+4. `SmsImporter` deduplicates by deterministic fingerprint and transaction attributes
+   (SMS-09, AC-10); re-importing the same batch is idempotent.
+5. Rows persist through `TransactionRepository` into the JSON snapshot.
 
-# 5. Proposed Data Entities
+### 4.2 Manual and bulk input
 
-| **Entity**           | **Representative fields**                                                                                                                                                                               |
-|----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| User                 | UserId, MobileNumber, VerificationStatus, CreatedAt, LastLoginAt                                                                                                                                        |
-| FinancialInstitution | InstitutionId, Name, InstitutionType, SenderPatterns, IsActive                                                                                                                                          |
-| Transaction          | TransactionId, UserId, InstitutionId, Amount, Currency, Direction, TransactionType, Merchant, CategoryId, TransactionDateTime, AccountSuffix, ReferenceNumber, Notes, SourceMessageId, ProcessingStatus |
-| Category             | CategoryId, Name, ParentCategoryId, IsActive                                                                                                                                                            |
-| MerchantMapping      | MappingId, MerchantPattern, NormalizedMerchant, CategoryId, InstitutionId (optional), Confidence / Priority                                                                                             |
-| SmsProcessingRecord  | RecordId, UserId, MessageFingerprint, Sender, ReceivedAt, ParseStatus, ParseVersion, ErrorCode                                                                                                          |
-| UserCategoryRule     | RuleId, UserId, MatchPattern, CategoryId, Priority, IsActive                                                                                                                                            |
+- Add Transaction opens from the Tree/list with amount, merchant, category, direction
+  (Expense / Non Expense), source, date/time and notes.
+- Bulk Import appends rows with no month prompt or replacement; if rows already exist
+  it warns and offers skip/add.
 
-*This is a logical starting model, not a finalized physical database schema. Data types, indexes, retention, relationships and normalization should be confirmed during detailed design.*
+### 4.3 Historic import
 
-# 6. Recommended Technology Stack
+`HistoricImporter` replaces the file range through the chosen month only; later
+months are untouched. Historic duplicate rows are intentional and are not deduped
+(D52).
 
-| **Area**          | **Recommendation**                                                                       |
-|-------------------|------------------------------------------------------------------------------------------|
-| Android client    | Kotlin; Android platform APIs; Jetpack libraries as appropriate                          |
-| Backend           | ASP.NET Core Web API on a supported .NET LTS release                                     |
-| Architecture      | Layered solution with internal business-service modules                                  |
-| Database          | SQL Server or PostgreSQL (select one for the first release)                              |
-| ORM / data access | Entity Framework Core                                                                    |
-| API style         | REST over HTTPS; versioned endpoints; JSON payloads                                      |
-| Authentication    | Mobile OTP verification followed by short-lived access tokens and refresh-token strategy |
-| Hosting           | Azure App Service or equivalent managed application hosting                              |
+### 4.4 Statement reconciliation
 
-# 7. Deployment and Runtime Model
+1. The user picks a bank/credit-card PDF; `PdfStatementReader` extracts text and
+   `StatementDetector` chooses the profile.
+2. The profile parser reads statement rows and running balances. `StatementVerdict`
+   hard-blocks the mismatch Excel when a savings balance chain is invalid or a card
+   has any unparsed `date|time` line.
+3. `IdentityGate` requires every bank/card row to resolve to
+   `bank | SAVINGS or CREDIT_CARD | last4`; unresolved rows block reconciliation.
+   Cash and wallet rows are outside reconciliation entirely.
+4. `StatementReconciler` matches statement rows to app rows using date, time,
+   amount, account/suffix and merchant similarity; probable matches are included in
+   the mismatch export with a note.
+5. The mismatch Excel has ten columns, `CATEGORY = Uncategorized`, and marks card
+   payments and own-account transfers as Non Expense.
 
-- Android application: distributed through the selected Android application channel.
+### 4.5 Aggregation and export
 
-- Backend: one ASP.NET Core application deployment containing controllers, business services and data access code.
+- The Tree aggregates All, year and month totals (TREE-06); refunds contribute
+  nothing; `Income` is a category.
+- List, category and search views share filters and export through clipboard, Excel
+  (`XlsxWriter`) and PDF (`PdfExporter`), all using the same row formatting.
 
-- Database: one managed relational database instance/schema for the application, with backups and access restrictions.
+## 5. Technology stack
 
-- Background work: begin with hosted background processing in the backend application. Do not introduce a separate queueing platform unless measured volume or processing latency requires it.
+| Area | Choice |
+|---|---|
+| Language / platform | Kotlin on Android, minSdk 26, target/compile SDK 37 |
+| Build | Gradle 9.6, AGP 9.5.2 with built-in Kotlin (no `kotlin-android` plugin), Compose compiler plugin |
+| UI | Jetpack Compose (BOM 2026.11.01), Material 3, Navigation Compose, lifecycle ViewModels |
+| Persistence | `kotlinx.serialization` JSON snapshots, `SharedPreferences`; no Room/SQLite |
+| PDF input | PdfBox-Android |
+| PDF/Excel output | Pure Kotlin `PdfExporter` and `XlsxWriter` (no POI) |
+| Tests | JUnit 4 + `kotlinx-coroutines-test`; pure parsing/matching logic kept in `data/` and `model/` |
+| CI | Local Jenkins controller runs the four gates (tests, ktlint, Android Lint errors-only, debug APK) plus SonarQube analysis; see `docs/pipeline.md` |
 
-- Environments: maintain separate Development, Test/UAT and Production configurations, credentials and data stores.
+## 6. Product invariants enforced by this architecture
 
-> Keep the service boundaries logical
->
-> For example, SMS Processing Service and Categorization Service should have separate classes/interfaces and tests, but they do not need separate APIs, databases, containers or deployment pipelines in the initial design.
+- India only: `en-IN`, INR with Indian digit grouping, +91 phone input.
+- No login gate; the app opens on the Tree.
+- Direction is exactly Expense and Non Expense; `Income` is a category.
+- Refunds contribute nothing to any total.
+- Every bank/card row resolves to `bank | SAVINGS or CREDIT_CARD | last4` before
+  reconciliation; unresolved rows block it.
+- Statement completeness hard-blocks the mismatch Excel.
+- Historic import replaces through the chosen month only; bulk import appends.
+- Timestamps always include the year.
+- A missing `last4` cannot be derived from an SMS; it must come from the bank.
 
+## 7. Deferred target and known limitations
 
-# 8. Security, Privacy and Operational Requirements
-
-| **Concern**             | **Requirement / guidance**                                                                                                                                                      |
-|-------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| SMS consent and scope   | Explain the purpose before requesting permission. Process only messages relevant to the supported financial transaction use case; do not access or upload the entire inbox.     |
-| Platform policy gate    | Validate Android SMS permission availability and current Google Play policy eligibility before selecting the distribution approach. Store listing approval must not be assumed. |
-| Data minimization       | Transmit only fields needed to create a transaction. Decide explicitly whether raw SMS text is required; if retained, define purpose, access controls and retention period.     |
-| Transport and storage   | Use HTTPS/TLS for API traffic. Protect tokens and sensitive data at rest; never store OTPs or credentials in application logs.                                                  |
-| Authorization           | Scope every transaction query and mutation to the authenticated user. Enforce ownership in the backend, not only in the Android UI.                                             |
-| Audit and observability | Log processing outcomes, parser version, error codes and important user corrections without logging unnecessary sensitive SMS content.                                          |
-| Duplicate prevention    | Use a message fingerprint and transaction attributes to reduce duplicate records when messages are re-read or synchronized more than once.                                      |
-| Failure handling        | Support retries for transient API/network failures, idempotent submission, and a visible review state for messages that cannot be parsed confidently.                           |
-
-# 9. API Surface - Initial Candidate
-
-| **Method** | **Endpoint**                    | **Purpose**                                                                             |
-|------------|---------------------------------|-----------------------------------------------------------------------------------------|
-| POST       | /api/v1/auth/otp/request        | Request an OTP for the mobile number.                                                   |
-| POST       | /api/v1/auth/otp/verify         | Verify OTP and establish an authenticated session.                                      |
-| POST       | /api/v1/sms/transactions/import | Submit candidate transaction SMS content or extracted transaction data.                 |
-| GET        | /api/v1/transactions            | Retrieve transactions with date, year, month, category and paging filters.              |
-| GET        | /api/v1/transactions/{id}       | Retrieve the transaction details, including SMS information permitted for display.      |
-| PATCH      | /api/v1/transactions/{id}       | Update editable transaction details, such as category, institution, direction or notes. |
-| GET        | /api/v1/expenses/summary        | Retrieve All, year and month expense totals for the tree view.                          |
-| GET        | /api/v1/reference/categories    | Retrieve available categories.                                                          |
-| GET        | /api/v1/reference/institutions  | Retrieve supported financial institutions.                                              |
-
-*Endpoint names are illustrative and should be finalized with the API contract and authentication model.*
-
-# 10. Implementation Phases
-
-| **Phase**                                | **Scope**                                                                                                                               |
-|------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| Phase 1 - Foundation                     | Create Android shell, OTP flow, backend project structure, database schema, authentication and CI/CD for the single backend deployment. |
-| Phase 2 - Transaction ingestion          | Implement SMS permission/consent flow, candidate message selection, parsing, institution identification and duplicate protection.       |
-| Phase 3 - Classification and maintenance | Implement income/expense classification, categories, merchant mappings, manual correction and transaction detail APIs.                  |
-| Phase 4 - Screens and aggregation        | Implement All/year/month totals, All Transactions list, filters and Transaction Info with SMS display.                                  |
-| Phase 5 - Hardening and release          | Complete security/privacy review, SMS policy validation, performance testing, monitoring, backups and staged rollout.                   |
-
-# 11. Decisions to Confirm Before Detailed Design
-
-- Confirm the distribution channel (private/internal or Google Play) and validate SMS permission and policy eligibility before finalizing the ingestion design.
-
-- Choose on-device, backend or hybrid SMS parsing. A hybrid approach can filter candidate messages locally and submit only relevant content for parsing.
-
-- Confirm the first-release financial institutions, sender IDs and SMS formats to be supported.
-
-- Define the treatment of refunds, reversals and transfers between a user’s own accounts in expense totals.
-
-- Confirm first-release support for multiple currencies / devices, SMS retention requirements and the database choice (SQL Server or PostgreSQL).
+- The ASP.NET Core backend, REST API, OTP/JWT authentication and relational database
+  remain the long-term target in [architecture-target.md](architecture-target.md) and
+  are deferred to S11/S12. `docs/api-contract.md` fixes the seam between the on-device
+  implementation and that future backend.
+- Current caveats (unsupported SBI card statements, partial statement controls,
+  clockless rows, account disambiguation and others) are listed under *Known
+  limitations* in [progress.md](progress.md).

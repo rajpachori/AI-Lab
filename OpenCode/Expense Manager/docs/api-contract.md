@@ -1,13 +1,13 @@
 # API Contract — v1
 
 Status: **draft, contractual for the Android client**.
-Derived from [architecture.md](architecture.md) §9 and [requirements.md](requirements.md) §3–§5.
+Derived from [architecture-target.md](architecture-target.md) §9 and [requirements.md](requirements.md) §3–§5.
 Decisions referenced as `Dnn` are in [decisions.md](decisions.md).
 
 In v1 there is **no server** (D10). This contract is implemented twice:
 
-1. **Now** — by `TransactionRepository` on device, returning these exact shapes from Room.
-   A stub/fake implementation backs the screens while they are being built.
+1. **Now** — by `TransactionRepository` on device, returning these exact shapes from the
+   versioned JSON snapshot (D10; no Room in this build). A fake implementation backs tests.
 2. **Stage C** — by the ASP.NET Core backend, at which point the HTTP implementation
    replaces the local one behind the same interface.
 

@@ -19,7 +19,8 @@ server/      ASP.NET Core backend — Stage C only (S11), not present yet
 | Document | What it answers |
 |---|---|
 | [docs/requirements.md](docs/requirements.md) | What the product must do, screen by screen, with IDs (`TREE-06`, `INFO-04`) |
-| [docs/architecture.md](docs/architecture.md) | Intended system shape: client, service boundaries, data model |
+| [docs/architecture.md](docs/architecture.md) | As-built v1 architecture: device-only app, layers, persistence, flows |
+| [docs/architecture-target.md](docs/architecture-target.md) | Deferred target (S11/S12): ASP.NET Core backend, REST API, relational database |
 | [docs/decisions.md](docs/decisions.md) | **Answers to every open question.** Read before writing code |
 | [docs/api-contract.md](docs/api-contract.md) | Data shapes shared by the local repository and the future backend |
 | [docs/progress.md](docs/progress.md) | Where the build is, and what "done" means for the current session |

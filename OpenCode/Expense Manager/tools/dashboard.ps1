@@ -566,10 +566,11 @@ $sb = New-Object System.Text.StringBuilder
 
 # --- architecture and design (step 2)
 $docCards = @(
-    @{ Title = 'Architecture'; File = 'docs\architecture.md'; Note = 'Target shape: one app, one backend, one database' },
+    @{ Title = 'Architecture'; File = 'docs\architecture.md'; Note = 'As-built v1: device-only app, layers, persistence and flows' },
+    @{ Title = 'Target architecture'; File = 'docs\architecture-target.md'; Note = 'Deferred S11/S12: ASP.NET Core backend, REST API, relational database' },
     @{ Title = 'Requirements'; File = 'docs\requirements.md'; Note = 'Screen-by-screen behaviour and acceptance criteria' },
     @{ Title = 'API contract'; File = 'docs\api-contract.md'; Note = 'The seam between the app and the deferred backend' },
-    @{ Title = 'Decision log'; File = 'docs\decisions.md'; Note = 'D01-D113: the answer sheet for every open question' }
+    @{ Title = 'Decision log'; File = 'docs\decisions.md'; Note = 'D01-D115: the answer sheet for every open question' }
 )
 [void]$sb.AppendLine('<div class="grid">')
 foreach ($d in $docCards) {

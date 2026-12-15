@@ -1,11 +1,11 @@
 # Decision Log
 
-Source documents: [requirements.md](requirements.md), [architecture.md](architecture.md).
+Source documents: [requirements.md](requirements.md), [architecture.md](architecture.md) (as-built v1), [architecture-target.md](architecture-target.md) (deferred target).
 Last updated: 2026-12-15.
 
 ## Why this file exists
 
-The PRD leaves 15 questions open (PRD §8) and the architecture leaves 4 more (§11).
+The PRD leaves 15 questions open (PRD §8) and the original architecture proposal leaves 4 more (target §11).
 Every one of them changes code shape. This file is the single answer sheet.
 
 **Rule for every session, human or AI:** if a question is not answered here, do not
@@ -135,6 +135,7 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | D112 | How are the pipeline steps grouped under CI and CD? | Fold the old ④ CI/CD row into ③ "CI — pipeline and quality gate" (Jenkins is the carrier that runs the gates, not a separate step); keep ④ as "CI — automated UI and device testing" as its own row; add ⑤ "CD — release pipeline" as a not-started placeholder. Group by name prefix so the four-column `pipeline.md` table and `dashboard.ps1` parser stay unchanged. | Static analysis and Jenkins are one CI concept: a gate and the runner that executes it. Device testing is also CI but has an independent state (not started), so one merged row would render a green done badge for unbuilt work. Naming CD for a release pipeline that has no signing configuration yet would mislabel the delivery capability. |
 | D113 | Where does the delivery pipeline start, and how is UI/UX design tracked? | Add ① "Jira — work intake and status" (space `LAB`, product label `expense-manager`, Epics → Stories/Bugs, `/ticket` into the PRD) and ② "Architecture and design" (`docs/architecture.md`, `docs/requirements.md`, `docs/api-contract.md`, decision log, UI/UX tokens) ahead of the tooling steps; the old ①–⑤ become ③–⑦. UI/UX design is tracked inside Jira under the feature Epic as Stories/Tasks, with a single cross-cutting design-system Epic only when a change spans releases - not one Epic per screen. | A governance page that starts at "what code exists" hides intake and design, which is where scope and shape are decided; the project already enforces a design gate (nothing invented in code without a `Dxx` row). Design as Epic-per-screen would fragment traceability and inflate the board under D74's team-space model, while attaching it to the feature Epic keeps requirement IDs (TREE-06, INFO-04, AC-10) and design in one place. |
 | D114 | How is a release's pipeline evidence identified? | A release is a commit, not a version string: every piece of evidence (Jenkins build, Sonar analysis, tests, APK) is keyed to the commit SHA. The dashboard shows `HEAD` and flags when the CI build revision differs; `docs/ci-snapshot.json` records `lastBuild.revision`. Per-release history is deferred. | Documentation-only commits keep the same `versionName`, so two commits can share `0.17.16`; a version string cannot identify which evidence belongs to which release. Comparing the build revision with `HEAD` makes staleness visible without storing a history table yet, and the commit SHA is the only identifier Jenkins and Sonar both report. |
+| D115 | Which architecture document is authoritative - the original proposal or the as-built app? | `docs/architecture.md` is rewritten as the **as-built v1** architecture (device-only, no backend, no login, no Room; layers, persistence, flows, invariants). The original service-based proposal is preserved verbatim as `docs/architecture-target.md` with a status banner marking it the deferred S11/S12 target. References in `api-contract.md`, `AGENTS.md`, `README.md`, `pipeline.md` and the dashboard Step 2 are updated. | The proposal described a backend, OTP login and an income/expense classification that decisions D10 and D34 replaced; leaving it under the architecture title misled readers about what ships. Keeping it as the explicit target preserves the long-term S11/S12 design without losing it, and the decision log remains the tie-breaker. |
 
 ## Open questions (must be answered before the session that needs them)
 
@@ -235,3 +236,4 @@ deliberate edit to this file followed by a code change — not a passing assumpt
 | 2026-12-15 | D112: pipeline steps regrouped under CI and CD - old ④ CI/CD folded into ③ CI (Jenkins is the gate carrier); ④ is automated UI and device testing (not started); ⑤ is the CD release pipeline placeholder. |
 | 2026-12-15 | D113: delivery pipeline now starts at Jira intake (①) and architecture/design (②) - seven steps, old ①–⑤ renumbered to ③–⑦; UI/UX design tracked under feature Epics rather than per-screen Epics. |
 | 2026-12-15 | D114: release evidence is keyed to the commit SHA, not `versionName` - dashboard shows HEAD, flags a CI build from another revision, and `docs/ci-snapshot.json` records `lastBuild.revision`; per-release history deferred. |
+| 2026-12-15 | D115: `docs/architecture.md` rewritten as the as-built v1 architecture (device-only, no backend, no login, no Room); original service-based proposal moved to `docs/architecture-target.md` as the deferred S11/S12 target with a status banner; references and dashboard Step 2 cards updated. |

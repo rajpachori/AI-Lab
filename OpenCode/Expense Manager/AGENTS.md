@@ -1,9 +1,10 @@
 # Expense Manager — project instructions
 
 Native Android app (Kotlin + Jetpack Compose) for personal expense tracking in India.
-Data is local-only: no backend, no login, no Room. The ASP.NET Core backend described
-in `docs/architecture.md` is the long-term target (S11/S12) and is **deferred** — do
-not build it.
+Data is local-only: no backend, no login, no Room. `docs/architecture.md` is the
+as-built v1 architecture; the ASP.NET Core backend described in
+`docs/architecture-target.md` is the long-term target (S11/S12) and is **deferred** —
+do not build it.
 
 ## Read first
 

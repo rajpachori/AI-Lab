@@ -14,7 +14,7 @@ configuration at all yet) and the accuracy gates below.
 | # | Step | State | Notes |
 | --- | --- | --- | --- |
 | ① | Jira — work intake and status | **done (D73, D74, D75)** | Space `LAB`, product label `expense-manager`, Epics → Stories/Bugs; `/ticket` ingests into the PRD; dashboard card is live with `JIRA_*` credentials, otherwise the dated snapshot |
-| ② | Architecture and design | **done** | `docs/architecture.md`, `docs/requirements.md`, `docs/api-contract.md` and the decision log (D01–D113); UI/UX tokens and palette in `ui/theme`; target backend deferred (S11/S12) |
+| ② | Architecture and design | **done** | `docs/architecture.md` (v1 as built, D115), `docs/architecture-target.md` (deferred S11/S12), `docs/requirements.md`, `docs/api-contract.md` and the decision log (D01–D115); UI/UX tokens and palette in `ui/theme` |
 | ③ | Git/GitHub MCP | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ④ | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ⑤ | CI — pipeline and quality gate | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
@@ -50,13 +50,15 @@ registered in `opencode.jsonc`; sign in with `/mcps` and the tools appear as
 
 ## ② Architecture and design
 
-**Done.** `docs/architecture.md` records the target shape - one Android app + one ASP.NET
-Core backend + one relational database, with service-based modules in a single deployment -
-and `docs/requirements.md` the screen-by-screen behaviour. `docs/api-contract.md` fixes the
-backend seam. The target backend is deferred to S11/S12 by decision, not missing.
+**Done.** `docs/architecture.md` records the as-built v1 shape - one device-only Kotlin
+app with no backend, no login and no Room (D10, D34), its layers, persistence and flows.
+`docs/architecture-target.md` preserves the deferred target - one Android app + one ASP.NET
+Core backend + one relational database, with service-based modules in a single deployment.
+`docs/requirements.md` holds the screen-by-screen behaviour and `docs/api-contract.md` fixes
+the backend seam. The target backend is deferred to S11/S12 by decision, not missing.
 
 - **Design gate:** if a question is not answered in `docs/decisions.md`, it is not invented in
-  code - it is added to *Open questions* and asked. 112 decisions (D01–D112) are the answer
+  code - it is added to *Open questions* and asked. 115 decisions (D01–D115) are the answer
   sheet.
 - **UI/UX design:** tokens in `ui/theme` (`Color.kt`, `Type.kt`, `Dimens.kt`), Manrope, fixed
   palette (D12, D100), Indian digit grouping through `formatInr`. No hard-coded colours or
