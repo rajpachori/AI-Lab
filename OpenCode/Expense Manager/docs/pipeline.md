@@ -18,7 +18,7 @@ configuration at all yet) and the accuracy gates below.
 | ③ | Git/GitHub (MCP) | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ④ | Local build, lint & test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ⑤ | CI - pipeline & quality gate (MCP) | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
-| ⑥ | CI - automated UI & device testing | **in progress (D118, D119)** | Maestro CLI 2.14.0 locally; `tools/run-maestro.ps1` runs 4 flows green with merged JUnit; Jenkins stage pending |
+| ⑥ | CI - automated UI & device testing | **done (D118, D119, D120, D121)** | Maestro CLI 2.14.0; `tools/run-maestro.ps1`; Jenkins build #17 green with 4/4 flows and merged JUnit |
 | ⑦ | CD - release pipeline | not started | Signing, versioned artifact, distribution; refined later |
 
 Numbering changed at D113 (2026-12-15): Jira intake (①) and architecture/design (②) were added
@@ -394,15 +394,23 @@ is `http://localhost:8080` - use the same host the controller is configured with
 
 ## ⑥ CI - automated UI & device testing
 
-**In progress (D118, D119).** Maestro CLI 2.14.0 runs locally on the Android emulator.
-`tools/run-maestro.ps1` runs all four flows (4/4 green locally): `smoke.yaml` covers a fresh
-install, `tree.yaml` checks seeded totals and period rows, `add-cash-expense.yaml` walks a
-manual Cash Expense through save to the December list, and `transaction-info.yaml` opens a
-seeded row and returns to the list. The runner reads each flow's fixture-scenario header,
-seeds it through the debug-only seam (`src/debug/FixtureActivity`, scenarios `default` and
-`empty`), builds/installs the debug APK, and merges JUnit into
-`build-artifacts/maestro-report.xml`. Next: the Jenkins stage. It belongs to the CI group at
-⑤ but keeps its own row because its state is independent of the Sonar gate.
+**Done (D118, D119, D120, D121).** Maestro CLI 2.14.0 runs locally on the Android
+emulator and in Jenkins. Four flows pass locally and in Jenkins build #17: `smoke.yaml`
+(fresh install), `tree.yaml` (seeded totals and period rows), `add-cash-expense.yaml`
+(manual Cash Expense through save to the December list) and `transaction-info.yaml` (open a
+seeded row and return to the list). `tools/run-maestro.ps1` reads each flow's
+fixture-scenario header, seeds it through the debug-only seam (`src/debug/FixtureActivity`,
+scenarios `default` and `empty`), builds/installs the debug APK, and merges JUnit into
+`build-artifacts/maestro-report.xml`.
+
+The Jenkins `UI tests (Maestro)` stage runs after `SonarQube analysis` with
+`-SkipBuild -Headless -Avd Medium_Phone_API_37.0`. Because the service is `LocalSystem`,
+the stage sets `ANDROID_AVD_HOME` and `ANDROID_USER_HOME` to `C:/Users/rajpa/.android`; the
+runner reuses an online emulator or boots a headless one, reinstalls cleanly when Jenkins'
+debug keystore differs from a local install, and the post block publishes the merged JUnit
+report alongside the unit tests. `src/debug` is excluded from Sonar analysis (D120). It
+belongs to the CI group at ⑤ but keeps its own row because its state is independent of the
+Sonar gate.
 
 ```powershell
 .\tools\run-maestro.ps1

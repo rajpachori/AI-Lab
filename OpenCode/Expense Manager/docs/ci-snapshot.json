@@ -1,15 +1,15 @@
 ﻿{
-  "generatedAt": "2026-12-15T07:07:58Z",
+  "generatedAt": "2026-12-15T15:17:24Z",
   "source": "Local Jenkins controller 2.580.3, job expense-manager-verify",
   "note": "Fallback for tools/dashboard.ps1 when JENKINS_URL, JENKINS_USER and JENKINS_API_TOKEN are not set. Rewritten whenever the job is queried; the dashboard shows this timestamp so staleness is visible.",
   "job": "expense-manager-verify",
   "url": "http://localhost:8080/job/expense-manager-verify/",
   "lastBuild": {
-    "number": 12,
+    "number": 17,
     "result": "SUCCESS",
-    "durationSec": 298,
-    "timestamp": "2026-12-15T07:01:19Z",
-    "revision": "7a06f6936bf2c044d9ea2b25260b1c4854564627"
+    "durationSec": 425,
+    "timestamp": "2026-12-15T15:09:43Z",
+    "revision": "ade4a08ad13731b1d6f2db72e6834fb672d35e60"
   },
   "tests": {
     "total": 461,
@@ -17,13 +17,13 @@
     "skipped": 0
   },
   "recent": [
+    { "number": 17, "result": "SUCCESS", "durationSec": 425 },
+    { "number": 16, "result": "FAILURE", "durationSec": 675 },
+    { "number": 15, "result": "FAILURE", "durationSec": 357 },
+    { "number": 14, "result": "FAILURE", "durationSec": 383 },
+    { "number": 13, "result": "SUCCESS", "durationSec": 145 },
     { "number": 12, "result": "SUCCESS", "durationSec": 298 },
     { "number": 11, "result": "SUCCESS", "durationSec": 388 },
-    { "number": 10, "result": "SUCCESS", "durationSec": 152 },
-    { "number": 9, "result": "FAILURE", "durationSec": 431 },
-    { "number": 8, "result": "SUCCESS", "durationSec": 39 },
-    { "number": 7, "result": "SUCCESS", "durationSec": 41 },
-    { "number": 6, "result": "SUCCESS", "durationSec": 41 },
-    { "number": 5, "result": "SUCCESS", "durationSec": 36 }
+    { "number": 10, "result": "SUCCESS", "durationSec": 152 }
   ]
 }

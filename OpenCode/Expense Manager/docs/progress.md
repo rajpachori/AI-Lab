@@ -39,6 +39,7 @@ Current session: **post-S10.5 feature rounds - v0.17.16** (S11 backend remains d
 | Navigation | 2.10.2 | `navigation-compose`, argument-based period routes |
 | coroutines-test | 1.11.0 | Test-only `Dispatchers.setMain` for ViewModel tests |
 | AVD | `Medium_Phone_API_37.0` | Android 17 x86_64 |
+| Maestro | 2.14.0 | `C:\maestro\bin`; UI flows via `tools/run-maestro.ps1`, Jenkins stage `UI tests (Maestro)` |
 | Build outputs | `%LOCALAPPDATA%\Temp\opencode\em-build\<module>` | Moved off Google Drive, see below |
 
 `./gradlew assembleDebug` from `app/` and APK install verified on the emulator.
