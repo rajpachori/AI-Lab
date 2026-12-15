@@ -617,7 +617,7 @@ $docCards = @(
     @{ Title = 'Target architecture'; File = 'docs\architecture-target.md'; Note = 'Deferred S11/S12: ASP.NET Core backend, REST API, relational database' },
     @{ Title = 'Requirements'; File = 'docs\requirements.md'; Note = 'Screen-by-screen behaviour and acceptance criteria' },
     @{ Title = 'API contract'; File = 'docs\api-contract.md'; Note = 'The seam between the app and the deferred backend' },
-    @{ Title = 'Decision log'; File = 'docs\decisions.md'; Note = 'D01-D116: the answer sheet for every open question' }
+    @{ Title = 'Decision log'; File = 'docs\decisions.md'; Note = 'D01-D117: the answer sheet for every open question' }
 )
 [void]$sb.AppendLine('<div class="grid">')
 foreach ($d in $docCards) {
@@ -672,10 +672,59 @@ if ($steps.Count -gt 0) {
 
 [void]$sb.AppendLine('</section>')
 [void]$sb.AppendLine('<section class="tab-panel" id="panel-finops" role="tabpanel" aria-labelledby="tab-finops" data-panel="finops" hidden>')
-[void]$sb.AppendLine('<div class="card"><h3>FinOps</h3><div class="detail">Structure ready. Cost inventory, renewal dates and free-tier usage will appear here.</div></div>')
+[void]$sb.AppendLine('<div class="grid">')
+[void]$sb.AppendLine('<div class="card"><h3>Monthly total</h3><div class="big">&#8377;18,400<span class="unit"> / month</span></div><div class="detail">Budget &#8377;25,000 &middot; 74% used</div><div class="strip"><span style="width:74%"></span></div></div>')
+[void]$sb.AppendLine('<div class="card"><h3>Model token cost</h3><div class="big">&#8377;11,200<span class="unit"> / month</span></div><div class="detail">12.4M input &middot; 1.7M output tokens</div></div>')
+[void]$sb.AppendLine('<div class="card"><h3>Cloud and infra</h3><div class="big">&#8377;4,200<span class="unit"> / month</span></div><div class="detail">3 usage-based services</div></div>')
+[void]$sb.AppendLine('<div class="card"><h3>Human resource</h3><div class="big">&#8377;3,000<span class="unit"> / month</span></div><div class="detail">6 notional hours &middot; &#8377;500 / hour</div></div>')
+[void]$sb.AppendLine('</div>')
+
+[void]$sb.AppendLine('<h2>Model-wise token cost <span class="src">this month</span></h2>')
+[void]$sb.AppendLine('<table><tr><th>Model</th><th>Provider</th><th>Input tokens</th><th>Output tokens</th><th>Cost</th></tr>')
+[void]$sb.AppendLine('<tr><td class="key">claude-sonnet</td><td>Anthropic</td><td>8.4M</td><td>1.1M</td><td>&#8377;7,100</td></tr>')
+[void]$sb.AppendLine('<tr><td class="key">gpt-5</td><td>OpenAI</td><td>3.1M</td><td>0.4M</td><td>&#8377;3,200</td></tr>')
+[void]$sb.AppendLine('<tr><td class="key">gemini-pro</td><td>Google</td><td>0.9M</td><td>0.2M</td><td>&#8377;900</td></tr>')
+[void]$sb.AppendLine('<tr><td><strong>Total</strong></td><td></td><td><strong>12.4M</strong></td><td><strong>1.7M</strong></td><td><strong>&#8377;11,200</strong></td></tr></table>')
+
+[void]$sb.AppendLine('<h2>Cloud and infrastructure cost</h2>')
+[void]$sb.AppendLine('<table><tr><th>Service</th><th>Provider</th><th>Plan</th><th>Monthly</th><th>Note</th></tr>')
+[void]$sb.AppendLine('<tr><td>Jenkins controller</td><td>Local machine</td><td>Self-hosted</td><td>&#8377;0</td><td>Existing host</td></tr>')
+[void]$sb.AppendLine('<tr><td>GitHub repository</td><td>GitHub</td><td>Free (public)</td><td>&#8377;0</td><td>Actions paused - billing lock</td></tr>')
+[void]$sb.AppendLine('<tr><td>Jira and Confluence</td><td>Atlassian</td><td>Free</td><td>&#8377;0</td><td>Space LAB</td></tr>')
+[void]$sb.AppendLine('<tr><td>SonarQube Cloud</td><td>Sonar</td><td>Free</td><td>&#8377;0</td><td>Public project</td></tr>')
+[void]$sb.AppendLine('<tr><td>Hosted CI runner</td><td>Cloud provider</td><td>Usage-based</td><td>&#8377;4,200</td><td>Planned capacity</td></tr>')
+[void]$sb.AppendLine('<tr><td><strong>Total</strong></td><td></td><td></td><td><strong>&#8377;4,200</strong></td><td></td></tr></table>')
+
+[void]$sb.AppendLine('<h2>Human resource cost</h2>')
+[void]$sb.AppendLine('<table><tr><th>Role</th><th>Hours</th><th>Rate</th><th>Cost</th></tr>')
+[void]$sb.AppendLine('<tr><td>Maintainer</td><td>4 h</td><td>&#8377;500 / h</td><td>&#8377;2,000</td></tr>')
+[void]$sb.AppendLine('<tr><td>Code reviewer</td><td>2 h</td><td>&#8377;500 / h</td><td>&#8377;1,000</td></tr>')
+[void]$sb.AppendLine('<tr><td><strong>Total</strong></td><td><strong>6 h</strong></td><td></td><td><strong>&#8377;3,000</strong></td></tr></table>')
+[void]$sb.AppendLine('<div class="detail" style="margin-top:16px;font-style:italic">Dummy data only - illustrative layout; not real billing, usage or headcount.</div>')
 [void]$sb.AppendLine('</section>')
+
 [void]$sb.AppendLine('<section class="tab-panel" id="panel-compliance" role="tabpanel" aria-labelledby="tab-compliance" data-panel="compliance" hidden>')
-[void]$sb.AppendLine('<div class="card"><h3>Compliance</h3><div class="detail">Structure ready. Controls, evidence and review dates will appear here.</div></div>')
+[void]$sb.AppendLine('<div class="grid">')
+[void]$sb.AppendLine('<div class="card"><h3>Controls met</h3><div class="big">5<span class="unit"> of 10</span></div><div class="detail"><span class="pill pill-pass">Met</span> across 2 frameworks</div></div>')
+[void]$sb.AppendLine('<div class="card"><h3>Open gaps</h3><div class="big">2<span class="unit"> controls</span></div><div class="detail"><span class="pill pill-fail">Gap</span> needs remediation</div></div>')
+[void]$sb.AppendLine('<div class="card"><h3>Partial</h3><div class="big">3<span class="unit"> controls</span></div><div class="detail"><span class="pill pill-warn">Partial</span> evidence incomplete</div></div>')
+[void]$sb.AppendLine('<div class="card"><h3>Last reviewed</h3><div class="big">2026-12-15</div><div class="detail">Next review 2027-03-15</div></div>')
+[void]$sb.AppendLine('</div>')
+
+[void]$sb.AppendLine('<h2>Control status</h2>')
+[void]$sb.AppendLine('<table><tr><th>ID</th><th>Framework</th><th>Control</th><th>Status</th><th>Evidence or gap</th><th>Next review</th></tr>')
+[void]$sb.AppendLine('<tr><td class="key">C-01</td><td>EU AI Act</td><td>Risk classification recorded</td><td><span class="pill pill-pass">Met</span></td><td>Risk register entry</td><td>2027-03-15</td></tr>')
+[void]$sb.AppendLine('<tr><td class="key">C-02</td><td>EU AI Act</td><td>Transparency notice for AI-assisted outputs</td><td><span class="pill pill-warn">Partial</span></td><td>Notice draft only; needs review</td><td>2027-01-31</td></tr>')
+[void]$sb.AppendLine('<tr><td class="key">C-03</td><td>EU AI Act</td><td>Human oversight and review of AI output</td><td><span class="pill pill-pass">Met</span></td><td>Review step recorded in decisions</td><td>2027-03-15</td></tr>')
+[void]$sb.AppendLine('<tr><td class="key">C-04</td><td>EU AI Act</td><td>Data governance and logging</td><td><span class="pill pill-warn">Partial</span></td><td>Retention period not recorded</td><td>2027-01-31</td></tr>')
+[void]$sb.AppendLine('<tr><td class="key">C-05</td><td>EU AI Act</td><td>Technical documentation and model records</td><td><span class="pill pill-fail">Gap</span></td><td>No model card yet</td><td>2027-01-15</td></tr>')
+[void]$sb.AppendLine('<tr><td class="key">C-06</td><td>PCI-DSS</td><td>Store only masked last4, never PAN or CVV</td><td><span class="pill pill-pass">Met</span></td><td>Data model keeps last4 only</td><td>2027-03-15</td></tr>')
+[void]$sb.AppendLine('<tr><td class="key">C-07</td><td>PCI-DSS</td><td>Least-privilege access to pipelines</td><td><span class="pill pill-pass">Met</span></td><td>Restricted Jenkins account</td><td>2027-03-15</td></tr>')
+[void]$sb.AppendLine('<tr><td class="key">C-08</td><td>PCI-DSS</td><td>Secrets kept out of source and logs</td><td><span class="pill pill-pass">Met</span></td><td>Environment-only credentials</td><td>2027-03-15</td></tr>')
+[void]$sb.AppendLine('<tr><td class="key">C-09</td><td>PCI-DSS</td><td>Dependency and vulnerability management</td><td><span class="pill pill-warn">Partial</span></td><td>Metadata locks present; scan cadence informal</td><td>2027-01-31</td></tr>')
+[void]$sb.AppendLine('<tr><td class="key">C-10</td><td>PCI-DSS</td><td>Audit logging and retention</td><td><span class="pill pill-fail">Gap</span></td><td>No central retention policy</td><td>2027-01-15</td></tr>')
+[void]$sb.AppendLine('</table>')
+[void]$sb.AppendLine('<div class="detail" style="margin-top:16px;font-style:italic">Dummy data only - illustrative controls and statuses; not a legal or compliance assessment.</div>')
 [void]$sb.AppendLine('</section>')
 
 [void]$sb.AppendLine('</main><footer>')
