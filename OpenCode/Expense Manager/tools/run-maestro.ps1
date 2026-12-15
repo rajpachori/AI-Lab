@@ -39,6 +39,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$requestedFlows = @()
+if ($Flows) { $requestedFlows = @($Flows) }
 
 $appId = 'com.rajpachori.expensemanager'
 $root = Split-Path -Parent $PSScriptRoot
@@ -201,13 +203,13 @@ function Get-FlowScenario {
     return $null
 }
 
-$flows = @(Get-ChildItem -LiteralPath $FlowDir -Filter '*.yaml' -File | Sort-Object Name)
-if ($Flows -and $Flows.Count -gt 0) {
-    $wanted = @($Flows | ForEach-Object { $_ -replace '\.ya?ml$', '' })
-    $flows = @($flows | Where-Object { $wanted -contains $_.BaseName })
-    if ($flows.Count -eq 0) { throw "No Maestro flows matched -Flows $($Flows -join ', ') in $FlowDir" }
+$flowList = @(Get-ChildItem -LiteralPath $FlowDir -Filter '*.yaml' -File | Sort-Object Name)
+if ($requestedFlows.Count -gt 0) {
+    $wanted = @($requestedFlows | ForEach-Object { $_ -replace '\.ya?ml$', '' })
+    $flowList = @($flowList | Where-Object { $wanted -contains $_.BaseName })
+    if ($flowList.Count -eq 0) { throw "No Maestro flows matched -Flows $($requestedFlows -join ', ') in $FlowDir" }
 }
-if ($flows.Count -eq 0) { throw "No Maestro flows found in $FlowDir" }
+if ($flowList.Count -eq 0) { throw "No Maestro flows found in $FlowDir" }
 
 $maestroOut = Join-Path $OutputDir 'maestro'
 if (Test-Path -LiteralPath $maestroOut) { Remove-Item -LiteralPath $maestroOut -Recurse -Force }
@@ -216,7 +218,7 @@ $combinedPath = Join-Path $OutputDir 'maestro-report.xml'
 
 $results = @()
 $anyFailure = $false
-foreach ($flow in $flows) {
+foreach ($flow in $flowList) {
     $scenario = Get-FlowScenario -Path $flow.FullName
     $base = [System.IO.Path]::GetFileNameWithoutExtension($flow.Name)
     $flowXml = Join-Path $maestroOut ($base + '.xml')
