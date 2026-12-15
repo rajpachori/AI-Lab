@@ -745,7 +745,7 @@ if ($maestro.Ran) {
         if ($f.DebugDir) { $fLinks += "<a href=""$(FileUri $f.DebugDir)"">debug bundle</a>" }
         $fLinkText = if ($fLinks.Count -gt 0) { $fLinks -join ' &middot; ' } else { '<span class="muted">-</span>' }
         $fFileText = if ($f.Flow) { "<code>$(Esc $f.Flow).yaml</code>" } else { '' }
-        [void]$sb.AppendLine("<tr><td>$fFileText<div class=""muted"">$(Esc $f.Name)</div></td><td>$(Esc $fScenario)</td><td>$(Badge $f.Status $fKind)</td><td class=""muted"">$(Duration $f.Seconds)</td><td>$fLinkText</td></tr>")
+        [void]$sb.AppendLine("<tr><td>$fFileText</td><td>$(Esc $f.Name)</td><td>$(Esc $fScenario)</td><td>$(Badge $f.Status $fKind)</td><td class=""muted"">$(Duration $f.Seconds)</td><td>$fLinkText</td></tr>")
     }
     [void]$sb.AppendLine('</table></div>')
 } else {
