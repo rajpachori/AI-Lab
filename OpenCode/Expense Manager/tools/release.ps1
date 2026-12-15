@@ -217,24 +217,30 @@ if ($useDefaultOutput) {
 $tagPushed = $false
 $tagState = 'skipped'
 if (-not $SkipTag) {
-    $existingTag = & git -C $gitRoot rev-list -n 1 $tagName 2>$null
-    if ($LASTEXITCODE -eq 0 -and $existingTag) {
-        $existingTag = $existingTag.Trim()
-        if ($existingTag -ne $head) {
-            throw "Tag $tagName already points to $existingTag, not HEAD $head."
+    $previousEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & git -C $gitRoot show-ref --verify --quiet "refs/tags/$tagName"
+        if ($LASTEXITCODE -eq 0) {
+            $existingTag = ((& git -C $gitRoot rev-list -n 1 $tagName) | Out-String).Trim()
+            if ($existingTag -ne $head) {
+                throw "Tag $tagName already points to $existingTag, not HEAD $head."
+            }
+            Write-Host "Tag $tagName already points at HEAD."
+            $tagState = 'local'
+        } else {
+            & git -C $gitRoot tag -a $tagName $head -m "Expense Manager v$versionName (versionCode $versionCode)"
+            if ($LASTEXITCODE -ne 0) { throw "git tag $tagName failed." }
+            $tagState = 'local'
         }
-        Write-Host "Tag $tagName already points at HEAD."
-        $tagState = 'local'
-    } else {
-        & git -C $gitRoot tag -a $tagName $head -m "Expense Manager v$versionName (versionCode $versionCode)"
-        if ($LASTEXITCODE -ne 0) { throw "git tag $tagName failed." }
-        $tagState = 'local'
-    }
-    if (-not $SkipTagPush) {
-        & git -C $gitRoot push origin $tagName
-        if ($LASTEXITCODE -ne 0) { throw "git push of tag $tagName failed." }
-        $tagPushed = $true
-        $tagState = 'pushed'
+        if (-not $SkipTagPush) {
+            & git -C $gitRoot push origin $tagName
+            if ($LASTEXITCODE -ne 0) { throw "git push of tag $tagName failed." }
+            $tagPushed = $true
+            $tagState = 'pushed'
+        }
+    } finally {
+        $ErrorActionPreference = $previousEap
     }
 }
 
