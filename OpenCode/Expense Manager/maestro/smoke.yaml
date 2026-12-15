@@ -5,6 +5,11 @@ name: Smoke - opens on Tree without login
     clearState: true
 - runFlow:
     when:
+      visible: "Read your bank SMS?"
+    commands:
+      - tapOn: "Not now"
+- runFlow:
+    when:
       visible: "Google Drive backup"
     commands:
       - tapOn: "Close"
