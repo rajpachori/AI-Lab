@@ -484,6 +484,31 @@ class SmsParserTest {
     }
 
     @Test
+    fun `trailing merchant patterns reach the end of the message`() {
+        val received = LocalDateTime.of(2026, 6, 30, 11, 2).atZone(AppZone).toInstant()
+        val cases = listOf(
+            "ICICI Bank Debit Card XX870 spent INR 499 at Kims Hospital B" to "Kims Hospital B",
+            "ICICI Bank Debit Card XX870 spent INR 250 to Sharma Store" to "Sharma Store",
+            "ICICI Bank Debit Card XX870 spent INR 300 towards Swiggy" to "Swiggy",
+            "ICICI Bank Debit Card XX870 spent INR 499 on 30-Jun-26 on Amazon Pay" to "Amazon Pay",
+            "ICICI Bank Debit Card XX870 spent INR 499 merchant: Cafe Coffee Day" to "Cafe Coffee Day",
+            "ICICI Bank A/c XX870 credited INR 500 from Rahul Sharma" to "Rahul Sharma"
+        )
+
+        cases.forEachIndexed { index, (body, expected) ->
+            val transaction = SmsParser.parse(
+                SmsMessage(
+                    id = "trailing-$index",
+                    sender = "ICICIB",
+                    body = body,
+                    receivedAt = received
+                )
+            ) ?: error("expected '$body' to parse")
+            assertEquals("merchant for '$body'", expected, transaction.merchant)
+        }
+    }
+
+    @Test
     fun `same message produces the same id and fingerprint`() {
         val first = parse("sms_phonepe_health")
         val second = parse("sms_phonepe_health")

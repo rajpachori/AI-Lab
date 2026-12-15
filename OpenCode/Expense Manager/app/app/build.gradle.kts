@@ -28,7 +28,9 @@ android {
             enableUnitTestCoverage = true
         }
         release {
-            isMinifyEnabled = false
+            // Keep release builds obfuscated (Sonar kotlin:S7204). Debug is the
+            // sideloaded build and is unaffected.
+            isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

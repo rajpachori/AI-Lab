@@ -20,6 +20,14 @@ plugins {
     alias(libs.plugins.sonarqube)
 }
 
+// Commit resolved dependency versions (gradle.lockfile per project) so a fresh
+// checkout, local or Jenkins, resolves exactly the same graph (Sonar text:S8569).
+allprojects {
+    dependencyLocking {
+        lockAllConfigurations()
+    }
+}
+
 // SonarQube Cloud analysis (step 3 of the pipeline plan). Run explicitly with
 // `.\gradlew.bat sonar`; SONAR_TOKEN comes from the environment, never from the repo.
 // The scanner picks the Android `:app` debug variant's sources, tests and bytecode.
@@ -29,6 +37,11 @@ sonar {
         property("sonar.organization", "rajpachori")
         property("sonar.projectName", "Expense Manager")
         property("sonar.sourceEncoding", "UTF-8")
+        // New code is held to the Sonar way gate; a red analysis now fails the stage.
+        property("sonar.qualitygate.wait", "true")
+        // JGit blame on this checkout intermittently throws MissingObjectException;
+        // blame is optional metadata, so keep the analysis deterministic without SCM.
+        property("sonar.scm.disabled", "true")
     }
 }
 

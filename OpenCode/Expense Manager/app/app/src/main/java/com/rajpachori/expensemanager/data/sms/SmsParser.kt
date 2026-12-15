@@ -113,19 +113,19 @@ object SmsParser {
     )
 
     private val atPattern = Regex(
-        """\bat\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
+        """\bat\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|(?:\s*$))""",
         RegexOption.IGNORE_CASE
     )
     private val toPattern = Regex(
-        """\bto\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
+        """\bto\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|(?:\s*$))""",
         RegexOption.IGNORE_CASE
     )
     private val fromPattern = Regex(
-        """\bfrom\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
+        """\bfrom\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|credited|debited|using|via|for|Ref|UPI)\b|\s*[.,;]|(?:\s*$))""",
         RegexOption.IGNORE_CASE
     )
     private val towardsPattern = Regex(
-        """\b(?:towards|for)\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|using|via|for|Ref|UPI)\b|\s*[.,;]|\s*$)""",
+        """\b(?:towards|for)\s+[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)(?:\s+(?:on|dated|using|via|for|Ref|UPI)\b|\s*[.,;]|(?:\s*$))""",
         RegexOption.IGNORE_CASE
     )
 
@@ -137,7 +137,7 @@ object SmsParser {
     private val dateThenMerchantPattern = Regex(
         """\bon\s+\d{1,2}[-/][A-Za-z0-9]{2,9}[-/]\d{2,4}(?::\d{2}(?::\d{2})?)?\s+(?:on|at)\s+""" +
             """[._-]*([A-Za-z0-9@*][A-Za-z0-9@._&'* -]*?)""" +
-            """(?:\s+(?:on|dated|using|via|for|Ref|UPI|Avl|Available)\b|\s*[.,;]|\s*$)""",
+            """(?:\s+(?:on|dated|using|via|for|Ref|UPI|Avl|Available)\b|\s*[.,;]|(?:\s*$))""",
         RegexOption.IGNORE_CASE
     )
 
@@ -155,7 +155,7 @@ object SmsParser {
         RegexOption.IGNORE_CASE
     )
     private val merchantLabelPattern = Regex(
-        """\b(?:merchant|payee|beneficiary|name)\s*[:\-]\s*([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|using|via|Ref)\b|\s*[.,]|\s*$)""",
+        """\b(?:merchant|payee|beneficiary|name)\s*[:\-]\s*([A-Za-z0-9@][A-Za-z0-9@ &.'-]*?)(?:\s+(?:on|dated|using|via|Ref)\b|\s*[.,]|(?:\s*$))""",
         RegexOption.IGNORE_CASE
     )
     private val infoPattern = Regex(

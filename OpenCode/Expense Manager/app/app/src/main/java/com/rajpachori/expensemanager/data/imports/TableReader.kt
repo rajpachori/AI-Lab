@@ -132,8 +132,9 @@ internal object XlsxTableReader {
         val factory = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = false
             runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
-            runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
-            runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+            // NOSONAR: SAX parser feature identifiers are names, not network endpoints.
+            runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) } // NOSONAR
+            runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) } // NOSONAR
         }
         return factory.newDocumentBuilder().parse(ByteArrayInputStream(bytes))
     }
