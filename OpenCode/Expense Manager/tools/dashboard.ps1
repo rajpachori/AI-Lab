@@ -15,6 +15,7 @@
       git             -> branch, HEAD, ahead/behind, last commits
       docs/pipeline.md        -> the seven pipeline steps and their state
       maestro reports         -> UI flow results, per-flow JUnit and debug bundles
+      build-artifacts/releases -> signed local release history and release.json
       docs/jira-snapshot.json -> the board, when no credentials are present
 
     Jira is the one source that needs a credential. Set JIRA_SITE, JIRA_EMAIL and
@@ -437,6 +438,55 @@ if (Test-Path -LiteralPath $maestroReport) {
     }
 }
 
+# ---------------------------------------------------------------- release
+
+# tools/release.ps1 writes one folder per signed release under
+# build-artifacts/releases/v<version>/: the APK, R8 mapping, release.json and the
+# release smoke evidence. The newest release.json by builtAt is the latest release.
+$release = [pscustomobject]@{ Present = $false; Latest = $null; History = @(); Root = $null }
+$releasesRoot = Join-Path $projectRoot 'build-artifacts\releases'
+if (Test-Path -LiteralPath $releasesRoot) {
+    $releaseEntries = @()
+    foreach ($dir in @(Get-ChildItem -LiteralPath $releasesRoot -Directory)) {
+        $infoPath = Join-Path $dir.FullName 'release.json'
+        if (-not (Test-Path -LiteralPath $infoPath)) { continue }
+        try {
+            $info = Get-Content -LiteralPath $infoPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            $apkPath = $null
+            if ($info.apk -and $info.apk.file) {
+                $candidate = Join-Path $dir.FullName $info.apk.file
+                if (Test-Path -LiteralPath $candidate) { $apkPath = $candidate }
+            }
+            $smokeReportPath = $null
+            if ($info.smoke -and $info.smoke.report) {
+                $candidate = Join-Path $dir.FullName $info.smoke.report
+                if (Test-Path -LiteralPath $candidate) { $smokeReportPath = $candidate }
+            }
+            $mappingPath = $null
+            if ($info.mapping) {
+                $candidate = Join-Path $dir.FullName $info.mapping
+                if (Test-Path -LiteralPath $candidate) { $mappingPath = $candidate }
+            }
+            $releaseEntries += [pscustomobject]@{
+                Dir = $dir.FullName
+                Json = $infoPath
+                Info = $info
+                Apk = $apkPath
+                SmokeReport = $smokeReportPath
+                Mapping = $mappingPath
+                BuiltAt = [string]$info.builtAt
+            }
+        } catch { }
+    }
+    $releaseEntries = @($releaseEntries | Sort-Object BuiltAt -Descending)
+    if ($releaseEntries.Count -gt 0) {
+        $release.Present = $true
+        $release.Latest = $releaseEntries[0]
+        $release.History = $releaseEntries
+        $release.Root = $releasesRoot
+    }
+}
+
 # ---------------------------------------------------------------- html
 
 $testsOk = $tests.Ran -and $tests.Failures -eq 0 -and $tests.Errors -eq 0
@@ -514,6 +564,7 @@ th, td { text-align: left; padding: 9px 13px; border-bottom: 1px solid var(--row
 th { background: var(--head-bg); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
 tr:last-child td { border-bottom: none; }
 td.key, th.key { font-family: "Cascadia Mono", Consolas, monospace; white-space: nowrap; font-size: 12.5px; }
+.hash { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11.5px; overflow-wrap: anywhere; word-break: break-all; }
 .strip { height: 6px; border-radius: 3px; background: var(--strip-bg); overflow: hidden; margin-top: 11px; }
 .strip > span { display: block; height: 100%; background: var(--pass); }
 .steps { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
@@ -780,6 +831,67 @@ if ($maestro.Ran) {
 $maestroHtml = $sb.ToString()
 $sb = New-Object System.Text.StringBuilder
 
+# --- signed release (step 7)
+if ($release.Present) {
+    $rel = $release.Latest
+    $ri = $rel.Info
+    $relSmokeResult = if ($ri.smoke -and $ri.smoke.result) { [string]$ri.smoke.result } else { 'UNKNOWN' }
+    $relSmokeKind = if ($relSmokeResult -eq 'PASS') { 'pass' } elseif ($relSmokeResult -eq 'SKIPPED') { 'warn' } else { 'fail' }
+    $relSizeMb = [math]::Round([double]$ri.apk.sizeBytes / 1MB, 2)
+    $relBuilt = ([string]$ri.builtAt).Replace('T', ' ').Replace('Z', ' UTC')
+    $relTagState = if ($ri.tagState) { [string]$ri.tagState } else { '' }
+    [void]$sb.AppendLine('<div class="grid">')
+
+    [void]$sb.AppendLine('<div class="card"><h3>Latest release</h3>')
+    [void]$sb.AppendLine("<div class=""big"">v$(Esc $ri.versionName)<span class=""unit""> code $($ri.versionCode)</span></div>")
+    [void]$sb.AppendLine("<div class=""detail"">$(Badge $relSmokeResult $relSmokeKind) release smoke</div>")
+    [void]$sb.AppendLine("<div class=""detail"">commit <code>$(Esc $ri.commitShort)</code> &middot; tag <code>$(Esc $ri.tag)</code> $(Esc $relTagState)</div>")
+    [void]$sb.AppendLine("<div class=""detail"">built $(Esc $relBuilt)</div>")
+    [void]$sb.AppendLine("<div class=""detail""><a href=""$(FileUri $rel.Dir)"">open release folder</a> &middot; <a href=""$(FileUri $rel.Json)"">release.json</a></div></div>")
+
+    [void]$sb.AppendLine('<div class="card"><h3>Artifact</h3>')
+    [void]$sb.AppendLine("<div class=""big"">$(Num $relSizeMb 2)<span class=""unit""> MB</span></div>")
+    if ($rel.Apk) {
+        [void]$sb.AppendLine("<div class=""detail""><a href=""$(FileUri $rel.Apk)"">$(Esc $ri.apk.file)</a></div>")
+    } else {
+        [void]$sb.AppendLine('<div class="detail">APK file is missing from the release folder.</div>')
+    }
+    [void]$sb.AppendLine("<div class=""detail"">sha256 <code class=""hash"">$(Esc $ri.apk.sha256)</code></div>")
+    [void]$sb.AppendLine("<div class=""detail"">signer <code class=""hash"">$(Esc $ri.apk.signerSha256)</code></div>")
+    $relMappingLink = if ($rel.Mapping) { "<a href=""$(FileUri $rel.Mapping)"">mapping.txt</a>" } else { '<span class="muted">mapping missing</span>' }
+    [void]$sb.AppendLine("<div class=""detail"">$relMappingLink &middot; R8 minify and shrink</div></div>")
+
+    [void]$sb.AppendLine('<div class="card"><h3>Release smoke</h3>')
+    [void]$sb.AppendLine("<div class=""big"">$(Esc $relSmokeResult)<span class=""unit""> maestro</span></div>")
+    [void]$sb.AppendLine('<div class="detail">maestro/smoke.yaml against the signed release APK</div>')
+    if ($rel.SmokeReport) {
+        [void]$sb.AppendLine("<div class=""detail""><a href=""$(FileUri $rel.SmokeReport)"">open smoke JUnit</a></div>")
+    } else {
+        [void]$sb.AppendLine('<div class="detail">No smoke report was recorded for this release.</div>')
+    }
+    [void]$sb.AppendLine('</div>')
+    [void]$sb.AppendLine('</div>')
+
+    [void]$sb.AppendLine('<div style="margin-top:14px"><table><tr><th>Version</th><th>Commit</th><th>Tag</th><th>Built</th><th>APK</th><th>Smoke</th><th>Evidence</th></tr>')
+    foreach ($entry in @($release.History | Select-Object -First 8)) {
+        $ei = $entry.Info
+        $eSmoke = if ($ei.smoke -and $ei.smoke.result) { [string]$ei.smoke.result } else { 'UNKNOWN' }
+        $eSmokeKind = if ($eSmoke -eq 'PASS') { 'pass' } elseif ($eSmoke -eq 'SKIPPED') { 'warn' } else { 'fail' }
+        $eSize = [math]::Round([double]$ei.apk.sizeBytes / 1MB, 2)
+        $eBuilt = ([string]$ei.builtAt).Replace('T', ' ').Replace('Z', ' UTC')
+        $eLinks = @("<a href=""$(FileUri $entry.Dir)"">folder</a>")
+        if ($entry.Apk) { $eLinks += "<a href=""$(FileUri $entry.Apk)"">APK</a>" }
+        if ($entry.Json) { $eLinks += "<a href=""$(FileUri $entry.Json)"">json</a>" }
+        $eEvidence = $eLinks -join ' &middot; '
+        [void]$sb.AppendLine("<tr><td><strong>v$(Esc $ei.versionName)</strong><div class=""muted"">code $($ei.versionCode)</div></td><td class=""key"">$(Esc $ei.commitShort)</td><td><code>$(Esc $ei.tag)</code></td><td class=""muted"">$(Esc $eBuilt)</td><td>$(Num $eSize 2) MB</td><td>$(Badge $eSmoke $eSmokeKind)</td><td>$eEvidence</td></tr>")
+    }
+    [void]$sb.AppendLine('</table></div>')
+} else {
+    [void]$sb.AppendLine('<div class="card">No signed release recorded yet. Configure the local key once (docs/release.md), then run <code>.\tools\release.ps1</code> after a <code>Release vX.Y.Z</code> commit.</div>')
+}
+$releaseHtml = $sb.ToString()
+$sb = New-Object System.Text.StringBuilder
+
 # --- jira (step 1: intake)
 $jiraSite = if ($env:JIRA_SITE) { $env:JIRA_SITE } else { 'rajpachori.atlassian.net' }
 $jiraUrl = "https://$jiraSite/issues/?jql=project%20%3D%20LAB%20AND%20labels%20%3D%20expense-manager"
@@ -856,6 +968,7 @@ if ($steps.Count -gt 0) {
             4 { $gatesHtml }
             5 { $ciHtml }
             6 { $maestroHtml }
+            7 { $releaseHtml }
             default { '' }
         }
         [void]$sb.AppendLine("<details class=""step""><summary><span class=""marker""></span><span class=""num"">$stepIndex</span><span class=""name"">$(Esc (FormatIntegration $s.Name))</span><span class=""state"">$(Badge $s.State $kind)</span></summary><div class=""step-body""><div class=""lead"">$(Esc $s.Notes)</div>$body</div></details>")

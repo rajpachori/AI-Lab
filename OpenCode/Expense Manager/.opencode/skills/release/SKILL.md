@@ -69,7 +69,7 @@ Get-ChildItem $dir -Filter *.xml | ForEach-Object {
 } | Measure-Object tests, failures -Sum
 ```
 
-## 5. Refresh the APK
+## 5. Refresh the debug APK
 
 ```powershell
 Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-debug.apk" `
@@ -95,12 +95,33 @@ git ls-remote origin -h refs/heads/main   # must equal local HEAD
 If the push fails, stop and report — do not leave a release commit only on this
 machine.
 
+## 7. Signed local release and tag
+
+Run the slim local release step (D125) from the project root. The working tree must be
+clean. It needs the one-time signing setup in `docs/release.md` (`app/key.properties` is
+git-ignored and denied to tools); if the script says signing is not configured, stop and
+ask the user to set up the key - never create, read or print signing material yourself.
+
+```powershell
+.\tools\release.ps1
+```
+
+It builds the signed R8 release APK, verifies the signature with `apksigner`, runs
+`maestro/smoke.yaml` against the release APK, records the APK, `mapping.txt`,
+`release.json` and smoke evidence under `build-artifacts/releases/vX.Y.Z/`, refreshes
+`build-artifacts/expense-manager-release.apk`, and creates and pushes the annotated tag
+`expense-manager-vX.Y.Z`. Do not skip the smoke run or tag unless the user explicitly
+asks. Report the APK path, SHA-256, smoke result, tag and `release.json` path.
+
 ## Checklist
 
 - [ ] `versionCode` +1, `versionName` bumped
 - [ ] decisions row + timeline row + `Last updated`
 - [ ] progress current-session line + release bullet
 - [ ] tests: 0 failures
-- [ ] APK copied to `build-artifacts/`
+- [ ] debug APK copied to `build-artifacts/expense-manager-debug.apk`
 - [ ] committed as `Release vX.Y.Z: …`
 - [ ] pushed to `origin/main`, remote HEAD matches local HEAD
+- [ ] `.\tools\release.ps1` built, signed and smoke-tested the release APK and refreshed
+      `build-artifacts/releases/vX.Y.Z/` plus `build-artifacts/expense-manager-release.apk`
+- [ ] annotated tag `expense-manager-vX.Y.Z` pushed to `origin`

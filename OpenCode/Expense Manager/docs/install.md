@@ -1,7 +1,10 @@
 # Installing the v1 APK
 
-This build is a debug-signed, sideloaded APK. It is **not** a Play Store release;
-`READ_SMS` makes Play distribution a separate, policy-gated track (D11).
+The final local artifact is the signed release APK built by `tools/release.ps1` at
+`build-artifacts/expense-manager-release.apk`; see `docs/release.md` for the one-time key
+setup and the release outputs. This page covers the debug-signed development APK. This is
+**not** a Play Store release; `READ_SMS` makes Play distribution a separate, policy-gated
+track (D11).
 
 ## Artefact
 

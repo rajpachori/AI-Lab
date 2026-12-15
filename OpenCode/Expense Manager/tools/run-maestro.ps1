@@ -31,6 +31,7 @@ param(
     [string]$ApkPath,
     [string]$OutputDir,
     [string]$FlowDir,
+    [string[]]$Flows,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
     [switch]$Headless,
@@ -201,6 +202,11 @@ function Get-FlowScenario {
 }
 
 $flows = @(Get-ChildItem -LiteralPath $FlowDir -Filter '*.yaml' -File | Sort-Object Name)
+if ($Flows -and $Flows.Count -gt 0) {
+    $wanted = @($Flows | ForEach-Object { $_ -replace '\.ya?ml$', '' })
+    $flows = @($flows | Where-Object { $wanted -contains $_.BaseName })
+    if ($flows.Count -eq 0) { throw "No Maestro flows matched -Flows $($Flows -join ', ') in $FlowDir" }
+}
 if ($flows.Count -eq 0) { throw "No Maestro flows found in $FlowDir" }
 
 $maestroOut = Join-Path $OutputDir 'maestro'

@@ -14,6 +14,7 @@ do not build it.
 | `docs/decisions.md` | **Authoritative** answers (D01–D73). If a question is not answered there, ask — never invent a decision in code |
 | `docs/progress.md` | Session status, toolchain baseline, release notes, known gaps |
 | `docs/install.md` | Sideloading the debug APK |
+| `docs/release.md` | Local signed release setup, artifacts and smoke check (Step 7, D125) |
 | `docs/jira-map.md` | Jira key → requirement ID traceability |
 
 ## Layout
@@ -34,9 +35,9 @@ C:\AI-Lab                            git root, private repo `AI-Lab`
       ui/                            screens: tree, transactions, detail, reconcile, accounts
       ui/theme/                      colour, type and spacing tokens
     app/app/src/test/java/...        JUnit 4 unit tests
-    docs/                            requirements, decisions, progress, install
+    docs/                            requirements, decisions, progress, install, release
     Jenkinsfile                      the four gates on the local Jenkins controller (D105)
-    build-artifacts/                 sideload APK (git-ignored)
+    build-artifacts/                 sideload APKs and release history (git-ignored)
 ```
 
 Open an OpenCode session in `C:\AI-Lab\OpenCode\Expense Manager`, not in `C:\AI-Lab`,
@@ -125,6 +126,13 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
 7. **Push immediately:** `git push origin main`. Every release commit must be on
    `origin` — never left local.
 8. Verify `git status -sb` shows `## main...origin/main` with no divergence.
+9. Run `.\tools\release.ps1` from the project root: builds and signs the R8 release APK
+   (signing from git-ignored `app/key.properties`), verifies the signature with
+   `apksigner`, runs `maestro/smoke.yaml` against the release build, copies the APK,
+   `mapping.txt`, `release.json` and smoke evidence to `build-artifacts/releases/vX.Y.Z/`,
+   refreshes `build-artifacts/expense-manager-release.apk`, and creates and pushes the
+   annotated tag `expense-manager-vX.Y.Z` (D125). One-time key setup is in
+   `docs/release.md`; never commit or print signing material.
 
 ## Code conventions
 
@@ -167,6 +175,8 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
 | `.opencode/commands/dashboard.md` | `/dashboard` — regenerate the pipeline dashboard and open it (D103) |
 | `tools/dashboard.ps1` | Generates `build-artifacts/dashboard.html` from the reports, git and Jira |
 | `.opencode/commands/apk.md` | `/apk` — rebuild and refresh the sideload copy |
+| `tools/release.ps1` | Step 7 local release: signed R8 APK, signature verify, smoke flow, history, tag (D125) |
+| `docs/release.md` | One-time signing setup and release outputs |
 | `.opencode/commands/ticket.md` | `/ticket <KEY>` — ingest a Jira issue into the PRD |
 | `.opencode/skills/` | `release`, `statement-profile`, `sms-fixture`, `reconcile-debug`, `jira-requirements` |
 

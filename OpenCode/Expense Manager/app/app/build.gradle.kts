@@ -1,9 +1,39 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktlint)
 }
+
+// Release signing (Step 7, D125). app/key.properties is git-ignored and never committed.
+// A one-off build may pass the same four values in EM_RELEASE_* environment variables
+// instead (docs/release.md). Without either, assembleRelease writes an unsigned APK that
+// tools/release.ps1 refuses.
+val releaseSigningFile = rootProject.file("key.properties")
+val releaseSigning = Properties()
+if (releaseSigningFile.isFile) {
+    releaseSigningFile.inputStream().use { releaseSigning.load(it) }
+}
+
+fun releaseSigningValue(key: String, envName: String): String? {
+    val fromFile = releaseSigning.getProperty(key)
+    if (!fromFile.isNullOrBlank()) return fromFile
+    val fromEnv = System.getenv(envName)
+    return if (fromEnv.isNullOrBlank()) null else fromEnv
+}
+
+val releaseStoreFile = releaseSigningValue("storeFile", "EM_RELEASE_STORE_FILE")
+val releaseStorePassword = releaseSigningValue("storePassword", "EM_RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = releaseSigningValue("keyAlias", "EM_RELEASE_KEY_ALIAS")
+val releaseKeyPassword = releaseSigningValue("keyPassword", "EM_RELEASE_KEY_PASSWORD")
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { it != null }
 
 android {
     namespace = "com.rajpachori.expensemanager"
@@ -21,6 +51,17 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // JaCoCo unit-test coverage report for SonarQube (step 3). Debug only;
@@ -28,6 +69,11 @@ android {
             enableUnitTestCoverage = true
         }
         release {
+            // Signed only when key.properties or the EM_RELEASE_* variables supply a key;
+            // tools/release.ps1 then verifies the APK signature with apksigner.
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             // Keep release builds obfuscated (Sonar kotlin:S7204). Debug is the
             // sideloaded build and is unaffected.
             isMinifyEnabled = true

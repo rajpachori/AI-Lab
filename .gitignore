@@ -13,9 +13,10 @@ build/
 *.ap_
 *.dex
 
-# Signing material — never commit
+# Signing material - never commit
 *.jks
 *.keystore
+key.properties
 !debug.keystore
 
 # ---- .NET (backend, Stage C) ----

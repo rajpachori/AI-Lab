@@ -676,6 +676,14 @@ so a different machine builds into `app/app/build/` as usual.
   Jenkins build, JUnit trend and archived evidence. The Jenkins post block archives
   `build-artifacts/maestro/**` (D123); the CI card splits the merged JUnit into 461 unit
   tests and 4 UI flows. No app code changed; still v0.17.16, VersionCode 53.
+- **Local release step (2026-12-15):** D125 - `tools/release.ps1` builds the signed R8
+  release APK (`assembleRelease`), verifies it with `apksigner`, runs `maestro/smoke.yaml`
+  against the release build, records the APK, `mapping.txt`, `release.json` and smoke
+  evidence under `build-artifacts/releases/vX.Y.Z/`, refreshes
+  `build-artifacts/expense-manager-release.apk`, and creates and pushes the annotated tag
+  `expense-manager-vX.Y.Z`. Signing comes from git-ignored `app/key.properties` (setup in
+  `docs/release.md`). No distribution and no Jenkins release job; still v0.17.16,
+  VersionCode 53.
 
 ## Roadmap
 
@@ -777,7 +785,9 @@ not require admin changes (D75).
 | 2026-12-11 | SBI savings and SBI credit card statements are still unsupported; the detector routes HDFC and ICICI only (D86, LAB-87/LAB-88) | - |
 | 2026-12-11 | Re-timing a row to its receipt time changes its position in same-day sorting and its minute-level reconciliation match, and an already-exported mismatch Excel will not line up with the new time (D84) | — |
 | 2026-12-13 | A failed control names only the first offending line, so a statement with several bad rows has to be corrected one row at a time to surface the rest (D96) | - |
-| 2026-12-11 | An incomplete statement still runs matching and still shows results; only the mismatch Excel is withheld, so a weak file is diagnosed rather than blocked (D85) | — |
+| 2026-12-11 | An incomplete statement still runs matching and still shows results; only the mismatch Excel is withheld, so a weak file is diagnosed rather than blocked (D85) | - |
+| 2026-12-15 | Release is local-only: no distribution, no Jenkins release job and no Play upload (D11, D125). Signing needs the one-time `app/key.properties` setup; `key.properties` is git-ignored | - |
+| 2026-12-15 | Release smoke covers `maestro/smoke.yaml` only, because the seeded Maestro flows need the debug-only fixture seam that release builds exclude (D118, D125) | - |
 
 ## How to resume in a fresh session
 

@@ -5,9 +5,10 @@ this repo before the next one starts, and every step ends with the documented bu
 green (460 unit tests, `lintDebug` clean, APK refreshed).
 
 Goal is **learning the tooling**, not fixing a product gap — the app is local-only and
-ships as a sideloaded debug APK, so most of this is infrastructure practice. The two
-steps that do unblock real work are the release pipeline (there is no signing
-configuration at all yet) and the accuracy gates below.
+ships as a sideloaded APK, so most of this is infrastructure practice. The step that
+closes a real gap is the local signed release (Step ⑦; there was no signing configuration
+before D125), alongside the accuracy gates below. There is no hosted CD pipeline or
+distribution because the app is not published publicly or through a store (D11, D125).
 
 ## Status
 
@@ -19,7 +20,7 @@ configuration at all yet) and the accuracy gates below.
 | ④ | Local build, lint & test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ⑤ | CI - pipeline & quality gate (MCP) | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
 | ⑥ | CI - automated UI & device testing (MCP) | **done (D118, D119, D120, D121, D123)** | Maestro CLI 2.14.0; `tools/run-maestro.ps1`; Jenkins build #18 green with 4/4 flows; merged JUnit, per-flow JUnit and debug bundles archived and linked from the dashboard |
-| ⑦ | CD - release pipeline | not started | Signing, versioned artifact, distribution; refined later |
+| ⑦ | Release - signed local APK | **done (D125)** | `tools/release.ps1`: signed R8 release APK, `apksigner` verify, Maestro smoke flow, `build-artifacts/releases/vX.Y.Z/`, tag `expense-manager-vX.Y.Z`; local only, no distribution |
 
 Numbering changed at D113 (2026-12-15): Jira intake (①) and architecture/design (②) were added
 in front, so the old ①–⑤ are now ③–⑦. The D112 CI grouping is unchanged; D104 and D105 remain
@@ -435,10 +436,49 @@ workspace wipe. The dashboard CI card splits the merged count (`461 unit tests �
 .\tools\run-maestro.ps1 -SkipBuild -SkipInstall
 ```
 
-## ⑦ CD - release pipeline
+## ⑦ Release - signed local APK (D125)
 
-**Not started.** Continuous Delivery: a signing configuration (none exists yet), a signed
-versioned artifact, and a distribution path. Refined later.
+**Done (D125), local only.** Step 7 is a slim local release step, not a hosted CD pipeline:
+there is no distribution, no Jenkins release job, no GitHub Release and no Play upload. The
+app is local-only and is not published publicly or through a store (D11), so full continuous
+delivery has no consumer environment to deliver to. What the step does close is the signing
+and R8 gap: `release` had minify/shrink enabled but had never been built or signed.
+
+`tools/release.ps1` builds the final local APK for the current `versionName`:
+
+- signing comes from git-ignored `app/key.properties` (or the `EM_RELEASE_*` environment
+  variables), configured in `app/app/build.gradle.kts`; the one-time key setup is in
+  `docs/release.md`;
+- `:app:assembleRelease` runs with R8 minify and resource shrink enabled;
+- `apksigner verify --print-certs` confirms the signature and records the signer
+  certificate SHA-256;
+- `maestro/smoke.yaml` runs against the signed release APK (the seeded flows need the
+  debug-only fixture seam, which is absent from release builds, D118);
+- the APK, `mapping.txt`, `release.json` and smoke evidence are copied to
+  `build-artifacts/releases/vX.Y.Z/`, and `build-artifacts/expense-manager-release.apk` is
+  refreshed as the latest sideload copy;
+- the annotated tag `expense-manager-vX.Y.Z` is created and pushed `origin`.
+
+The dashboard Step 7 card reads `build-artifacts/releases/v*/release.json` and links the
+latest APK, mapping, smoke report, tag and release folder, plus recent release history. The
+release is triggered by hand or by the `release` skill after `Release vX.Y.Z` is committed
+and pushed. Rollback means shipping a new version; tags and artifact folders are immutable
+history.
+
+| Artifact | Local path | Contents |
+| --- | --- | --- |
+| Latest signed APK | `build-artifacts/expense-manager-release.apk` | final sideload copy |
+| Versioned APK | `build-artifacts/releases/vX.Y.Z/expense-manager-vX.Y.Z.apk` | immutable copy for this version |
+| R8 mapping | `build-artifacts/releases/vX.Y.Z/mapping.txt` | stack-trace deobfuscation, keep local |
+| Release metadata | `build-artifacts/releases/vX.Y.Z/release.json` | versionCode, commit, tag, SHA-256, signer, smoke result |
+| Release smoke | `build-artifacts/releases/vX.Y.Z/maestro-report.xml` and `maestro/smoke-debug/` | JUnit plus commands/logcat evidence |
+
+```powershell
+.\tools\release.ps1
+```
+
+**Not included:** publishing, distribution, Play Store, Jenkins release job, backend
+deployment. Full CD stays deferred with F15 (Play Store readiness).
 
 ## How to read a failure
 
@@ -468,6 +508,8 @@ cd app
 | lint, plain text | `%LOCALAPPDATA%\Temp\opencode\em-build\app\intermediates\lint_intermediate_text_report\debug\lintReportDebug\lint-results-debug.txt` |
 | lint, for tools | `...\app\reports\lint-results-debug.sarif` |
 | tests | `...\app\reports\tests\testDebugUnitTest\index.html` |
+| latest signed release | `build-artifacts\expense-manager-release.apk` |
+| release history | `build-artifacts\releases\vX.Y.Z\release.json`, APK, mapping and smoke evidence |
 
 `Lint found no new issues (and N warnings filtered by baseline)` is a pass. Any line
 beginning with a file path and `Error:` is a failure; the issue id in square brackets is
