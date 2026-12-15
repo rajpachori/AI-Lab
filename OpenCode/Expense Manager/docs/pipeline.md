@@ -15,7 +15,7 @@ configuration at all yet) and the accuracy gates below.
 | --- | --- | --- | --- |
 | ① | Git/GitHub MCP | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ② | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
-| ③ | Static analysis / quality gate | not started | SonarQube Cloud + its MCP server (both free on a public repo) |
+| ③ | Static analysis / quality gate | **done (D110)** | SonarQube Cloud CI analysis in Jenkins; 42.4% coverage; quality gate Red on 12 existing findings |
 | ④ | CI/CD | **done (D104, D105)** | Jenkins runs the four gates on this machine; the Actions workflow is ready but its runner is blocked by an account billing lock |
 | ⑤ | Automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
 
@@ -75,6 +75,59 @@ lowercase route *builder*, which the compiler rejected.
 **One trade-off recorded.** The style is `android_studio` and line length is off, so the
 gate enforces layout but not width. Raising `max_line_length` later is a deliberate
 commit, not an accident of adopting the tool.
+
+## ③ SonarQube Cloud
+
+**Done (D110).** Static analysis runs on SonarQube Cloud, project key `rajpachori_AI-Lab`,
+organization `rajpachori` (Free plan, public repository). The MCP server is the official
+**hosted** one at `https://api.sonarcloud.io/mcp`, registered in `opencode.jsonc` under
+`mcp.servers.sonarqube` with OAuth only (OpenCode is an approved CIMD client) and
+`SONARQUBE_READ_ONLY: true`. No token or org header goes into the config; the organization
+key is passed on each tool call (`list_organizations` -> `rajpachori`). Sign-in is via
+`/mcps`.
+
+**Analysis.** Automatic analysis cannot be used: it does not support a Gradle build in a
+subdirectory (`OpenCode/Expense Manager/app`) and does not import coverage. Instead
+SonarScanner for Gradle **7.6.0.18749** (first line supporting AGP 9 and Gradle 9) is
+applied to the Gradle root. The debug build type enables `enableUnitTestCoverage = true`
+(AGP's built-in JaCoCo); `sonar` depends on `:app:createDebugUnitTestCoverageReport`, and
+the JUnit + JaCoCo XML report paths are configured on the **`:app` subproject**, not the
+root - a root-level path found the report but matched none of the 120 files. `SONAR_TOKEN`
+is read from the environment, never from the repository.
+
+```powershell
+cd "OpenCode\Expense Manager\app"
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$env:SONAR_TOKEN = [Environment]::GetEnvironmentVariable('SONAR_TOKEN','User')
+.\gradlew.bat sonar --console=plain
+```
+
+**Jenkins.** The `SonarQube analysis` stage runs after `Debug APK`:
+`withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')])` then
+`gradlew.bat sonar`. The credential is a System-global **Secret text** entry with ID
+`sonar-token`, created as `admin` because the restricted `jenkinsadmin` user cannot manage
+credentials (403). Build **#10** (commit `eff0373`, 152 s) is green and its analysis landed
+on the same revision.
+
+**Result and gate.** 16,247 ncloc, **coverage 42.4%** (11,720 lines to cover, 6,860
+uncovered), 2.6% duplication, 0 code smells, **460 tests** at 100% success. The Sonar way
+quality gate is **RED** on `new_security_rating` (3.0 vs 1): 12 open issues on existing code
+- 6 bugs (regex precedence in `SmsParser.kt`, `kotlin:S5850`) and 6 vulnerabilities
+(missing dependency verification/lockfile, two HTTP namespace strings in `TableReader.kt`,
+disabled release obfuscation, implicit cleartext traffic in `AndroidManifest.xml`). The
+Jenkins stage is **report-only** - it uploads the analysis and does not fail the build on
+the gate. Fixing or accepting those findings, or setting a New Code baseline, is a separate
+decision; once the gate is green, `sonar.qualitygate.wait=true` makes the stage enforcing.
+
+**Traps.**
+- The scanner warns `No input file found for ...\lint-baseline.xml` because the Android Lint
+  report only holds the `LintBaseline` hint on the baseline file; harmless.
+- `Architecture analysis of kotlin did not run: no UDG was found` is an advanced Kotlin
+  analysis feature not required for this gate.
+- One local scan failed transiently in JGit SCM blame (`MissingObjectException`) and passed
+  on retry; if it recurs, `sonar.scm.disabled=true` isolates the SCM step.
+- OAuth requests reject the `SONARQUBE_ORG` header; pass `organization: "rajpachori"` on
+  each tool call (omitting it fails with `Organization is required`).
 
 ## ④ CI
 
