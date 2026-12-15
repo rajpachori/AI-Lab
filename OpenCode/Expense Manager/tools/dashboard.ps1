@@ -54,6 +54,17 @@ function Badge([string]$text, [string]$kind) {
     return "<span class=""pill pill-$kind"">$(Esc $text)</span>"
 }
 
+function FormatIntegration([string]$text) {
+    if (-not $text) { return '' }
+    $words = $text -split ' '
+    for ($i = 0; $i -lt $words.Count; $i++) {
+        if ($words[$i] -match '^[A-Za-z]') {
+            $words[$i] = $words[$i].Substring(0, 1).ToUpperInvariant() + $words[$i].Substring(1)
+        }
+    }
+    return ($words -join ' ')
+}
+
 function Num([double]$value, [int]$decimals = 0) {
     return $value.ToString("N$decimals", [System.Globalization.CultureInfo]::InvariantCulture)
 }
@@ -371,7 +382,7 @@ td.key, th.key { font-family: "Cascadia Mono", Consolas, monospace; white-space:
 .step .marker { font-family: Consolas, monospace; font-size: 17px; font-weight: 700; color: var(--control); text-align: center; line-height: 1; }
 .step .marker::before { content: "+"; }
 .step[open] .marker::before { content: "-"; }
-.step .num { color: var(--muted); font-weight: 700; font-size: 14px; }
+.step .num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #DBEAFE; color: var(--control); font-family: "Manrope", "Segoe UI", system-ui, sans-serif; font-size: 12px; font-weight: 700; line-height: 1; }
 .step .name { font-weight: 700; }
 .step .state { text-align: right; }
 .step-body { padding: 0 13px 16px 87px; }
@@ -574,7 +585,7 @@ if ($steps.Count -gt 0) {
             5 { $ciHtml }
             default { '' }
         }
-        [void]$sb.AppendLine("<details class=""step""><summary><span class=""marker""></span><span class=""num"">$(Esc $s.Number)</span><span class=""name"">$(Esc $s.Name)</span><span class=""state"">$(Badge $s.State $kind)</span></summary><div class=""step-body""><div class=""lead"">$(Esc $s.Notes)</div>$body</div></details>")
+        [void]$sb.AppendLine("<details class=""step""><summary><span class=""marker""></span><span class=""num"">$stepIndex</span><span class=""name"">$(Esc (FormatIntegration $s.Name))</span><span class=""state"">$(Badge $s.State $kind)</span></summary><div class=""step-body""><div class=""lead"">$(Esc $s.Notes)</div>$body</div></details>")
     }
     [void]$sb.AppendLine('</div>')
     [void]$sb.AppendLine('<div class="detail">Read from <code>docs/pipeline.md</code>, so the page and the plan cannot disagree.</div>')
