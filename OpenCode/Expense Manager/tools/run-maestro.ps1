@@ -1,0 +1,280 @@
+<#
+.SYNOPSIS
+    Runs the Maestro UI suite on a local Android emulator and writes a combined JUnit report.
+
+.DESCRIPTION
+    For each maestro/*.yaml flow:
+      - reads an optional header comment "# Requires fixture scenario: <name>"
+      - seeds that scenario through the debug-only FixtureActivity before running
+        (flows without the comment, such as smoke.yaml, run against a cleared install)
+      - runs "maestro test --format junit" and writes build-artifacts/maestro/<flow>.xml
+      - merges every flow report into build-artifacts/maestro-report.xml
+
+    The script reuses an online emulator when one is attached; otherwise it starts the
+    AVD named by -Avd. Pass -Headless for a windowless emulator (CI).
+
+    This file is deliberately ASCII-only: Windows PowerShell 5.1 reads a script as ANSI
+    unless it carries a BOM. Repo files are read as UTF-8 explicitly for the same reason.
+
+.EXAMPLE
+    .\tools\run-maestro.ps1
+
+.EXAMPLE
+    .\tools\run-maestro.ps1 -SkipBuild -SkipInstall
+
+.EXAMPLE
+    .\tools\run-maestro.ps1 -Headless -Avd Medium_Phone_API_37.0
+#>
+param(
+    [string]$Avd = 'Medium_Phone_API_37.0',
+    [string]$Serial,
+    [string]$ApkPath,
+    [string]$OutputDir,
+    [string]$FlowDir,
+    [switch]$SkipBuild,
+    [switch]$SkipInstall,
+    [switch]$Headless,
+    [int]$BootTimeoutSeconds = 300
+)
+
+$ErrorActionPreference = 'Stop'
+
+$appId = 'com.rajpachori.expensemanager'
+$root = Split-Path -Parent $PSScriptRoot
+if (-not $FlowDir) { $FlowDir = Join-Path $root 'maestro' }
+if (-not $OutputDir) { $OutputDir = Join-Path $root 'build-artifacts' }
+
+function Find-Tool {
+    param([string]$Name, [string[]]$Candidates)
+    foreach ($candidate in $Candidates) {
+        if ($candidate -and (Test-Path -LiteralPath $candidate)) {
+            return (Resolve-Path -LiteralPath $candidate).Path
+        }
+    }
+    $cmd = Get-Command $Name -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    return $null
+}
+
+$sdkRoots = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT)
+if ($env:LOCALAPPDATA) { $sdkRoots += (Join-Path $env:LOCALAPPDATA 'Android\Sdk') }
+$sdkRoots = @($sdkRoots | Where-Object { $_ })
+
+$adbCandidates = @()
+$emulatorCandidates = @()
+foreach ($sdk in $sdkRoots) {
+    $adbCandidates += (Join-Path $sdk 'platform-tools\adb.exe')
+    $emulatorCandidates += (Join-Path $sdk 'emulator\emulator.exe')
+}
+$adb = Find-Tool -Name 'adb' -Candidates $adbCandidates
+$emulator = Find-Tool -Name 'emulator' -Candidates $emulatorCandidates
+$maestroCandidates = @()
+if ($env:USERPROFILE) { $maestroCandidates += (Join-Path $env:USERPROFILE 'maestro\bin\maestro.bat') }
+$maestroCandidates += 'C:\maestro\bin\maestro.bat'
+$maestro = Find-Tool -Name 'maestro' -Candidates $maestroCandidates
+
+if (-not $adb) { throw 'adb not found. Set ANDROID_HOME or add platform-tools to PATH.' }
+if (-not $maestro) { throw 'Maestro CLI not found on PATH or at C:\maestro\bin.' }
+
+if ($env:JAVA_HOME -and (Test-Path -LiteralPath (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
+    # Keep the caller's JDK.
+} else {
+    $jbr = 'C:\Program Files\Android\Android Studio\jbr'
+    if (Test-Path -LiteralPath (Join-Path $jbr 'bin\java.exe')) { $env:JAVA_HOME = $jbr }
+}
+
+$env:MAESTRO_CLI_NO_ANALYTICS = '1'
+$env:MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED = 'true'
+
+function Get-OnlineDevices {
+    $lines = & $adb devices 2>$null
+    return @($lines | Where-Object { $_ -match '^\S+\s+device$' } | ForEach-Object { ($_ -split '\s+')[0] })
+}
+
+function Wait-ForBoot {
+    param([string]$Target)
+    $deadline = (Get-Date).AddSeconds($BootTimeoutSeconds)
+    do {
+        $boot = (& $adb -s $Target shell getprop sys.boot_completed 2>$null) -join ''
+        if ($boot.Trim() -eq '1') { return }
+        Start-Sleep -Seconds 3
+    } while ((Get-Date) -lt $deadline)
+    throw "Emulator $Target did not finish booting within $BootTimeoutSeconds seconds."
+}
+
+$online = @(Get-OnlineDevices)
+if ($Serial) {
+    if ($online -notcontains $Serial) {
+        throw "Device '$Serial' is not online. Online devices: $($online -join ', ')"
+    }
+    $target = $Serial
+} elseif ($online.Count -gt 0) {
+    $target = $online[0]
+} else {
+    if (-not $emulator) { throw 'No online device and no emulator executable found.' }
+    $args = @('-avd', $Avd, '-no-boot-anim')
+    if ($Headless) { $args += @('-no-window', '-no-audio', '-gpu', 'swiftshader_indirect') }
+    Write-Host "Starting emulator $Avd..."
+    $proc = Start-Process -FilePath $emulator -ArgumentList $args -PassThru
+    $deadline = (Get-Date).AddSeconds($BootTimeoutSeconds)
+    do {
+        Start-Sleep -Seconds 3
+        if ($proc.HasExited) { throw "Emulator process exited before a device came online." }
+        $online = @(Get-OnlineDevices)
+    } while ($online.Count -eq 0 -and (Get-Date) -lt $deadline)
+    if ($online.Count -eq 0) {
+        throw "Emulator $Avd did not come online within $BootTimeoutSeconds seconds."
+    }
+    $target = $online[0]
+}
+
+Wait-ForBoot -Target $target
+& $adb -s $target shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null
+& $adb -s $target shell wm dismiss-keyguard 2>$null | Out-Null
+Write-Host "Device: $target"
+
+if (-not $SkipBuild) {
+    Write-Host 'Building debug APK...'
+    Push-Location (Join-Path $root 'app')
+    try {
+        & .\gradlew.bat :app:assembleDebug --console=plain
+        if ($LASTEXITCODE -ne 0) { throw "Gradle assembleDebug failed with exit code $LASTEXITCODE." }
+    } finally {
+        Pop-Location
+    }
+}
+
+if (-not $ApkPath) {
+    $apkCandidates = @()
+    if ($env:LOCALAPPDATA) {
+        $apkCandidates += (Join-Path $env:LOCALAPPDATA 'Temp\opencode\em-build\app\outputs\apk\debug\app-debug.apk')
+    }
+    $apkCandidates += (Join-Path $root 'app\app\build\outputs\apk\debug\app-debug.apk')
+    $apkFound = $apkCandidates |
+        Where-Object { Test-Path -LiteralPath $_ } |
+        ForEach-Object { Get-Item -LiteralPath $_ } |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+    if (-not $apkFound) { throw 'No debug APK found. Run a build or pass -ApkPath.' }
+    $ApkPath = $apkFound.FullName
+}
+if (-not (Test-Path -LiteralPath $ApkPath)) { throw "APK not found: $ApkPath" }
+
+if (-not $SkipInstall) {
+    Write-Host "Installing $ApkPath..."
+    $installOut = & $adb -s $target install -r $ApkPath 2>&1
+    if ($LASTEXITCODE -ne 0 -or (($installOut -join "`n") -notmatch 'Success')) {
+        throw "APK install failed: $($installOut -join ' ')"
+    }
+}
+
+# Grant SMS access so the Tree banner state does not depend on the emulator's history.
+# Fixture scenarios set the SMS cutoff to today, so old inbox rows still cannot import.
+& $adb -s $target shell pm grant $appId android.permission.READ_SMS 2>$null | Out-Null
+
+function Get-FlowScenario {
+    param([string]$Path)
+    $lines = Get-Content -LiteralPath $Path -Encoding UTF8
+    foreach ($line in $lines) {
+        if ($line -match '^#\s*Requires fixture scenario:\s*([A-Za-z0-9_-]+)\s*$') { return $Matches[1] }
+        if ($line -match '^---\s*$') { break }
+    }
+    return $null
+}
+
+$flows = @(Get-ChildItem -LiteralPath $FlowDir -Filter '*.yaml' -File | Sort-Object Name)
+if ($flows.Count -eq 0) { throw "No Maestro flows found in $FlowDir" }
+
+$maestroOut = Join-Path $OutputDir 'maestro'
+if (Test-Path -LiteralPath $maestroOut) { Remove-Item -LiteralPath $maestroOut -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $maestroOut | Out-Null
+$combinedPath = Join-Path $OutputDir 'maestro-report.xml'
+
+$results = @()
+$anyFailure = $false
+foreach ($flow in $flows) {
+    $scenario = Get-FlowScenario -Path $flow.FullName
+    $base = [System.IO.Path]::GetFileNameWithoutExtension($flow.Name)
+    $flowXml = Join-Path $maestroOut ($base + '.xml')
+    $debugDir = Join-Path $maestroOut ($base + '-debug')
+    $scenarioLabel = if ($scenario) { $scenario } else { 'none' }
+
+    Write-Host ''
+    Write-Host "=== $($flow.Name) (scenario: $scenarioLabel) ==="
+    if ($scenario) {
+        & $adb -s $target shell am force-stop $appId 2>$null | Out-Null
+        $stopDeadline = (Get-Date).AddSeconds(10)
+        do {
+            $pidText = ((& $adb -s $target shell pidof $appId 2>$null) -join '').Trim()
+            if (-not $pidText) { break }
+            Start-Sleep -Milliseconds 250
+        } while ((Get-Date) -lt $stopDeadline)
+        if ($pidText) { throw "Could not stop $appId before seeding $($flow.Name)." }
+
+        & $adb -s $target logcat -c 2>$null | Out-Null
+        $seedOut = & $adb -s $target shell am start -W -n "$appId/.debug.FixtureActivity" --es scenario $scenario 2>&1
+        $seedText = ($seedOut | Out-String)
+        if ($LASTEXITCODE -ne 0 -or $seedText -notmatch 'Status: ok') {
+            throw "Fixture seed '$scenario' failed for $($flow.Name): $seedText"
+        }
+        $seedLogged = $false
+        $logDeadline = (Get-Date).AddSeconds(5)
+        do {
+            $fixtureLog = (& $adb -s $target logcat -d -s FixtureActivity:I 2>$null) -join "`n"
+            if ($fixtureLog -match "Seeded scenario=$([regex]::Escape($scenario)) ") { $seedLogged = $true; break }
+            Start-Sleep -Milliseconds 250
+        } while ((Get-Date) -lt $logDeadline)
+        if (-not $seedLogged) { throw "Fixture seed '$scenario' did not log completion for $($flow.Name)." }
+    }
+
+    & $maestro --device $target test $flow.FullName --format junit --output $flowXml --test-output-dir $debugDir
+    $flowExit = $LASTEXITCODE
+    $hasReport = Test-Path -LiteralPath $flowXml
+    if ($flowExit -ne 0 -or -not $hasReport) { $anyFailure = $true }
+    $results += [pscustomobject]@{
+        Flow = $flow.Name
+        Scenario = $scenarioLabel
+        ExitCode = $flowExit
+        Report = if ($hasReport) { $flowXml } else { $null }
+    }
+}
+
+$doc = New-Object System.Xml.XmlDocument
+$rootNode = $doc.CreateElement('testsuites')
+[void]$doc.AppendChild($rootNode)
+$caseCount = 0
+$failureCount = 0
+foreach ($result in $results) {
+    if (-not $result.Report) { continue }
+    $flowDoc = New-Object System.Xml.XmlDocument
+    $flowDoc.Load($result.Report)
+    $suites = $flowDoc.SelectNodes('/testsuites/testsuite')
+    if (-not $suites -or $suites.Count -eq 0) { $suites = $flowDoc.SelectNodes('/testsuite') }
+    foreach ($suite in $suites) {
+        $imported = $doc.ImportNode($suite, $true)
+        [void]$rootNode.AppendChild($imported)
+        $caseCount += @($suite.SelectNodes('.//testcase')).Count
+        $failureCount += @($suite.SelectNodes('.//testcase/failure | .//testcase/error')).Count
+    }
+}
+
+$settings = New-Object System.Xml.XmlWriterSettings
+$settings.Indent = $true
+$settings.Encoding = New-Object System.Text.UTF8Encoding($false)
+$writer = [System.Xml.XmlWriter]::Create($combinedPath, $settings)
+try {
+    $doc.Save($writer)
+} finally {
+    $writer.Close()
+}
+
+Write-Host ''
+Write-Host 'Flow summary:'
+foreach ($result in $results) {
+    $status = if ($result.ExitCode -eq 0 -and $result.Report) { 'PASS' } else { 'FAIL' }
+    Write-Host ("  {0,-28} {1,-8} {2}" -f $result.Flow, $result.Scenario, $status)
+}
+Write-Host "Tests: $caseCount, failures: $failureCount"
+Write-Host "Combined report: $combinedPath"
+
+if ($anyFailure -or $failureCount -gt 0 -or $caseCount -eq 0) { exit 1 } else { exit 0 }

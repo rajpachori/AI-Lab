@@ -18,7 +18,7 @@ configuration at all yet) and the accuracy gates below.
 | ③ | Git/GitHub (MCP) | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ④ | Local build, lint & test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ⑤ | CI - pipeline & quality gate (MCP) | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
-| ⑥ | CI - automated UI & device testing | **in progress (D118)** | Maestro CLI 2.14.0 locally; smoke + 3 seeded flows pass; fixture seam (`default`/`empty`) in place; runner and Jenkins stage pending |
+| ⑥ | CI - automated UI & device testing | **in progress (D118, D119)** | Maestro CLI 2.14.0 locally; `tools/run-maestro.ps1` runs 4 flows green with merged JUnit; Jenkins stage pending |
 | ⑦ | CD - release pipeline | not started | Signing, versioned artifact, distribution; refined later |
 
 Numbering changed at D113 (2026-12-15): Jira intake (①) and architecture/design (②) were added
@@ -394,15 +394,20 @@ is `http://localhost:8080` - use the same host the controller is configured with
 
 ## ⑥ CI - automated UI & device testing
 
-**In progress (D118).** Maestro CLI 2.14.0 runs locally on the Android emulator. The
-`maestro/smoke.yaml` flow covers a fresh install, and three seeded flows pass: `tree.yaml`
-(totals and period rows), `add-cash-expense.yaml` (manual Cash Expense through save to the
-December list) and `transaction-info.yaml` (open a seeded row and return to the list). The
-debug-only fixture seam (`src/debug/FixtureActivity`, scenarios `default` and `empty`) seeds
-a known transaction set and confirmed accounts, suppresses first-run prompts and isolates a
-run from the device SMS inbox without touching release builds. Next: a local runner that
-seeds each flow's scenario and collects JUnit XML, then the Jenkins stage. It belongs to the
-CI group at ⑤ but keeps its own row because its state is independent of the Sonar gate.
+**In progress (D118, D119).** Maestro CLI 2.14.0 runs locally on the Android emulator.
+`tools/run-maestro.ps1` runs all four flows (4/4 green locally): `smoke.yaml` covers a fresh
+install, `tree.yaml` checks seeded totals and period rows, `add-cash-expense.yaml` walks a
+manual Cash Expense through save to the December list, and `transaction-info.yaml` opens a
+seeded row and returns to the list. The runner reads each flow's fixture-scenario header,
+seeds it through the debug-only seam (`src/debug/FixtureActivity`, scenarios `default` and
+`empty`), builds/installs the debug APK, and merges JUnit into
+`build-artifacts/maestro-report.xml`. Next: the Jenkins stage. It belongs to the CI group at
+⑤ but keeps its own row because its state is independent of the Sonar gate.
+
+```powershell
+.\tools\run-maestro.ps1
+.\tools\run-maestro.ps1 -SkipBuild -SkipInstall
+```
 
 ## ⑦ CD - release pipeline
 
