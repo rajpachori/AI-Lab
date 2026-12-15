@@ -333,6 +333,13 @@ $lintOk = $lint.Ran -and $lint.Errors -eq 0
 $greenCount = @($testsOk, $ktlintOk, $lintOk, $apk.Present) | Where-Object { $_ }
 
 $css = @'
+@font-face {
+  font-family: "Inter";
+  src: url("InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
   --canvas: #DBEAFE; --card: #FFFFFF; --ink: #0B1220; --muted: #5B6B7F;
   --line: #CBD5E1; --control: #1D4ED8;
@@ -341,10 +348,11 @@ $css = @'
 * { box-sizing: border-box; }
 body {
   margin: 0; background: var(--canvas); color: var(--ink);
-  font: 15px/1.55 "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font: 15px/1.55 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-optical-sizing: auto; font-variant-numeric: tabular-nums;
 }
 header { background: linear-gradient(90deg, #60A5FA, #3B82F6); color: #fff; padding: 26px 30px 22px; }
-header h1 { margin: 0 0 6px; font-size: 23px; letter-spacing: -0.2px; }
+header h1 { margin: 0 0 6px; font-size: 23px; font-weight: 700; letter-spacing: -0.02em; }
 header .sub { opacity: .93; font-size: 13.5px; margin-top: 3px; }
 header code { background: rgba(255,255,255,.2); padding: 1px 6px; border-radius: 5px; }
 main { padding: 22px 30px 40px; max-width: 1180px; }
@@ -601,6 +609,10 @@ $dirtyNote = if ($git.Dirty -gt 0) { "$($git.Dirty) uncommitted file(s)" } else 
 
 $outDir = Split-Path -Parent $outFile
 if (-not (Test-Path $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
+$fontSource = Join-Path $PSScriptRoot 'fonts\InterVariable.woff2'
+if (Test-Path $fontSource) {
+    Copy-Item -LiteralPath $fontSource -Destination (Join-Path $outDir 'InterVariable.woff2') -Force
+}
 [System.IO.File]::WriteAllText($outFile, $sb.ToString(), (New-Object System.Text.UTF8Encoding($false)))
 
 $testsVerdict = if ($testsOk) { 'pass' } else { 'fail' }
