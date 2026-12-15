@@ -1,0 +1,18 @@
+# Requires fixture scenario: default
+appId: com.rajpachori.expensemanager
+name: Tree - seeded totals and period rows
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Expense Manager"
+    timeout: 30000
+- assertVisible: "Trends"
+- assertVisible: "8,92,600"
+- assertVisible: "2026"
+- assertVisible: "4,91,775"
+- assertVisible: "Jun"
+- assertVisible: "1,32,418"
+- assertVisible: "May"
+- assertVisible: "82,450"
+- assertNotVisible: "Read your bank SMS?"
+- assertNotVisible: "Google Drive backup"

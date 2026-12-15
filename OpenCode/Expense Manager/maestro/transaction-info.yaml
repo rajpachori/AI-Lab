@@ -1,0 +1,26 @@
+# Requires fixture scenario: default
+appId: com.rajpachori.expensemanager
+name: Open a seeded transaction and return to the list
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Expense Manager"
+    timeout: 30000
+- tapOn: "Jun"
+- extendedWaitUntil:
+    visible: "All Transactions"
+    timeout: 10000
+- assertVisible: "Jun 2026"
+- tapOn: "Kims Hospital B"
+- extendedWaitUntil:
+    visible: "Transaction Info"
+    timeout: 10000
+- assertVisible: "Kims Hospital B"
+- assertVisible: "₹499"
+- assertVisible: "Health"
+- assertVisible: "Medicine"
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "All Transactions"
+    timeout: 10000
+- assertVisible: "Kims Hospital B"

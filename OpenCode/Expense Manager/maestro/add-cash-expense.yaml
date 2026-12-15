@@ -1,0 +1,37 @@
+# Requires fixture scenario: default
+appId: com.rajpachori.expensemanager
+name: Add a manual Cash Expense
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Expense Manager"
+    timeout: 30000
+- assertVisible: "8,92,600"
+- tapOn: "Add transaction"
+- tapOn: "Single transaction"
+- extendedWaitUntil:
+    visible: "New transaction"
+    timeout: 10000
+- tapOn: "Amount"
+- inputText: "125"
+- tapOn: "Merchant / person"
+- inputText: "Tea stall"
+- hideKeyboard
+- assertVisible: "Cash"
+- assertVisible: "Expense"
+- scrollUntilVisible:
+    element: "Save transaction"
+    direction: DOWN
+- tapOn: "Save transaction"
+- extendedWaitUntil:
+    visible: "Expense Manager"
+    timeout: 15000
+- assertVisible: "8,92,725"
+- assertVisible: "Dec"
+- tapOn: "Dec"
+- extendedWaitUntil:
+    visible: "All Transactions"
+    timeout: 10000
+- assertVisible: "Dec 2026"
+- assertVisible: "Tea stall"
+- assertVisible: "₹125"
