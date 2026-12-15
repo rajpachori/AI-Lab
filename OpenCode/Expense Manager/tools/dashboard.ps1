@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
-    Regenerates build-artifacts/dashboard.html: one page showing the gates, the pipeline
-    steps, the Jira board and the recent commits (D103).
+    Regenerates build-artifacts/dashboard.html: one page with three tabs - Delivery
+    Pipeline (gates, pipeline steps, Jira board, recent commits), FinOps and Compliance
+    (D103, D116).
 
 .DESCRIPTION
     Every number comes from a file that already exists, so the page cannot disagree with
@@ -403,6 +404,47 @@ td.key, th.key { font-family: "Cascadia Mono", Consolas, monospace; white-space:
 .step-body .lead { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
 footer { padding: 0 30px 34px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
 .muted { color: var(--muted); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 18px 30px 0; max-width: 1180px; }
+.tab { appearance: none; background: rgba(255, 255, 255, .55); border: 1px solid var(--line); border-radius: 999px; color: var(--muted); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 18px; line-height: 1.3; }
+.tab:hover { background: #fff; color: var(--ink); }
+.tab[aria-selected="true"] { background: var(--control); border-color: var(--control); color: #fff; }
+.tab:focus-visible { outline: 2px solid var(--control); outline-offset: 2px; }
+.tab-panel[hidden] { display: none; }
+'@
+
+$tabJs = @'
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[role="tabpanel"]'));
+  function select(name, updateHash) {
+    var chosen = tabs.filter(function (t) { return t.getAttribute('data-tab') === name; })[0];
+    if (!chosen) { chosen = tabs[0]; name = chosen.getAttribute('data-tab'); }
+    tabs.forEach(function (t) {
+      var active = t === chosen;
+      t.setAttribute('aria-selected', active ? 'true' : 'false');
+      t.setAttribute('tabindex', active ? '0' : '-1');
+    });
+    panels.forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== name; });
+    if (updateHash) {
+      try { history.replaceState(null, '', '#' + name); } catch (e) { location.hash = name; }
+    }
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { select(t.getAttribute('data-tab'), true); });
+    t.addEventListener('keydown', function (e) {
+      var next = null;
+      if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+      else if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+      else if (e.key === 'Home') next = tabs[0];
+      else if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (next) { e.preventDefault(); next.focus(); select(next.getAttribute('data-tab'), true); }
+    });
+  });
+  var initial = (location.hash || '').replace('#', '');
+  select(initial || 'delivery', false);
+})();
+</script>
 '@
 
 $sb = New-Object System.Text.StringBuilder
@@ -419,7 +461,13 @@ $headWhen = if ($headParts.Count -ge 3) { $headParts[2] } else { '' }
 [void]$sb.AppendLine('<header>')
 [void]$sb.AppendLine('<h1>Governance Dashboard - Expense Manager</h1>')
 [void]$sb.AppendLine("<div class=""sub"">$(Esc $headWhen) &middot; v$(Esc $apk.VersionName) (code $(Esc $apk.VersionCode)) &middot; HEAD <code>$(Esc $headHash)</code></div>")
-[void]$sb.AppendLine('</header><main>')
+[void]$sb.AppendLine('</header>')
+[void]$sb.AppendLine('<nav class="tabs" role="tablist" aria-label="Governance sections">')
+[void]$sb.AppendLine('<button type="button" class="tab" id="tab-delivery" role="tab" aria-selected="true" aria-controls="panel-delivery" data-tab="delivery" tabindex="0">Delivery Pipeline</button>')
+[void]$sb.AppendLine('<button type="button" class="tab" id="tab-finops" role="tab" aria-selected="false" aria-controls="panel-finops" data-tab="finops" tabindex="-1">FinOps</button>')
+[void]$sb.AppendLine('<button type="button" class="tab" id="tab-compliance" role="tab" aria-selected="false" aria-controls="panel-compliance" data-tab="compliance" tabindex="-1">Compliance</button>')
+[void]$sb.AppendLine('</nav><main>')
+[void]$sb.AppendLine('<section class="tab-panel" id="panel-delivery" role="tabpanel" aria-labelledby="tab-delivery" data-panel="delivery">')
 
 # Each step's detail is rendered into its own buffer, then nested under the step row.
 $page = $sb
@@ -569,7 +617,7 @@ $docCards = @(
     @{ Title = 'Target architecture'; File = 'docs\architecture-target.md'; Note = 'Deferred S11/S12: ASP.NET Core backend, REST API, relational database' },
     @{ Title = 'Requirements'; File = 'docs\requirements.md'; Note = 'Screen-by-screen behaviour and acceptance criteria' },
     @{ Title = 'API contract'; File = 'docs\api-contract.md'; Note = 'The seam between the app and the deferred backend' },
-    @{ Title = 'Decision log'; File = 'docs\decisions.md'; Note = 'D01-D115: the answer sheet for every open question' }
+    @{ Title = 'Decision log'; File = 'docs\decisions.md'; Note = 'D01-D116: the answer sheet for every open question' }
 )
 [void]$sb.AppendLine('<div class="grid">')
 foreach ($d in $docCards) {
@@ -599,7 +647,6 @@ $commitsHtml = $sb.ToString()
 
 # --- delivery pipeline
 $sb = $page
-[void]$sb.AppendLine('<h2>Delivery Pipeline</h2>')
 if ($steps.Count -gt 0) {
     [void]$sb.AppendLine('<div class="steps"><div class="steps-head"><span></span><span>Step</span><span>Integration</span><span>State</span></div>')
     $stepIndex = 0
@@ -623,11 +670,21 @@ if ($steps.Count -gt 0) {
     [void]$sb.AppendLine('<div class="card">No step table found in docs/pipeline.md</div>')
 }
 
+[void]$sb.AppendLine('</section>')
+[void]$sb.AppendLine('<section class="tab-panel" id="panel-finops" role="tabpanel" aria-labelledby="tab-finops" data-panel="finops" hidden>')
+[void]$sb.AppendLine('<div class="card"><h3>FinOps</h3><div class="detail">Structure ready. Cost inventory, renewal dates and free-tier usage will appear here.</div></div>')
+[void]$sb.AppendLine('</section>')
+[void]$sb.AppendLine('<section class="tab-panel" id="panel-compliance" role="tabpanel" aria-labelledby="tab-compliance" data-panel="compliance" hidden>')
+[void]$sb.AppendLine('<div class="card"><h3>Compliance</h3><div class="detail">Structure ready. Controls, evidence and review dates will appear here.</div></div>')
+[void]$sb.AppendLine('</section>')
+
 [void]$sb.AppendLine('</main><footer>')
 $dirtyNote = if ($git.Dirty -gt 0) { "$($git.Dirty) uncommitted file(s)" } else { 'working tree clean' }
 [void]$sb.AppendLine("$(Esc $git.Sync) &middot; $dirtyNote<br>")
 [void]$sb.AppendLine('Generated by <code>tools/dashboard.ps1</code>. Test, ktlint and lint figures are read from the build directory; Jira is either the REST API or <code>docs/jira-snapshot.json</code>. Nothing here is a secret, and this file is not committed.')
-[void]$sb.AppendLine('</footer></body></html>')
+[void]$sb.AppendLine('</footer>')
+[void]$sb.AppendLine($tabJs)
+[void]$sb.AppendLine('</body></html>')
 
 $outDir = Split-Path -Parent $outFile
 if (-not (Test-Path $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
