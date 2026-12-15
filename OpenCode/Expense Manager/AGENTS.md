@@ -77,10 +77,12 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
 - GitHub is read-only through the official remote MCP server (`mcp.servers.github`, D109):
   `X-MCP-Readonly` is enforced server-side and `GITHUB_MCP_AUTH` (the `gh` CLI token) lives
   in the user environment. No write tool is exposed.
-- SonarQube Cloud analysis (D110) runs as the Jenkins `SonarQube analysis` stage through the
-  System-global Secret text credential `sonar-token`; locally `gradlew.bat sonar` reads
-  `SONAR_TOKEN` from the environment. The `sonarqube` MCP server is OAuth-only and read-only;
-  its quality gate is currently Red on existing findings, so the Jenkins stage is report-only.
+- SonarQube Cloud analysis (D110, D111) runs as the Jenkins `SonarQube analysis` stage through
+  the System-global Secret text credential `sonar-token`; locally `gradlew.bat sonar` reads
+  `SONAR_TOKEN` from the environment. The `sonarqube` MCP server is OAuth-only and read-only.
+  The quality gate is GREEN and enforced (`sonar.qualitygate.wait=true`); dependency locks and
+  `app/gradle/verification-metadata.xml` are committed, and `sonar.scm.disabled=true` avoids a
+  flaky local JGit blame failure.
 
 ## Non-negotiable product rules
 

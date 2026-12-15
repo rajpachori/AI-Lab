@@ -15,7 +15,7 @@ configuration at all yet) and the accuracy gates below.
 | --- | --- | --- | --- |
 | ① | Git/GitHub MCP | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ② | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
-| ③ | Static analysis / quality gate | **done (D110)** | SonarQube Cloud CI analysis in Jenkins; 42.4% coverage; quality gate Red on 12 existing findings |
+| ③ | Static analysis / quality gate | **done (D110, D111)** | SonarQube Cloud CI analysis in Jenkins; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings |
 | ④ | CI/CD | **done (D104, D105)** | Jenkins runs the four gates on this machine; the Actions workflow is ready but its runner is blocked by an account billing lock |
 | ⑤ | Automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
 
@@ -78,7 +78,7 @@ commit, not an accident of adopting the tool.
 
 ## ③ SonarQube Cloud
 
-**Done (D110).** Static analysis runs on SonarQube Cloud, project key `rajpachori_AI-Lab`,
+**Done (D110, D111).** Static analysis runs on SonarQube Cloud, project key `rajpachori_AI-Lab`,
 organization `rajpachori` (Free plan, public repository). The MCP server is the official
 **hosted** one at `https://api.sonarcloud.io/mcp`, registered in `opencode.jsonc` under
 `mcp.servers.sonarqube` with OAuth only (OpenCode is an approved CIMD client) and
@@ -106,28 +106,39 @@ $env:SONAR_TOKEN = [Environment]::GetEnvironmentVariable('SONAR_TOKEN','User')
 `withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')])` then
 `gradlew.bat sonar`. The credential is a System-global **Secret text** entry with ID
 `sonar-token`, created as `admin` because the restricted `jenkinsadmin` user cannot manage
-credentials (403). Build **#10** (commit `eff0373`, 152 s) is green and its analysis landed
-on the same revision.
+credentials (403). Build **#12** (commit `7a06f69`, 298 s) is green and its analysis landed
+on the same revision. `sonar.qualitygate.wait=true` makes a red gate fail the stage.
 
-**Result and gate.** 16,247 ncloc, **coverage 42.4%** (11,720 lines to cover, 6,860
-uncovered), 2.6% duplication, 0 code smells, **460 tests** at 100% success. The Sonar way
-quality gate is **RED** on `new_security_rating` (3.0 vs 1): 12 open issues on existing code
-- 6 bugs (regex precedence in `SmsParser.kt`, `kotlin:S5850`) and 6 vulnerabilities
-(missing dependency verification/lockfile, two HTTP namespace strings in `TableReader.kt`,
-disabled release obfuscation, implicit cleartext traffic in `AndroidManifest.xml`). The
-Jenkins stage is **report-only** - it uploads the analysis and does not fail the build on
-the gate. Fixing or accepting those findings, or setting a New Code baseline, is a separate
-decision; once the gate is green, `sonar.qualitygate.wait=true` makes the stage enforcing.
+**Result and gate.** 16,248 ncloc, **coverage 42.4%**, 0 code smells, **461 tests** at 100%
+success, **0 open issues** (0 bugs, 0 vulnerabilities, 0 code smells). The Sonar way quality
+gate is **GREEN** and the Jenkins stage enforces it. The 12 findings from build #10 were
+resolved under **LAB-118 (D111)**:
+
+- 6 regex-precedence bugs (`kotlin:S5850`): the end-of-string alternatives in the six
+  `SmsParser` patterns are wrapped as `(?:\s*$)`, with a trailing-merchant test covering all
+  six.
+- `xml:S5332`: `android:usesCleartextTraffic="false"` on `<application>`.
+- `kotlin:S7204`: release builds use `isMinifyEnabled = true` and `isShrinkResources = true`;
+  `proguard-rules.pro` adds `-dontwarn com.gemalto.jp2.JP2Decoder` for pdfbox-android's
+  optional JP2 decoder.
+- `text:S8569` + `kotlin:S6474`: Gradle dependency locking (`app/app/gradle.lockfile`,
+  `settings-gradle.lockfile`) and SHA-256 `app/gradle/verification-metadata.xml` committed.
+- `kotlin:S5332`: the two SAX feature URIs in `TableReader.kt` are parser identifiers, not
+  network endpoints; marked `// NOSONAR` with that rationale.
 
 **Traps.**
 - The scanner warns `No input file found for ...\lint-baseline.xml` because the Android Lint
   report only holds the `LintBaseline` hint on the baseline file; harmless.
 - `Architecture analysis of kotlin did not run: no UDG was found` is an advanced Kotlin
   analysis feature not required for this gate.
-- One local scan failed transiently in JGit SCM blame (`MissingObjectException`) and passed
-  on retry; if it recurs, `sonar.scm.disabled=true` isolates the SCM step.
+- Local scans intermittently failed in JGit SCM blame (`MissingObjectException`);
+  `sonar.scm.disabled=true` skips SCM blame (optional metadata) and keeps the analysis
+  deterministic.
 - OAuth requests reject the `SONARQUBE_ORG` header; pass `organization: "rajpachori"` on
   each tool call (omitting it fails with `Organization is required`).
+- To refresh dependency verification after an upgrade, rerun
+  `.\gradlew.bat --write-verification-metadata sha256 <tasks>`; after a deliberate dependency
+  change, rerun `.\gradlew.bat :app:dependencies --write-locks`.
 
 ## ④ CI
 
