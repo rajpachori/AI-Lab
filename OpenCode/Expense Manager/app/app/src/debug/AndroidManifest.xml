@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        Debug-only fixture entry point for the Maestro UI suite (step 6).
+        Release builds do not merge this manifest, so the component does not exist there.
+    -->
+    <application>
+        <activity
+            android:name=".debug.FixtureActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>

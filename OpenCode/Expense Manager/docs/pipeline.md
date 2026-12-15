@@ -18,7 +18,7 @@ configuration at all yet) and the accuracy gates below.
 | ③ | Git/GitHub (MCP) | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ④ | Local build, lint & test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ⑤ | CI - pipeline & quality gate (MCP) | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
-| ⑥ | CI - automated UI & device testing | not started | Maestro locally first; needs a debug fixture seam |
+| ⑥ | CI - automated UI & device testing | **in progress (D118)** | Maestro CLI 2.14.0 installed locally; smoke flow passes; debug fixture seam (`default`/`empty`) in place; flows, runner and Jenkins stage pending |
 | ⑦ | CD - release pipeline | not started | Signing, versioned artifact, distribution; refined later |
 
 Numbering changed at D113 (2026-12-15): Jira intake (①) and architecture/design (②) were added
@@ -394,10 +394,12 @@ is `http://localhost:8080` - use the same host the controller is configured with
 
 ## ⑥ CI - automated UI & device testing
 
-**Not started.** Maestro is the intended local tool first; a debug fixture seam is a
-prerequisite so tests can seed a known account, SMS corpus and transaction set without
-touching real device data. It belongs to the CI group at ⑤ but keeps its own row because its
-state is independent of the Sonar gate.
+**In progress (D118).** Maestro CLI 2.14.0 runs locally on the Android emulator and the
+`maestro/smoke.yaml` flow passes. The debug-only fixture seam (`src/debug/FixtureActivity`,
+scenarios `default` and `empty`) seeds a known transaction set and confirmed accounts,
+suppresses first-run prompts and isolates a run from the device SMS inbox without touching
+release builds. Next: real screen flows, a local runner and the Jenkins stage. It belongs to
+the CI group at ⑤ but keeps its own row because its state is independent of the Sonar gate.
 
 ## ⑦ CD - release pipeline
 
