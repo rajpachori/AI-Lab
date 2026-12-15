@@ -498,6 +498,8 @@ $ciHtml = $sb.ToString()
 $sb = New-Object System.Text.StringBuilder
 
 # --- jira (step 1: intake)
+$jiraSite = if ($env:JIRA_SITE) { $env:JIRA_SITE } else { 'rajpachori.atlassian.net' }
+$jiraUrl = "https://$jiraSite/issues/?jql=project%20%3D%20LAB%20AND%20labels%20%3D%20expense-manager"
 [void]$sb.AppendLine('<div class="grid">')
 $asOf = if ($jira.AsOf) { ([datetime]$jira.AsOf).ToLocalTime().ToString('yyyy-MM-dd HH:mm') } else { 'unknown' }
 $jiraKind = if ($jira.Open -eq 0) { 'pass' } elseif ($jira.InProgress -gt 0) { 'info' } else { 'idle' }
@@ -507,7 +509,7 @@ $jiraKind = if ($jira.Open -eq 0) { 'pass' } elseif ($jira.InProgress -gt 0) { '
 [void]$sb.AppendLine("<div class=""detail"">$($jira.ToDo) To Do &middot; $($jira.InProgress) In Progress</div>")
 $pct = if ($jira.Total -gt 0) { [math]::Round(100 * $jira.Done / $jira.Total) } else { 0 }
 [void]$sb.AppendLine("<div class=""strip""><span style=""width:$pct%""></span></div>")
-[void]$sb.AppendLine("<div class=""detail"">as of $(Esc $asOf)</div></div>")
+[void]$sb.AppendLine("<div class=""detail"">as of $(Esc $asOf) &middot; <a href=""$(Esc $jiraUrl)"">open in Jira</a></div></div>")
 
 if ($jira.Epics.Count -gt 0) {
     [void]$sb.AppendLine('<div class="card"><h3>Open work by epic</h3>')
@@ -518,27 +520,26 @@ if ($jira.Epics.Count -gt 0) {
 }
 [void]$sb.AppendLine('</div>')
 
-if ($jira.OpenItems.Count -gt 0) {
-    [void]$sb.AppendLine('<div style="margin-top:14px"><table><tr><th class="key">Key</th><th>Open work</th><th>Status</th></tr>')
-    foreach ($item in $jira.OpenItems) {
-        [void]$sb.AppendLine("<tr><td class=""key"">$(Esc $item.key)</td><td>$(Esc $item.summary)</td><td class=""muted"">$(Esc $item.status)</td></tr>")
-    }
-    [void]$sb.AppendLine('</table></div>')
-}
-
 $jiraHtml = $sb.ToString()
 $sb = New-Object System.Text.StringBuilder
 
-if ($jira.Recent.Count -gt 0) {
-    [void]$sb.AppendLine('<div style="margin-top:14px"><table><tr><th class="key">Key</th><th>Summary</th><th>Closed</th></tr>')
-    foreach ($r in $jira.Recent) {
-        $when = if ($r.updated) { ([datetime]$r.updated).ToLocalTime().ToString('MMM d, HH:mm') } else { '' }
-        [void]$sb.AppendLine("<tr><td class=""key"">$(Esc $r.key)</td><td>$(Esc $r.summary)</td><td class=""muted"">$(Esc $when)</td></tr>")
-    }
-    [void]$sb.AppendLine('</table></div>')
+# --- architecture and design (step 2)
+$docCards = @(
+    @{ Title = 'Architecture'; File = 'docs\architecture.md'; Note = 'Target shape: one app, one backend, one database' },
+    @{ Title = 'Requirements'; File = 'docs\requirements.md'; Note = 'Screen-by-screen behaviour and acceptance criteria' },
+    @{ Title = 'API contract'; File = 'docs\api-contract.md'; Note = 'The seam between the app and the deferred backend' },
+    @{ Title = 'Decision log'; File = 'docs\decisions.md'; Note = 'D01-D113: the answer sheet for every open question' }
+)
+[void]$sb.AppendLine('<div class="grid">')
+foreach ($d in $docCards) {
+    $path = Join-Path $projectRoot $d.File
+    [void]$sb.AppendLine("<div class=""card""><h3>$($d.Title)</h3><div class=""detail""><a href=""$(FileUri $path)"">$($d.File.Replace('\', '/'))</a></div><div class=""detail"">$($d.Note)</div></div>")
 }
+$themePath = Join-Path $projectRoot 'app\app\src\main\java\com\rajpachori\expensemanager\ui\theme'
+[void]$sb.AppendLine("<div class=""card""><h3>Design tokens</h3><div class=""detail""><a href=""$(FileUri $themePath)"">ui/theme</a></div><div class=""detail"">Palette, type and spacing tokens (D12, D100)</div></div>")
+[void]$sb.AppendLine('</div>')
 
-$recentHtml = $sb.ToString()
+$designHtml = $sb.ToString()
 $sb = New-Object System.Text.StringBuilder
 
 # --- commits (step 3: git)
@@ -566,7 +567,8 @@ if ($steps.Count -gt 0) {
         $state = $s.State.ToLowerInvariant()
         $kind = if ($state -like '*done*') { 'pass' } elseif ($state -like '*not started*') { 'idle' } else { 'warn' }
         $body = switch ($stepIndex) {
-            1 { "$jiraHtml$recentHtml" }
+            1 { $jiraHtml }
+            2 { $designHtml }
             3 { $commitsHtml }
             4 { $gatesHtml }
             5 { $ciHtml }

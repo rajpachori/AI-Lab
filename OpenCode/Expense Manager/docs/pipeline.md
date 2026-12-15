@@ -14,7 +14,7 @@ configuration at all yet) and the accuracy gates below.
 | # | Step | State | Notes |
 | --- | --- | --- | --- |
 | ① | Jira — work intake and status | **done (D73, D74, D75)** | Space `LAB`, product label `expense-manager`, Epics → Stories/Bugs; `/ticket` ingests into the PRD; dashboard card is live with `JIRA_*` credentials, otherwise the dated snapshot |
-| ② | Architecture and design | **done** | `docs/architecture.md`, `docs/requirements.md`, `docs/api-contract.md` and the decision log (D01–D112); UI/UX tokens and palette in `ui/theme`; target backend deferred (S11/S12) |
+| ② | Architecture and design | **done** | `docs/architecture.md`, `docs/requirements.md`, `docs/api-contract.md` and the decision log (D01–D113); UI/UX tokens and palette in `ui/theme`; target backend deferred (S11/S12) |
 | ③ | Git/GitHub MCP | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ④ | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ⑤ | CI — pipeline and quality gate | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
