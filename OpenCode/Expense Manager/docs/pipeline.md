@@ -18,7 +18,7 @@ configuration at all yet) and the accuracy gates below.
 | ③ | Git/GitHub (MCP) | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ④ | Local build, lint & test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ⑤ | CI - pipeline & quality gate (MCP) | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
-| ⑥ | CI - automated UI & device testing (MCP) | **done (D118, D119, D120, D121)** | Maestro CLI 2.14.0; `tools/run-maestro.ps1`; Jenkins build #17 green with 4/4 flows and merged JUnit |
+| ⑥ | CI - automated UI & device testing (MCP) | **done (D118, D119, D120, D121, D123)** | Maestro CLI 2.14.0; `tools/run-maestro.ps1`; Jenkins build #17 green with 4/4 flows; merged JUnit, per-flow JUnit and debug bundles archived and linked from the dashboard |
 | ⑦ | CD - release pipeline | not started | Signing, versioned artifact, distribution; refined later |
 
 Numbering changed at D113 (2026-12-15): Jira intake (①) and architecture/design (②) were added
@@ -412,6 +412,23 @@ report alongside the unit tests. `src/debug` is excluded from Sonar analysis (D1
 also connects to the local Maestro MCP server for interactive flow authoring (D122); Jenkins
 still invokes the CLI through the runner. It belongs to the CI group at ⑤ but keeps its own
 row because its state is independent of the Sonar gate.
+
+**Artifacts and evidence (D123).** Every run leaves its evidence under `build-artifacts/` and
+the Step 6 card on the dashboard links straight to it:
+
+| Artifact | Local path | Jenkins | Contents |
+| --- | --- | --- | --- |
+| Merged JUnit | `build-artifacts/maestro-report.xml` | `testReport/` plus `artifact/OpenCode/Expense%20Manager/build-artifacts/maestro-report.xml` | one `testcase` per flow: check name, result, time |
+| Per-flow JUnit | `build-artifacts/maestro/<flow>.xml` | archived under `artifact/.../build-artifacts/maestro/` | the same report for one flow |
+| Debug bundle | `build-artifacts/maestro/<flow>-debug/<timestamp>/` | archived under `artifact/.../build-artifacts/maestro/` | `commands.json`, `manifest.json`, `maestro.log`, `device-logcat.txt`, screenshots on failure |
+| Flow definitions | `maestro/<flow>.yaml` | repository | steps and the `# Requires fixture scenario:` header |
+
+The Jenkins post block publishes the merged report with the unit tests as JUnit (so the job
+page keeps one trend: 461 unit tests plus 4 UI flows = 465 in build #17) and archives
+`build-artifacts/maestro/**` so failure screenshots, command traces and logcat survive the
+workspace wipe. The dashboard CI card splits the merged count (`461 unit tests ·
+4 UI flows`); live mode classifies Maestro's `Test Suite` suite, while
+`docs/ci-snapshot.json` carries explicit `tests.unit` and `tests.ui` values.
 
 ```powershell
 .\tools\run-maestro.ps1

@@ -14,6 +14,7 @@
       APK metadata    -> versionCode, versionName, size
       git             -> branch, HEAD, ahead/behind, last commits
       docs/pipeline.md        -> the seven pipeline steps and their state
+      maestro reports         -> UI flow results, per-flow JUnit and debug bundles
       docs/jira-snapshot.json -> the board, when no credentials are present
 
     Jira is the one source that needs a credential. Set JIRA_SITE, JIRA_EMAIL and
@@ -68,6 +69,12 @@ function FormatIntegration([string]$text) {
 
 function Num([double]$value, [int]$decimals = 0) {
     return $value.ToString("N$decimals", [System.Globalization.CultureInfo]::InvariantCulture)
+}
+
+function Duration([double]$seconds) {
+    $total = [int][math]::Round($seconds)
+    if ($total -ge 60) { return "$([math]::Floor($total / 60))m $($total % 60)s" }
+    return "$($total)s"
 }
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -261,8 +268,9 @@ if ($snapshot) {
 # environment, otherwise fall back to a committed snapshot so the page still
 # renders when Jenkins is off. The token is never stored in the repository.
 $ci = [pscustomobject]@{
-    Source = 'none'; AsOf = ''; Job = ''; Url = ''
-    Number = 0; Result = ''; DurationSec = 0; Tests = 0; Failures = 0; Skipped = 0; Revision = ''; Recent = @()
+    Source = 'none'; AsOf = ''; Job = ''; Url = ''; BuildUrl = ''
+    Number = 0; Result = ''; DurationSec = 0; Tests = 0; UnitTests = 0; UiFlows = 0; Failures = 0; Skipped = 0
+    Revision = ''; Recent = @()
 }
 $ciSnapshotPath = Join-Path $projectRoot 'docs\ci-snapshot.json'
 $ciSnapshot = $null
@@ -282,6 +290,7 @@ if ($env:JENKINS_URL -and $env:JENKINS_USER -and $env:JENKINS_API_TOKEN) {
         $ci.AsOf = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mmZ')
         $ci.Job = $ciJob
         $ci.Url = $lb.url
+        $ci.BuildUrl = $lb.url
         $ci.Number = $lb.number
         $ci.Result = $lb.result
         $ci.DurationSec = [math]::Round($lb.duration / 1000)
@@ -295,10 +304,25 @@ if ($env:JENKINS_URL -and $env:JENKINS_USER -and $env:JENKINS_API_TOKEN) {
         # Note: TestResult exports passCount, not totalCount - asking for totalCount
         # returns the field missing rather than an error, which silently reads as zero.
         try {
-            $tr = Invoke-RestMethod -Uri "$ciBase/job/$ciJob/$($lb.number)/testReport/api/json?tree=passCount,failCount,skipCount" -Headers $ciHeaders -TimeoutSec 20
+            $tr = Invoke-RestMethod -Uri "$ciBase/job/$ciJob/$($lb.number)/testReport/api/json?tree=passCount,failCount,skipCount,suites%5Bname,cases%5Bstatus%5D%5D" -Headers $ciHeaders -TimeoutSec 20
             $ci.Tests = [int]$tr.passCount + [int]$tr.failCount
             $ci.Failures = $tr.failCount
             $ci.Skipped = $tr.skipCount
+            # The JUnit publisher merges Maestro's per-flow reports with the unit tests.
+            # Maestro names every flow suite "Test Suite" (normalised to Test_Suite here);
+            # JUnit classes are fully qualified under com.rajpachori, so the split is safe.
+            if ($tr.suites) {
+                $uiCount = 0
+                foreach ($suite in @($tr.suites)) {
+                    if ($suite.name -eq 'Test_Suite') {
+                        $uiCount += @($suite.cases).Count
+                    }
+                }
+                $ci.UiFlows = $uiCount
+                $ci.UnitTests = [math]::Max(0, $ci.Tests - $uiCount)
+            } else {
+                $ci.UnitTests = $ci.Tests
+            }
         } catch { }
         $hist = Invoke-RestMethod -Uri "$ciBase/job/$ciJob/api/json?tree=builds%5Bnumber,result,duration%5D" -Headers $ciHeaders -TimeoutSec 20
         $ci.Recent = @(@($hist.builds) | Select-Object -First 8 | ForEach-Object {
@@ -322,14 +346,94 @@ if (-not $ciLive) {
             $ci.DurationSec = $ciSnapshot.lastBuild.durationSec
             $ci.Revision = $ciSnapshot.lastBuild.revision
         }
+        if ($ci.Url -and $ci.Number) { $ci.BuildUrl = $ci.Url.TrimEnd('/') + '/' + $ci.Number + '/' }
         if ($ciSnapshot.tests) {
             $ci.Tests = $ciSnapshot.tests.total
             $ci.Failures = $ciSnapshot.tests.failures
             $ci.Skipped = $ciSnapshot.tests.skipped
+            if ($null -ne $ciSnapshot.tests.unit) {
+                $ci.UnitTests = [int]$ciSnapshot.tests.unit
+                $ci.UiFlows = if ($null -ne $ciSnapshot.tests.ui) { [int]$ciSnapshot.tests.ui } else { [math]::Max(0, $ci.Tests - $ci.UnitTests) }
+            } else {
+                $ci.UnitTests = $ci.Tests
+            }
         }
         $ci.Recent = @($ciSnapshot.recent)
     } else {
         $ci.Source = 'snapshot missing'
+    }
+}
+
+# ---------------------------------------------------------------- maestro
+
+# The merged JUnit wrote by tools/run-maestro.ps1: one testcase per flow. The
+# per-flow report and the Maestro debug bundle (commands.json, maestro.log,
+# logcat, failure screenshots) sit next to it in build-artifacts/maestro/.
+$maestro = [pscustomobject]@{
+    Ran = $false; Total = 0; Failures = 0; DurationSec = 0; Timestamp = ''
+    Report = $null; Flows = @()
+}
+$maestroReport = Join-Path $projectRoot 'build-artifacts\maestro-report.xml'
+if (Test-Path -LiteralPath $maestroReport) {
+    $maestro.Ran = $true
+    $maestro.Report = $maestroReport
+    $mDoc = New-Object System.Xml.XmlDocument
+    $mDoc.Load($maestroReport)
+    $latestTs = ''
+    foreach ($suite in @($mDoc.SelectNodes('//testsuite'))) {
+        $ts = $suite.GetAttribute('timestamp')
+        if ($ts -and $ts -gt $latestTs) { $latestTs = $ts }
+    }
+    $maestro.Timestamp = $latestTs
+    foreach ($case in @($mDoc.SelectNodes('//testcase'))) {
+        $flowFile = $case.GetAttribute('file')
+        $base = [System.IO.Path]::GetFileNameWithoutExtension($flowFile)
+        $status = $case.GetAttribute('status')
+        if (-not $status) {
+            $status = if ($case.SelectSingleNode('failure|error')) { 'FAILED' } else { 'SUCCESS' }
+        }
+        $scenario = ''
+        if ($base) {
+            $yaml = Join-Path $projectRoot ('maestro\' + $base + '.yaml')
+            if (Test-Path -LiteralPath $yaml) {
+                foreach ($line in (Get-Content -LiteralPath $yaml -Encoding UTF8)) {
+                    if ($line -match '^#\s*Requires fixture scenario:\s*([A-Za-z0-9_-]+)\s*$') { $scenario = $Matches[1]; break }
+                    if ($line -match '^---\s*$') { break }
+                }
+            }
+        }
+        $perFlow = $null
+        if ($base) {
+            $candidate = Join-Path $projectRoot ('build-artifacts\maestro\' + $base + '.xml')
+            if (Test-Path -LiteralPath $candidate) { $perFlow = $candidate }
+        }
+        $debugDir = $null
+        if ($base) {
+            $debugRoot = Join-Path $projectRoot ('build-artifacts\maestro\' + $base + '-debug')
+            if (Test-Path -LiteralPath $debugRoot) {
+                $latest = Get-ChildItem -LiteralPath $debugRoot -Directory | Sort-Object Name -Descending | Select-Object -First 1
+                if ($latest) { $debugDir = $latest.FullName } else { $debugDir = $debugRoot }
+            }
+        }
+        $seconds = 0.0
+        try {
+            if ($case.GetAttribute('time')) {
+                $seconds = [double]::Parse($case.GetAttribute('time'), [System.Globalization.CultureInfo]::InvariantCulture)
+            }
+        } catch { $seconds = 0.0 }
+        $maestro.Total++
+        if ($status -ne 'SUCCESS') { $maestro.Failures++ }
+        $maestro.DurationSec += $seconds
+        $flowName = if ($base) { $base } else { $case.GetAttribute('name') }
+        $maestro.Flows += [pscustomobject]@{
+            Flow = $flowName
+            Name = $case.GetAttribute('name')
+            Scenario = $scenario
+            Status = $status
+            Seconds = $seconds
+            FlowReport = $perFlow
+            DebugDir = $debugDir
+        }
     }
 }
 
@@ -564,7 +668,14 @@ if ($ci.Number -gt 0) {
     $ciTestKind = if ($ciNoFailures) { 'pass' } else { 'fail' }
     $ciTestLabel = if ($ciNoFailures) { 'no failures' } else { "$($ci.Failures) failed" }
     [void]$sb.AppendLine("<div class=""detail"">$(Badge $ciTestLabel $ciTestKind) $($ci.Skipped) skipped</div>")
-    [void]$sb.AppendLine('<div class="detail">Published by the JUnit step, so the job page keeps a trend across builds.</div></div>')
+    $ciSplit = "$($ci.UnitTests) unit tests"
+    if ($ci.UiFlows -gt 0) { $ciSplit += " &middot; $($ci.UiFlows) UI flows" }
+    [void]$sb.AppendLine("<div class=""detail"">$ciSplit</div>")
+    $ciTrend = ''
+    if ($ci.BuildUrl) {
+        $ciTrend = "<a href=""$(Esc ($ci.BuildUrl.TrimEnd('/') + '/testReport/'))"">open JUnit trend</a> &middot; "
+    }
+    [void]$sb.AppendLine("<div class=""detail"">$ciTrend" + 'Published by the JUnit step, so the job page keeps a trend across builds.</div></div>')
     [void]$sb.AppendLine('</div>')
 
     if ($ci.Recent.Count -gt 1) {
@@ -583,6 +694,64 @@ if ($ci.Number -gt 0) {
 }
 
 $ciHtml = $sb.ToString()
+$sb = New-Object System.Text.StringBuilder
+
+# --- ui flows (step 6: maestro)
+if ($maestro.Ran) {
+    $mKind = if ($maestro.Failures -eq 0) { 'pass' } else { 'fail' }
+    $mLabel = if ($maestro.Failures -eq 0) { 'all passing' } else { "$($maestro.Failures) failed" }
+    $mWhen = if ($maestro.Timestamp) { "last run $(Esc $maestro.Timestamp)" } else { '' }
+    [void]$sb.AppendLine('<div class="grid">')
+
+    [void]$sb.AppendLine('<div class="card"><h3>UI flows</h3>')
+    [void]$sb.AppendLine("<div class=""big"">$(Num $maestro.Total)<span class=""unit""> flows</span></div>")
+    [void]$sb.AppendLine("<div class=""detail"">$(Badge $mLabel $mKind) $(Duration $maestro.DurationSec) total</div>")
+    [void]$sb.AppendLine("<div class=""detail"">$mWhen</div>")
+    [void]$sb.AppendLine("<div class=""detail""><a href=""$(FileUri $maestro.Report)"">open merged JUnit</a> &middot; <code>build-artifacts/maestro-report.xml</code></div></div>")
+
+    [void]$sb.AppendLine('<div class="card"><h3>Evidence on Jenkins</h3>')
+    if ($ci.Number -gt 0 -and $ci.BuildUrl) {
+        $mBuildBase = $ci.BuildUrl.TrimEnd('/') + '/'
+        $mArtifactBase = $mBuildBase + 'artifact/OpenCode/Expense%20Manager/build-artifacts/'
+        $mBuildKind = if ($ci.Result -eq 'SUCCESS') { 'pass' } else { 'fail' }
+        [void]$sb.AppendLine("<div class=""detail"">$(Badge $ci.Result $mBuildKind) build #$(Num $ci.Number) &middot; $(Esc $ci.Job)</div>")
+        if ($ci.Revision) {
+            $mRevSame = $ci.Revision.StartsWith($headHash)
+            $mRevShort = $ci.Revision.Substring(0, [Math]::Min(7, $ci.Revision.Length))
+            $mRevKind = if ($mRevSame) { 'pass' } else { 'warn' }
+            $mRevLabel = if ($mRevSame) { 'matches HEAD' } else { 'not HEAD' }
+            [void]$sb.AppendLine("<div class=""detail"">revision <code>$(Esc $mRevShort)</code> $(Badge $mRevLabel $mRevKind)</div>")
+        }
+        [void]$sb.AppendLine("<div class=""detail""><a href=""$(Esc $mBuildBase)"">open build</a> &middot; <a href=""$(Esc ($mBuildBase + 'testReport/'))"">JUnit trend</a> &middot; <a href=""$(Esc ($mArtifactBase + 'maestro-report.xml'))"">archived merged JUnit</a></div>")
+        [void]$sb.AppendLine("<div class=""detail""><a href=""$(Esc ($mArtifactBase + 'maestro/'))"">archived flow evidence</a> (per-flow JUnit, <code>commands.json</code>, <code>maestro.log</code>, logcat, failure screenshots)</div></div>")
+    } else {
+        [void]$sb.AppendLine('<div class="detail">No Jenkins build recorded yet.</div></div>')
+    }
+
+    [void]$sb.AppendLine('<div class="card"><h3>Runtime and fixtures</h3>')
+    [void]$sb.AppendLine("<div class=""detail""><a href=""$(FileUri (Join-Path $projectRoot 'tools\run-maestro.ps1'))"">tools/run-maestro.ps1</a> &middot; single local and CI entry point</div>")
+    [void]$sb.AppendLine("<div class=""detail""><a href=""$(FileUri (Join-Path $projectRoot 'maestro'))"">maestro/</a> &middot; one YAML flow per feature</div>")
+    $seederPath = Join-Path $projectRoot 'app\app\src\debug\java\com\rajpachori\expensemanager\debug\FixtureSeeder.kt'
+    $fixtureActivityPath = Join-Path $projectRoot 'app\app\src\debug\java\com\rajpachori\expensemanager\debug\FixtureActivity.kt'
+    [void]$sb.AppendLine("<div class=""detail"">debug seam (D118): <a href=""$(FileUri $seederPath)"">FixtureSeeder.kt</a> &middot; <a href=""$(FileUri $fixtureActivityPath)"">FixtureActivity.kt</a></div></div>")
+
+    [void]$sb.AppendLine('</div>')
+    [void]$sb.AppendLine('<div style="margin-top:14px"><table><tr><th>Flow</th><th>Check</th><th>Scenario</th><th>Result</th><th>Time</th><th>Evidence</th></tr>')
+    foreach ($f in $maestro.Flows) {
+        $fKind = if ($f.Status -eq 'SUCCESS') { 'pass' } else { 'fail' }
+        $fScenario = if ($f.Scenario) { $f.Scenario } else { 'cleared install' }
+        $fLinks = @()
+        if ($f.FlowReport) { $fLinks += "<a href=""$(FileUri $f.FlowReport)"">JUnit</a>" }
+        if ($f.DebugDir) { $fLinks += "<a href=""$(FileUri $f.DebugDir)"">debug bundle</a>" }
+        $fLinkText = if ($fLinks.Count -gt 0) { $fLinks -join ' &middot; ' } else { '<span class="muted">-</span>' }
+        $fFileText = if ($f.Flow) { "<code>$(Esc $f.Flow).yaml</code>" } else { '' }
+        [void]$sb.AppendLine("<tr><td>$fFileText<div class=""muted"">$(Esc $f.Name)</div></td><td>$(Esc $fScenario)</td><td>$(Badge $f.Status $fKind)</td><td class=""muted"">$(Duration $f.Seconds)</td><td>$fLinkText</td></tr>")
+    }
+    [void]$sb.AppendLine('</table></div>')
+} else {
+    [void]$sb.AppendLine('<div class="card">No Maestro run recorded. Run <code>.\tools\run-maestro.ps1</code> to populate the merged JUnit and per-flow evidence in <code>build-artifacts/maestro/</code>.</div>')
+}
+$maestroHtml = $sb.ToString()
 $sb = New-Object System.Text.StringBuilder
 
 # --- jira (step 1: intake)
@@ -660,6 +829,7 @@ if ($steps.Count -gt 0) {
             3 { $commitsHtml }
             4 { $gatesHtml }
             5 { $ciHtml }
+            6 { $maestroHtml }
             default { '' }
         }
         [void]$sb.AppendLine("<details class=""step""><summary><span class=""marker""></span><span class=""num"">$stepIndex</span><span class=""name"">$(Esc (FormatIntegration $s.Name))</span><span class=""state"">$(Badge $s.State $kind)</span></summary><div class=""step-body""><div class=""lead"">$(Esc $s.Notes)</div>$body</div></details>")

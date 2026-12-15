@@ -12,7 +12,9 @@
     "revision": "ade4a08ad13731b1d6f2db72e6834fb672d35e60"
   },
   "tests": {
-    "total": 461,
+    "total": 465,
+    "unit": 461,
+    "ui": 4,
     "failures": 0,
     "skipped": 0
   },

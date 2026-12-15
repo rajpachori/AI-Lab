@@ -671,6 +671,11 @@ so a different machine builds into `app/app/build/` as usual.
   the retained statement rows, so coverage can be re-run without picking the PDFs again
   (D81, F16-S03/S04). A draft older than 30 days or written by a newer build is dropped.
   227 unit tests pass; device check of resume after force-stop still pending.
+- **CI evidence surface (2026-12-15):** Step 6 on the dashboard now renders its artifacts,
+  with links to the merged JUnit, each flow's JUnit and Maestro debug bundle, and the
+  Jenkins build, JUnit trend and archived evidence. The Jenkins post block archives
+  `build-artifacts/maestro/**` (D123); the CI card splits the merged JUnit into 461 unit
+  tests and 4 UI flows. No app code changed; still v0.17.16, VersionCode 53.
 
 ## Roadmap
 
