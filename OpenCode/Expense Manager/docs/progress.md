@@ -691,6 +691,10 @@ so a different machine builds into `app/app/build/` as usual.
   `docs/images/` waits for the first signed release so the Step 7 card is populated.
   `build-artifacts/dashboard.html` is listed as a local artifact in `docs/pipeline.md` and
   `docs/release.md`. No app code changed; still v0.17.16, VersionCode 53.
+- **Dead Actions workflow removed (2026-12-15):** D127 - deleted
+  `.github/workflows/verify.yml` after it stayed active under the account billing lock and
+  marked docs-only pushes with a failed check. Jenkins remains the only CI carrier; the
+  Actions history stays in `docs/pipeline.md`. Still v0.17.16, VersionCode 53.
 
 ## Roadmap
 

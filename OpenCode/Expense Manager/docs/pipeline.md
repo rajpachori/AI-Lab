@@ -18,7 +18,7 @@ distribution because the app is not published publicly or through a store (D11, 
 | ② | Architecture & design | **done** | `docs/architecture.md` (v1 as built, D115), `docs/architecture-target.md` (deferred S11/S12), `docs/requirements.md`, `docs/api-contract.md` and the decision log (D01–D117); UI/UX tokens and palette in `ui/theme` |
 | ③ | Git/GitHub (MCP) | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ④ | Local build, lint & test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
-| ⑤ | CI - pipeline & quality gate (MCP) | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
+| ⑤ | CI - pipeline & quality gate (MCP) | **done (D110, D111, D127)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow removed (D127) after the account billing lock |
 | ⑥ | CI - automated UI & device testing (MCP) | **done (D118, D119, D120, D121, D123)** | Maestro CLI 2.14.0; `tools/run-maestro.ps1`; Jenkins build #18 green with 4/4 flows; merged JUnit, per-flow JUnit and debug bundles archived and linked from the dashboard |
 | ⑦ | Release - signed local APK | **done (D125)** | `tools/release.ps1`: signed R8 release APK, `apksigner` verify, Maestro smoke flow, `build-artifacts/releases/vX.Y.Z/`, tag `expense-manager-vX.Y.Z`; local only, no distribution |
 
@@ -201,23 +201,25 @@ Per-release history is deferred.
 
 ### Carriers
 
-Two carriers run the same four gates: Jenkins on this machine, which is the live one, and a
-GitHub Actions workflow kept as the portable mirror.
+Jenkins on this machine is the live carrier for the four gates (D105). The GitHub Actions
+workflow `verify.yml` was removed from the repository (D127): the account remained
+billing-locked, so every push touching `OpenCode/Expense Manager/**` produced a red X on
+the commit instead of a build. The history below is kept for reference only.
 
 | Carrier | State | Notes |
 | --- | --- | --- |
 | **Jenkins** | **done, green (D105)** | Job `expense-manager-verify`, builds in ~7m 43s cold |
-| **GitHub Actions** | workflow written, runner blocked (D104) | The *account* is billing-locked, not the repository |
+| **GitHub Actions** | removed (D104, D127) | The *account* is billing-locked, not the repository |
 
-#### GitHub Actions (D104)
+#### GitHub Actions (D104, removed by D127)
 
-`.github/workflows/verify.yml` runs the same four tasks as `/verify` on `ubuntu-latest`:
-push and pull request (filtered to `OpenCode/Expense Manager/**`), plus `workflow_dispatch`.
-`permissions: contents: read`, one superseded run cancelled per ref, `gradle/actions`
-caching (read-only on PRs), reports and APK uploaded even on failure, and
+The former `.github/workflows/verify.yml` ran the same four tasks as `/verify` on
+`ubuntu-latest`: push and pull request (filtered to `OpenCode/Expense Manager/**`), plus
+`workflow_dispatch`. `permissions: contents: read`, one superseded run cancelled per ref,
+`gradle/actions` caching (read-only on PRs), reports and APK uploaded even on failure, and
 `tools/verify-summary.py` writing the local dashboard's table into the job summary.
 
-Status of the first attempts:
+Status of the first attempts before removal:
 
 | Attempt | Outcome | Lesson |
 | --- | --- | --- |
