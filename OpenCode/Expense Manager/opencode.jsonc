@@ -80,6 +80,24 @@
           "SONARQUBE_READ_ONLY": "true",
         },
       },
+      // Local Maestro MCP server bundled with the CLI (2.14.0). The launcher is a
+      // Windows batch file, so cmd /c starts it over STDIO; --no-viewer avoids an
+      // extra viewer HTTP server, and legacy skips the newer-protocol probe.
+      "maestro": {
+        "type": "local",
+        "command": [
+          "cmd",
+          "/c",
+          "C:\\maestro\\bin\\maestro.bat",
+          "mcp",
+          "--no-viewer",
+        ],
+        "protocol": "legacy",
+        "environment": {
+          "MAESTRO_CLI_NO_ANALYTICS": "1",
+          "MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED": "true",
+        },
+      },
     },
   },
 

@@ -408,9 +408,10 @@ The Jenkins `UI tests (Maestro)` stage runs after `SonarQube analysis` with
 the stage sets `ANDROID_AVD_HOME` and `ANDROID_USER_HOME` to `C:/Users/rajpa/.android`; the
 runner reuses an online emulator or boots a headless one, reinstalls cleanly when Jenkins'
 debug keystore differs from a local install, and the post block publishes the merged JUnit
-report alongside the unit tests. `src/debug` is excluded from Sonar analysis (D120). It
-belongs to the CI group at ⑤ but keeps its own row because its state is independent of the
-Sonar gate.
+report alongside the unit tests. `src/debug` is excluded from Sonar analysis (D120). OpenCode
+also connects to the local Maestro MCP server for interactive flow authoring (D122); Jenkins
+still invokes the CLI through the runner. It belongs to the CI group at ⑤ but keeps its own
+row because its state is independent of the Sonar gate.
 
 ```powershell
 .\tools\run-maestro.ps1
