@@ -130,6 +130,23 @@ pipeline {
                 }
             }
         }
+
+        stage('UI tests (Maestro)') {
+            environment {
+                // The service runs as LocalSystem, so its own profile has no AVDs.
+                // Point the emulator at the user's AVD directory instead of copying them.
+                ANDROID_AVD_HOME  = 'C:/Users/rajpa/.android/avd'
+                ANDROID_USER_HOME = 'C:/Users/rajpa/.android'
+            }
+            steps {
+                dir('OpenCode/Expense Manager') {
+                    // The debug APK is already built by the Debug APK stage; the runner
+                    // installs it, seeds each flow's fixture scenario and merges the
+                    // per-flow JUnit XML into build-artifacts/maestro-report.xml.
+                    bat 'powershell -NoProfile -ExecutionPolicy Bypass -File tools\\run-maestro.ps1 -SkipBuild -Headless -Avd Medium_Phone_API_37.0'
+                }
+            }
+        }
     }
 
     post {
@@ -139,11 +156,13 @@ pipeline {
             // died before compiling from being marked failed by the reporter
             // instead of by the actual gate.
             junit allowEmptyResults: true,
-                  testResults: '**/build/test-results/testDebugUnitTest/*.xml'
+                  testResults: '**/build/test-results/testDebugUnitTest/*.xml, ' +
+                               '**/build-artifacts/maestro-report.xml'
             archiveArtifacts allowEmptyArchive: true,
                   artifacts: '**/build/outputs/apk/debug/*.apk, ' +
                              '**/build/reports/lint-results-debug.html, ' +
-                             '**/build/reports/ktlint/**/*.txt'
+                             '**/build/reports/ktlint/**/*.txt, ' +
+                             '**/build-artifacts/maestro-report.xml'
         }
     }
 }
