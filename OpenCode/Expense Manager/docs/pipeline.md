@@ -13,9 +13,9 @@ configuration at all yet) and the accuracy gates below.
 
 | # | Step | State | Notes |
 | --- | --- | --- | --- |
-| ① | Jira — work intake and status | **done (D73, D74, D75)** | Space `LAB`, product label `expense-manager`, Epics → Stories/Bugs; `/ticket` ingests into the PRD; dashboard card is live with `JIRA_*` credentials, otherwise the dated snapshot |
+| ① | Jira - work intake and status (MCP) | **done (D73, D74, D75)** | Space `LAB`, product label `expense-manager`, Epics → Stories/Bugs; `/ticket` ingests into the PRD; dashboard card is live with `JIRA_*` credentials, otherwise the dated snapshot |
 | ② | Architecture and design | **done** | `docs/architecture.md` (v1 as built, D115), `docs/architecture-target.md` (deferred S11/S12), `docs/requirements.md`, `docs/api-contract.md` and the decision log (D01–D115); UI/UX tokens and palette in `ui/theme` |
-| ③ | Git/GitHub MCP | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
+| ③ | Git/GitHub (MCP) | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ④ | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ⑤ | CI — pipeline and quality gate | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
 | ⑥ | CI — automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
@@ -25,7 +25,7 @@ Numbering changed at D113 (2026-12-15): Jira intake (①) and architecture/desig
 in front, so the old ①–⑤ are now ③–⑦. The D112 CI grouping is unchanged; D104 and D105 remain
 the decisions behind the CI carriers.
 
-## ① Jira — work intake and status
+## ① Jira - work intake and status (MCP)
 
 **Done (D73, D74, D75).** Jira Cloud is the source of work; the PRD is the source of
 requirements. The official Atlassian MCP server (`mcp.atlassian.com/v2/mcp`, OAuth) is
@@ -67,7 +67,7 @@ the backend seam. The target backend is deferred to S11/S12 by decision, not mis
   `Release vX.X.X` commit needs the decision-log and progress entries). Everything else in
   this step is manual review, which is why it is a *stage*, not a tool.
 
-## ③ GitHub MCP
+## ③ Git/GitHub (MCP)
 
 **Read-only (D109).** The official GitHub remote MCP server is registered in
 `opencode.jsonc` as `mcp.servers.github`: `https://api.githubcopilot.com/mcp/`,
