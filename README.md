@@ -14,7 +14,7 @@ AI-Lab/
 
 | Path | What it is | Instructions |
 | --- | --- | --- |
-| `OpenCode/Expense Manager/` | India-only personal expense manager; local-only data, SMS import, PDF statement reconciliation | [`OpenCode/Expense Manager/AGENTS.md`](OpenCode/Expense%20Manager/AGENTS.md) |
+| `OpenCode/Expense Manager/` | India-only personal expense manager; local-only data, SMS import, PDF statement reconciliation; includes a generated engineering governance dashboard | [`OpenCode/Expense Manager/AGENTS.md`](OpenCode/Expense%20Manager/AGENTS.md) |
 
 ## Working in a project
 

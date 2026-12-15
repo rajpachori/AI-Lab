@@ -684,6 +684,13 @@ so a different machine builds into `app/app/build/` as usual.
   `expense-manager-vX.Y.Z`. Signing comes from git-ignored `app/key.properties` (setup in
   `docs/release.md`). No distribution and no Jenkins release job; still v0.17.16,
   VersionCode 53.
+- **Governance dashboard publication (2026-12-15):** D126 - the project README now carries
+  an "Engineering governance dashboard" section explaining the generated page, its three
+  tabs, the report-backed figures and how to regenerate it; the stale README (S2 status,
+  Room, server/) was refreshed at the same time. The committed screenshot under
+  `docs/images/` waits for the first signed release so the Step 7 card is populated.
+  `build-artifacts/dashboard.html` is listed as a local artifact in `docs/pipeline.md` and
+  `docs/release.md`. No app code changed; still v0.17.16, VersionCode 53.
 
 ## Roadmap
 

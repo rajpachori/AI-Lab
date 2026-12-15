@@ -69,6 +69,7 @@ seam (`src/debug`), which is absent from release builds by design (D118).
 build-artifacts/
   expense-manager-release.apk            latest signed release, ready to sideload
   expense-manager-debug.apk              development build (see install.md)
+  dashboard.html                         generated governance dashboard, local only (D103, D126)
   releases/vX.Y.Z/
     expense-manager-vX.Y.Z.apk           immutable copy for this version
     mapping.txt                          R8 mapping for deobfuscating stack traces
