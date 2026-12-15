@@ -13,19 +13,19 @@ configuration at all yet) and the accuracy gates below.
 
 | # | Step | State | Notes |
 | --- | --- | --- | --- |
-| ① | Jira - work intake and status (MCP) | **done (D73, D74, D75)** | Space `LAB`, product label `expense-manager`, Epics → Stories/Bugs; `/ticket` ingests into the PRD; dashboard card is live with `JIRA_*` credentials, otherwise the dated snapshot |
-| ② | Architecture and design | **done** | `docs/architecture.md` (v1 as built, D115), `docs/architecture-target.md` (deferred S11/S12), `docs/requirements.md`, `docs/api-contract.md` and the decision log (D01–D117); UI/UX tokens and palette in `ui/theme` |
+| ① | JIRA - work intake & status (MCP) | **done (D73, D74, D75)** | Space `LAB`, product label `expense-manager`, Epics → Stories/Bugs; `/ticket` ingests into the PRD; dashboard card is live with `JIRA_*` credentials, otherwise the dated snapshot |
+| ② | Architecture & design | **done** | `docs/architecture.md` (v1 as built, D115), `docs/architecture-target.md` (deferred S11/S12), `docs/requirements.md`, `docs/api-contract.md` and the decision log (D01–D117); UI/UX tokens and palette in `ui/theme` |
 | ③ | Git/GitHub (MCP) | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
-| ④ | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
-| ⑤ | CI — pipeline and quality gate (MCP) | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
-| ⑥ | CI — automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
-| ⑦ | CD — release pipeline | not started | Signing, versioned artifact, distribution; refined later |
+| ④ | Local build, lint & test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
+| ⑤ | CI - pipeline & quality gate (MCP) | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
+| ⑥ | CI - automated UI & device testing | not started | Maestro locally first; needs a debug fixture seam |
+| ⑦ | CD - release pipeline | not started | Signing, versioned artifact, distribution; refined later |
 
 Numbering changed at D113 (2026-12-15): Jira intake (①) and architecture/design (②) were added
 in front, so the old ①–⑤ are now ③–⑦. The D112 CI grouping is unchanged; D104 and D105 remain
 the decisions behind the CI carriers.
 
-## ① Jira - work intake and status (MCP)
+## ① JIRA - work intake & status (MCP)
 
 **Done (D73, D74, D75).** Jira Cloud is the source of work; the PRD is the source of
 requirements. The official Atlassian MCP server (`mcp.atlassian.com/v2/mcp`, OAuth) is
@@ -48,7 +48,7 @@ registered in `opencode.jsonc`; sign in with `/mcps` and the tools appear as
   Epic per screen; a single cross-cutting design-system Epic is used only when a change spans
   releases.
 
-## ② Architecture and design
+## ② Architecture & design
 
 **Done.** `docs/architecture.md` records the as-built v1 shape - one device-only Kotlin
 app with no backend, no login and no Room (D10, D34), its layers, persistence and flows.
@@ -124,7 +124,7 @@ lowercase route *builder*, which the compiler rejected.
 gate enforces layout but not width. Raising `max_line_length` later is a deliberate
 commit, not an accident of adopting the tool.
 
-## ⑤ CI — pipeline and quality gate (MCP)
+## ⑤ CI - pipeline & quality gate (MCP)
 
 The CI umbrella: the gates and the carriers that run them. Step ④ is the same commands executed
 locally, and step ⑥ joins this group as its own row once built so its state stays visible.
@@ -392,14 +392,14 @@ its stale environment. Verify with `tools.jenkins.whoAmI` in-session. Note the C
 `http://127.0.0.1:8080` fails with `Unexpected request origin` because the controller's own URL
 is `http://localhost:8080` - use the same host the controller is configured with.
 
-## ⑥ CI — automated UI and device testing
+## ⑥ CI - automated UI & device testing
 
 **Not started.** Maestro is the intended local tool first; a debug fixture seam is a
 prerequisite so tests can seed a known account, SMS corpus and transaction set without
 touching real device data. It belongs to the CI group at ⑤ but keeps its own row because its
 state is independent of the Sonar gate.
 
-## ⑦ CD — release pipeline
+## ⑦ CD - release pipeline
 
 **Not started.** Continuous Delivery: a signing configuration (none exists yet), a signed
 versioned artifact, and a distribution path. Refined later.
