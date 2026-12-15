@@ -18,7 +18,7 @@ configuration at all yet) and the accuracy gates below.
 | ③ | Git/GitHub (MCP) | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ④ | Local build, lint & test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
 | ⑤ | CI - pipeline & quality gate (MCP) | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
-| ⑥ | CI - automated UI & device testing | **done (D118, D119, D120, D121)** | Maestro CLI 2.14.0; `tools/run-maestro.ps1`; Jenkins build #17 green with 4/4 flows and merged JUnit |
+| ⑥ | CI - automated UI & device testing (MCP) | **done (D118, D119, D120, D121)** | Maestro CLI 2.14.0; `tools/run-maestro.ps1`; Jenkins build #17 green with 4/4 flows and merged JUnit |
 | ⑦ | CD - release pipeline | not started | Signing, versioned artifact, distribution; refined later |
 
 Numbering changed at D113 (2026-12-15): Jira intake (①) and architecture/design (②) were added
@@ -392,7 +392,7 @@ its stale environment. Verify with `tools.jenkins.whoAmI` in-session. Note the C
 `http://127.0.0.1:8080` fails with `Unexpected request origin` because the controller's own URL
 is `http://localhost:8080` - use the same host the controller is configured with.
 
-## ⑥ CI - automated UI & device testing
+## ⑥ CI - automated UI & device testing (MCP)
 
 **Done (D118, D119, D120, D121).** Maestro CLI 2.14.0 runs locally on the Android
 emulator and in Jenkins. Four flows pass locally and in Jenkins build #17: `smoke.yaml`
