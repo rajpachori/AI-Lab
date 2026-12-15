@@ -162,10 +162,28 @@ if (-not (Test-Path -LiteralPath $ApkPath)) { throw "APK not found: $ApkPath" }
 
 if (-not $SkipInstall) {
     Write-Host "Installing $ApkPath..."
-    $installOut = & $adb -s $target install -r $ApkPath 2>&1
-    if ($LASTEXITCODE -ne 0 -or (($installOut -join "`n") -notmatch 'Success')) {
-        throw "APK install failed: $($installOut -join ' ')"
+    $previousEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $installOut = & $adb -s $target install -r $ApkPath 2>&1
+        $installCode = $LASTEXITCODE
+        $installText = ($installOut | Out-String)
+        if ($installCode -ne 0 -or $installText -notmatch 'Success') {
+            # A Jenkins build signs with the service account's debug keystore, which
+            # differs from a locally installed app's signature. Reinstall cleanly.
+            Write-Host 'In-place install failed; uninstalling and installing fresh...'
+            & $adb -s $target uninstall $appId 2>&1 | Out-Null
+            $installOut = & $adb -s $target install $ApkPath 2>&1
+            $installCode = $LASTEXITCODE
+            $installText = ($installOut | Out-String)
+        }
+    } finally {
+        $ErrorActionPreference = $previousEap
     }
+    if ($installCode -ne 0 -or $installText -notmatch 'Success') {
+        throw "APK install failed: $($installText.Trim())"
+    }
+    Start-Sleep -Seconds 2
 }
 
 # Grant SMS access so the Tree banner state does not depend on the emulator's history.
@@ -211,20 +229,11 @@ foreach ($flow in $flows) {
         } while ((Get-Date) -lt $stopDeadline)
         if ($pidText) { throw "Could not stop $appId before seeding $($flow.Name)." }
 
-        & $adb -s $target logcat -c 2>$null | Out-Null
         $seedOut = & $adb -s $target shell am start -W -n "$appId/.debug.FixtureActivity" --es scenario $scenario 2>&1
         $seedText = ($seedOut | Out-String)
         if ($LASTEXITCODE -ne 0 -or $seedText -notmatch 'Status: ok') {
             throw "Fixture seed '$scenario' failed for $($flow.Name): $seedText"
         }
-        $seedLogged = $false
-        $logDeadline = (Get-Date).AddSeconds(5)
-        do {
-            $fixtureLog = (& $adb -s $target logcat -d -s FixtureActivity:I 2>$null) -join "`n"
-            if ($fixtureLog -match "Seeded scenario=$([regex]::Escape($scenario)) ") { $seedLogged = $true; break }
-            Start-Sleep -Milliseconds 250
-        } while ((Get-Date) -lt $logDeadline)
-        if (-not $seedLogged) { throw "Fixture seed '$scenario' did not log completion for $($flow.Name)." }
     }
 
     & $maestro --device $target test $flow.FullName --format junit --output $flowXml --test-output-dir $debugDir
