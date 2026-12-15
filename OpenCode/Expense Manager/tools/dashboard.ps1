@@ -337,7 +337,6 @@ if (-not $ciLive) {
 $testsOk = $tests.Ran -and $tests.Failures -eq 0 -and $tests.Errors -eq 0
 $ktlintOk = $ktlint.Ran -and $ktlint.Violations -eq 0
 $lintOk = $lint.Ran -and $lint.Errors -eq 0
-$greenCount = @($testsOk, $ktlintOk, $lintOk, $apk.Present) | Where-Object { $_ }
 
 $css = @'
 @font-face {
@@ -419,7 +418,7 @@ $headWhen = if ($headParts.Count -ge 3) { $headParts[2] } else { '' }
 
 [void]$sb.AppendLine('<header>')
 [void]$sb.AppendLine('<h1>Governance Dashboard - Expense Manager</h1>')
-[void]$sb.AppendLine("<div class=""sub"">$(Esc $headWhen) &middot; v$(Esc $apk.VersionName) (code $(Esc $apk.VersionCode)) &middot; $($greenCount.Count) of 4 gates green &middot; HEAD <code>$(Esc $headHash)</code></div>")
+[void]$sb.AppendLine("<div class=""sub"">$(Esc $headWhen) &middot; v$(Esc $apk.VersionName) (code $(Esc $apk.VersionCode)) &middot; HEAD <code>$(Esc $headHash)</code></div>")
 [void]$sb.AppendLine('</header><main>')
 
 # Each step's detail is rendered into its own buffer, then nested under the step row.
