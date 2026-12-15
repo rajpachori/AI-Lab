@@ -1,0 +1,16 @@
+appId: com.rajpachori.expensemanager
+name: Smoke - opens on Tree without login
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "Google Drive backup"
+    commands:
+      - tapOn: "Close"
+- extendedWaitUntil:
+    visible: "Expense Manager"
+    timeout: 30000
+- assertVisible: "Expense Manager"
+- assertVisible: "Menu"
+- assertNotVisible: "Login"
