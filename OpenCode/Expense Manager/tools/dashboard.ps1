@@ -12,7 +12,7 @@
       lint text       -> new findings vs the baseline ledger
       APK metadata    -> versionCode, versionName, size
       git             -> branch, HEAD, ahead/behind, last commits
-      docs/pipeline.md        -> the five pipeline steps and their state
+      docs/pipeline.md        -> the seven pipeline steps and their state
       docs/jira-snapshot.json -> the board, when no credentials are present
 
     Jira is the one source that needs a credential. Set JIRA_SITE, JIRA_EMAIL and
@@ -170,7 +170,7 @@ try {
 $steps = @()
 $pipelineDoc = Join-Path $projectRoot 'docs\pipeline.md'
 $first = [char]0x2460
-$last = [char]0x2464
+$last = [char]0x2466
 $stepPattern = '^\|\s*([' + $first + '-' + $last + '])\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*$'
 if (Test-Path $pipelineDoc) {
     foreach ($line in (Get-Content -LiteralPath $pipelineDoc -Encoding UTF8)) {

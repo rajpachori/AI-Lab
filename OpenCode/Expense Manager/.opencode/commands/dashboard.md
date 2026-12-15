@@ -17,7 +17,7 @@ What it reads, and therefore what it cannot disagree with:
 - `lint-results-debug.txt` — new findings versus the baseline ledger
 - `output-metadata.json` + `app-debug.apk` — versionCode, versionName, size
 - `git status -sb`, `git log -5` — branch, sync state, recent commits
-- `docs/pipeline.md` — the five pipeline steps and their state
+- `docs/pipeline.md` - the seven pipeline steps and their state
 - `docs/jira-snapshot.json`, or the Jira REST API when `JIRA_SITE`, `JIRA_EMAIL` and
   `JIRA_API_TOKEN` are set — board totals, open work, recently closed
 - `docs/ci-snapshot.json`, or the Jenkins REST API when `JENKINS_URL`, `JENKINS_USER`

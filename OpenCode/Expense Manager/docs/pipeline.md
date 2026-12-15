@@ -13,17 +13,59 @@ configuration at all yet) and the accuracy gates below.
 
 | # | Step | State | Notes |
 | --- | --- | --- | --- |
-| ① | Git/GitHub MCP | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
-| ② | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
-| ③ | CI — pipeline and quality gate | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
-| ④ | CI — automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
-| ⑤ | CD — release pipeline | not started | Signing, versioned artifact, distribution; refined later |
+| ① | Jira — work intake and status | **done (D73, D74, D75)** | Space `LAB`, product label `expense-manager`, Epics → Stories/Bugs; `/ticket` ingests into the PRD; dashboard card is live with `JIRA_*` credentials, otherwise the dated snapshot |
+| ② | Architecture and design | **done** | `docs/architecture.md`, `docs/requirements.md`, `docs/api-contract.md` and the decision log (D01–D112); UI/UX tokens and palette in `ui/theme`; target backend deferred (S11/S12) |
+| ③ | Git/GitHub MCP | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
+| ④ | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
+| ⑤ | CI — pipeline and quality gate | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
+| ⑥ | CI — automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
+| ⑦ | CD — release pipeline | not started | Signing, versioned artifact, distribution; refined later |
 
-Numbering changed at D112 (2026-12-15): the old ④ "CI/CD" row was folded into ③ "CI" because
-Jenkins is the carrier that runs the gates, not a separate step; old ⑤ is now ④, and the CD
-placeholder took ⑤. D104 and D105 remain the decisions behind the CI carriers.
+Numbering changed at D113 (2026-12-15): Jira intake (①) and architecture/design (②) were added
+in front, so the old ①–⑤ are now ③–⑦. The D112 CI grouping is unchanged; D104 and D105 remain
+the decisions behind the CI carriers.
 
-## ① GitHub MCP
+## ① Jira — work intake and status
+
+**Done (D73, D74, D75).** Jira Cloud is the source of work; the PRD is the source of
+requirements. The official Atlassian MCP server (`mcp.atlassian.com/v2/mcp`, OAuth) is
+registered in `opencode.jsonc`; sign in with `/mcps` and the tools appear as
+`tools.atlassian.*`.
+
+- **Container model (D74):** one space per team, not per product. Space `LAB`
+  ("AI-Lab Team"); the product is the label `expense-manager`; features are Epics with
+  Stories/Bugs underneath. There is no `Feature` work type.
+- **Intake:** `/ticket <KEY>` pulls the issue into `docs/requirements.md` and records the key
+  in `docs/jira-map.md`; `docs/jira-backlog.md` holds the local-ID (`F07-S03`) to `LAB-nn`
+  crosswalk. Releases are labels `vX.X.X` (D75).
+- **Governance rule:** `docs/decisions.md` outranks Jira. A ticket that contradicts a `Dxx`
+  row stops the ingest and needs a decision - never a silent code change.
+- **Permissions:** reading and commenting are allowed; transitioning, closing or editing
+  needs an explicit instruction.
+- **Dashboard card:** live when `JIRA_SITE`, `JIRA_EMAIL` and `JIRA_API_TOKEN` are set;
+  otherwise `docs/jira-snapshot.json` is shown with its age.
+- **Design tracking:** UI/UX design rides under the feature Epic as Stories/Tasks, not as one
+  Epic per screen; a single cross-cutting design-system Epic is used only when a change spans
+  releases.
+
+## ② Architecture and design
+
+**Done.** `docs/architecture.md` records the target shape - one Android app + one ASP.NET
+Core backend + one relational database, with service-based modules in a single deployment -
+and `docs/requirements.md` the screen-by-screen behaviour. `docs/api-contract.md` fixes the
+backend seam. The target backend is deferred to S11/S12 by decision, not missing.
+
+- **Design gate:** if a question is not answered in `docs/decisions.md`, it is not invented in
+  code - it is added to *Open questions* and asked. 112 decisions (D01–D112) are the answer
+  sheet.
+- **UI/UX design:** tokens in `ui/theme` (`Color.kt`, `Type.kt`, `Dimens.kt`), Manrope, fixed
+  palette (D12, D100), Indian digit grouping through `formatInr`. No hard-coded colours or
+  sizes; states such as the selected-row colour are decisions, not styling accidents.
+- **Automation:** only `.opencode/plugins/release-guard.ts` checks documents (a
+  `Release vX.X.X` commit needs the decision-log and progress entries). Everything else in
+  this step is manual review, which is why it is a *stage*, not a tool.
+
+## ③ GitHub MCP
 
 **Read-only (D109).** The official GitHub remote MCP server is registered in
 `opencode.jsonc` as `mcp.servers.github`: `https://api.githubcopilot.com/mcp/`,
@@ -51,7 +93,7 @@ hook. That is a code-inspection finding; the scratch-branch experiment with a te
 write credential was not run. The real control for that is branch protection or a
 ruleset on `main`, not a client-side plugin.
 
-## ② Local harness
+## ④ Local harness
 
 **Done (D101, D102).**
 
@@ -63,7 +105,7 @@ ruleset on `main`, not a client-side plugin.
 - Four findings were fixed instead of frozen: the `READ_SMS` telephony error, the
   `<monochrome>` icon layer that v0.17.15 shipped but never referenced, the redundant
   `mipmap-anydpi-v26` folder, and PdfBox's inline coordinate.
-- Dependency-update checks are disabled — a bot owns that job (step ③).
+- Dependency-update checks are disabled — a bot owns that job (step ⑤).
 - `:app:ktlintCheck` is the formatting gate: ktlint 1.8.0, `android_studio` style,
   `max_line_length` off, composables exempt from the lowercase rule. Fix with
   `:app:ktlintFormat`; the settings live in `app/.editorconfig`.
@@ -80,10 +122,10 @@ lowercase route *builder*, which the compiler rejected.
 gate enforces layout but not width. Raising `max_line_length` later is a deliberate
 commit, not an accident of adopting the tool.
 
-## ③ CI — pipeline and quality gate
+## ⑤ CI — pipeline and quality gate
 
-The CI umbrella: the gates and the carriers that run them. Step ② is the same commands executed
-locally, and step ④ joins this group as its own row once built so its state stays visible.
+The CI umbrella: the gates and the carriers that run them. Step ④ is the same commands executed
+locally, and step ⑥ joins this group as its own row once built so its state stays visible.
 
 ### SonarQube Cloud (D110, D111)
 
@@ -343,14 +385,14 @@ its stale environment. Verify with `tools.jenkins.whoAmI` in-session. Note the C
 `http://127.0.0.1:8080` fails with `Unexpected request origin` because the controller's own URL
 is `http://localhost:8080` - use the same host the controller is configured with.
 
-## ④ CI — automated UI and device testing
+## ⑥ CI — automated UI and device testing
 
 **Not started.** Maestro is the intended local tool first; a debug fixture seam is a
 prerequisite so tests can seed a known account, SMS corpus and transaction set without
-touching real device data. It belongs to the CI group at ③ but keeps its own row because its
+touching real device data. It belongs to the CI group at ⑤ but keeps its own row because its
 state is independent of the Sonar gate.
 
-## ⑤ CD — release pipeline
+## ⑦ CD — release pipeline
 
 **Not started.** Continuous Delivery: a signing configuration (none exists yet), a signed
 versioned artifact, and a distribution path. Refined later.
@@ -363,7 +405,7 @@ The quickest route to all of it at once is the dashboard (D103):
 powershell -NoProfile -ExecutionPolicy Bypass -File "tools\dashboard.ps1" -Open
 ```
 
-It renders the four gates, the five pipeline steps from the table above, the CI card, the Jira
+It renders the four gates, the seven pipeline steps from the table above, the CI card, the Jira
 board and the recent commits into `build-artifacts/dashboard.html`. It reads the reports below
 rather than duplicating them, so it is only as fresh as the last build.
 
