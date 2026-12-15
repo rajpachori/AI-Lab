@@ -369,19 +369,31 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine('<!DOCTYPE html>')
 [void]$sb.AppendLine('<html lang="en-IN"><head><meta charset="utf-8">')
 [void]$sb.AppendLine('<meta name="viewport" content="width=device-width, initial-scale=1">')
-[void]$sb.AppendLine('<title>Expense Manager - pipeline dashboard</title>')
+[void]$sb.AppendLine('<title>Governance Dashboard - Expense Manager</title>')
 [void]$sb.AppendLine("<style>$css</style></head><body>")
 
 $headParts = $git.Head -split "`t"
-$headHash = if ($headParts.Count -ge 1) { $headParts[0] } else { '?' }
-$headMsg = if ($headParts.Count -ge 2) { $headParts[1] } else { '?' }
 $headWhen = if ($headParts.Count -ge 3) { $headParts[2] } else { '' }
 
 [void]$sb.AppendLine('<header>')
-[void]$sb.AppendLine('<h1>Expense Manager - pipeline dashboard</h1>')
-[void]$sb.AppendLine("<div class=""sub""><code>$(Esc $git.Branch)</code> at <code>$(Esc $headHash)</code> &middot; $(Esc $headMsg)</div>")
+[void]$sb.AppendLine('<h1>Governance Dashboard - Expense Manager</h1>')
 [void]$sb.AppendLine("<div class=""sub"">$(Esc $headWhen) &middot; v$(Esc $apk.VersionName) (code $(Esc $apk.VersionCode)) &middot; $($greenCount.Count) of 4 gates green</div>")
 [void]$sb.AppendLine('</header><main>')
+
+# --- delivery pipeline
+[void]$sb.AppendLine('<h2>Delivery Pipeline</h2>')
+if ($steps.Count -gt 0) {
+    [void]$sb.AppendLine('<table><tr><th>Step</th><th>Integration</th><th>State</th><th>What it does</th></tr>')
+    foreach ($s in $steps) {
+        $state = $s.State.ToLowerInvariant()
+        $kind = if ($state -like '*done*') { 'pass' } elseif ($state -like '*not started*') { 'idle' } else { 'warn' }
+        [void]$sb.AppendLine("<tr><td>$(Esc $s.Number)</td><td><strong>$(Esc $s.Name)</strong></td><td>$(Badge $s.State $kind)</td><td class=""muted"">$(Esc $s.Notes)</td></tr>")
+    }
+    [void]$sb.AppendLine('</table>')
+    [void]$sb.AppendLine('<div class="detail">Read from <code>docs/pipeline.md</code>, so the page and the plan cannot disagree.</div>')
+} else {
+    [void]$sb.AppendLine('<div class="card">No step table found in docs/pipeline.md</div>')
+}
 
 # --- gates
 [void]$sb.AppendLine("<h2>Gates <span class=""src"" title=""$(Esc $buildDir)"">last local build</span></h2><div class=""grid"">")
@@ -474,21 +486,6 @@ if ($ci.Number -gt 0) {
     }
 } else {
     [void]$sb.AppendLine('<div class="card">No CI runs recorded. Set <code>JENKINS_URL</code>, <code>JENKINS_USER</code> and <code>JENKINS_API_TOKEN</code>, or write <code>docs/ci-snapshot.json</code>.</div>')
-}
-
-# --- pipeline
-[void]$sb.AppendLine('<h2>Pipeline plan</h2>')
-if ($steps.Count -gt 0) {
-    [void]$sb.AppendLine('<table><tr><th>Step</th><th>Integration</th><th>State</th><th>What it does</th></tr>')
-    foreach ($s in $steps) {
-        $state = $s.State.ToLowerInvariant()
-        $kind = if ($state -like '*done*') { 'pass' } elseif ($state -like '*not started*') { 'idle' } else { 'warn' }
-        [void]$sb.AppendLine("<tr><td>$(Esc $s.Number)</td><td><strong>$(Esc $s.Name)</strong></td><td>$(Badge $s.State $kind)</td><td class=""muted"">$(Esc $s.Notes)</td></tr>")
-    }
-    [void]$sb.AppendLine('</table>')
-    [void]$sb.AppendLine('<div class="detail">Read from <code>docs/pipeline.md</code>, so the page and the plan cannot disagree.</div>')
-} else {
-    [void]$sb.AppendLine('<div class="card">No step table found in docs/pipeline.md</div>')
 }
 
 # --- jira
