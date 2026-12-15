@@ -17,4 +17,38 @@ plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.sonarqube)
+}
+
+// SonarQube Cloud analysis (step 3 of the pipeline plan). Run explicitly with
+// `.\gradlew.bat sonar`; SONAR_TOKEN comes from the environment, never from the repo.
+// The scanner picks the Android `:app` debug variant's sources, tests and bytecode.
+sonar {
+    properties {
+        property("sonar.projectKey", "rajpachori_AI-Lab")
+        property("sonar.organization", "rajpachori")
+        property("sonar.projectName", "Expense Manager")
+        property("sonar.sourceEncoding", "UTF-8")
+    }
+}
+
+// Report paths belong to the Android module: the JaCoCo importer matches the
+// report against that module's source roots, not the root project's.
+val appBuildDir = project(":app").layout.buildDirectory
+project(":app") {
+    sonar {
+        properties {
+            property("sonar.junit.reportPaths", appBuildDir.dir("test-results/testDebugUnitTest").get().asFile.absolutePath)
+            property(
+                "sonar.coverage.jacoco.xmlReportPaths",
+                appBuildDir.file("reports/coverage/test/debug/report.xml").get().asFile.absolutePath
+            )
+        }
+    }
+}
+
+// Make the analysis self-contained: unit tests run with JaCoCo enabled and the
+// coverage XML is generated before the scanner uploads results and coverage.
+tasks.named("sonar") {
+    dependsOn(":app:createDebugUnitTestCoverageReport")
 }

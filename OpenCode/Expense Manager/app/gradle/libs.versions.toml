@@ -12,6 +12,8 @@ junit = "4.13.2"
 # coordinates (io.github.ktlint.core) and is days old, so the upgrade is left to the
 # dependency bot rather than taken blind on the formatting pass that introduces the tool.
 ktlintCli = "1.8.0"
+# SonarScanner for Gradle: 7.3 added AGP 9 support and 7.0 added Gradle 9 support.
+sonarqube = "7.6.0.18749"
 
 [libraries]
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -41,3 +43,4 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 # 14.1.0 was the release that added "Android projects with the new DSL, i.e. built-in
 # Kotlin" - which is exactly AGP 9 without kotlin-android.
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version = "14.2.0" }
+sonarqube = { id = "org.sonarqube", version.ref = "sonarqube" }

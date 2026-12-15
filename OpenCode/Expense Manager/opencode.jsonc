@@ -70,6 +70,16 @@
           "X-MCP-Toolsets": "repos,issues,pull_requests",
         },
       },
+      // Official SonarQube Cloud hosted MCP server. OAuth only (OpenCode is an
+      // approved CIMD client), signed in once with /mcps; no token or org header,
+      // the organization key is passed on each tool call. Read tools only.
+      "sonarqube": {
+        "type": "remote",
+        "url": "https://api.sonarcloud.io/mcp",
+        "headers": {
+          "SONARQUBE_READ_ONLY": "true",
+        },
+      },
     },
   },
 

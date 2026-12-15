@@ -22,6 +22,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // JaCoCo unit-test coverage report for SonarQube (step 3). Debug only;
+            // release stays untouched.
+            enableUnitTestCoverage = true
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

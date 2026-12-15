@@ -2,6 +2,7 @@
 //
 // Mirrors the four gates that /verify and .github/workflows/verify.yml run:
 //   :app:testDebugUnitTest, :app:ktlintCheck, :app:lintDebug, :app:assembleDebug
+// and adds the SonarQube Cloud analysis (step 3 of the pipeline plan).
 //
 // This controller runs on Windows as LocalSystem, so three values are set here
 // instead of being inherited from a user profile:
@@ -114,6 +115,18 @@ pipeline {
             steps {
                 dir('OpenCode/Expense Manager/app') {
                     bat 'gradlew.bat :app:assembleDebug --console=plain'
+                }
+            }
+        }
+
+        stage('SonarQube analysis') {
+            steps {
+                dir('OpenCode/Expense Manager/app') {
+                    // Credential is a Global "Secret text" entry with ID sonar-token;
+                    // the binding masks it in the build log.
+                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                        bat 'gradlew.bat sonar --console=plain'
+                    }
                 }
             }
         }
