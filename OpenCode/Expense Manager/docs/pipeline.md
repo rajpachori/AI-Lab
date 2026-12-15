@@ -15,9 +15,13 @@ configuration at all yet) and the accuracy gates below.
 | --- | --- | --- | --- |
 | ① | Git/GitHub MCP | **read-only done (D109)** | GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run |
 | ② | Local build, lint and test harness | **done (D101, D102)** | `lintDebug` + baseline + ktlint in `/verify` |
-| ③ | Static analysis / quality gate | **done (D110, D111)** | SonarQube Cloud CI analysis in Jenkins; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings |
-| ④ | CI/CD | **done (D104, D105)** | Jenkins runs the four gates on this machine; the Actions workflow is ready but its runner is blocked by an account billing lock |
-| ⑤ | Automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
+| ③ | CI — pipeline and quality gate | **done (D110, D111)** | Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow parked by an account billing lock |
+| ④ | CI — automated UI and device testing | not started | Maestro locally first; needs a debug fixture seam |
+| ⑤ | CD — release pipeline | not started | Signing, versioned artifact, distribution; refined later |
+
+Numbering changed at D112 (2026-12-15): the old ④ "CI/CD" row was folded into ③ "CI" because
+Jenkins is the carrier that runs the gates, not a separate step; old ⑤ is now ④, and the CD
+placeholder took ⑤. D104 and D105 remain the decisions behind the CI carriers.
 
 ## ① GitHub MCP
 
@@ -59,7 +63,7 @@ ruleset on `main`, not a client-side plugin.
 - Four findings were fixed instead of frozen: the `READ_SMS` telephony error, the
   `<monochrome>` icon layer that v0.17.15 shipped but never referenced, the redundant
   `mipmap-anydpi-v26` folder, and PdfBox's inline coordinate.
-- Dependency-update checks are disabled — a bot owns that job (step ④).
+- Dependency-update checks are disabled — a bot owns that job (step ③).
 - `:app:ktlintCheck` is the formatting gate: ktlint 1.8.0, `android_studio` style,
   `max_line_length` off, composables exempt from the lowercase rule. Fix with
   `:app:ktlintFormat`; the settings live in `app/.editorconfig`.
@@ -76,9 +80,14 @@ lowercase route *builder*, which the compiler rejected.
 gate enforces layout but not width. Raising `max_line_length` later is a deliberate
 commit, not an accident of adopting the tool.
 
-## ③ SonarQube Cloud
+## ③ CI — pipeline and quality gate
 
-**Done (D110, D111).** Static analysis runs on SonarQube Cloud, project key `rajpachori_AI-Lab`,
+The CI umbrella: the gates and the carriers that run them. Step ② is the same commands executed
+locally, and step ④ joins this group as its own row once built so its state stays visible.
+
+### SonarQube Cloud (D110, D111)
+
+**Done.** Static analysis runs on SonarQube Cloud, project key `rajpachori_AI-Lab`,
 organization `rajpachori` (Free plan, public repository). The MCP server is the official
 **hosted** one at `https://api.sonarcloud.io/mcp`, registered in `opencode.jsonc` under
 `mcp.servers.sonarqube` with OAuth only (OpenCode is an approved CIMD client) and
@@ -140,7 +149,7 @@ resolved under **LAB-118 (D111)**:
   `.\gradlew.bat --write-verification-metadata sha256 <tasks>`; after a deliberate dependency
   change, rerun `.\gradlew.bat :app:dependencies --write-locks`.
 
-## ④ CI
+### Carriers
 
 Two carriers run the same four gates: Jenkins on this machine, which is the live one, and a
 GitHub Actions workflow kept as the portable mirror.
@@ -150,7 +159,7 @@ GitHub Actions workflow kept as the portable mirror.
 | **Jenkins** | **done, green (D105)** | Job `expense-manager-verify`, builds in ~7m 43s cold |
 | **GitHub Actions** | workflow written, runner blocked (D104) | The *account* is billing-locked, not the repository |
 
-### GitHub Actions (D104)
+#### GitHub Actions (D104)
 
 `.github/workflows/verify.yml` runs the same four tasks as `/verify` on `ubuntu-latest`:
 push and pull request (filtered to `OpenCode/Expense Manager/**`), plus `workflow_dispatch`.
@@ -181,7 +190,7 @@ Expect a large container (the SDK is downloaded inside it, and is lost between r
 `--reuse` keeps the container), and expect the artifact upload step to fail; everything
 before it is the signal.
 
-### Jenkins (D105, D106)
+#### Jenkins (D105, D106)
 
 The controller was already installed on this machine (then 2.452.2, now **LTS 2.580.3** -
 see "Upgrade and MCP" below), `JENKINS_HOME` at `C:\ProgramData\Jenkins\.jenkins`, Windows
@@ -333,6 +342,18 @@ refresh that terminal's environment first - restarting from an old terminal hand
 its stale environment. Verify with `tools.jenkins.whoAmI` in-session. Note the CLI origin check: `jenkins-cli.jar` against
 `http://127.0.0.1:8080` fails with `Unexpected request origin` because the controller's own URL
 is `http://localhost:8080` - use the same host the controller is configured with.
+
+## ④ CI — automated UI and device testing
+
+**Not started.** Maestro is the intended local tool first; a debug fixture seam is a
+prerequisite so tests can seed a known account, SMS corpus and transaction set without
+touching real device data. It belongs to the CI group at ③ but keeps its own row because its
+state is independent of the Sonar gate.
+
+## ⑤ CD — release pipeline
+
+**Not started.** Continuous Delivery: a signing configuration (none exists yet), a signed
+versioned artifact, and a distribution path. Refined later.
 
 ## How to read a failure
 
