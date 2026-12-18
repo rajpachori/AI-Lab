@@ -78,6 +78,12 @@ The role prompts and permission rules live in `.opencode/agents/`:
 - `.opencode/agents/developer.md`
 - `.opencode/agents/tester.md`
 
+`opencode.jsonc` sets `"default_agent": "lead"` so a new session opened in this project
+starts with the Lead. Existing sessions keep the agent they started with. In the terminal
+TUI, switch agents with the agent list (`Ctrl+X`, then `A`) or `Shift+Tab`; the desktop
+app's command palette/agent picker is the equivalent when `/agents` is not listed in the
+composer.
+
 ## Open questions and pilot
 
 Starting point for the pilot: pick one small Jira-backed story with no open decisions, run it

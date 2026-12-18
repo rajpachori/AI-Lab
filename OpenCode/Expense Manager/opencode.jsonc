@@ -1,6 +1,10 @@
 {
   "$schema": "https://opencode.ai/config.json",
 
+  // Agent roles (D128): the Lead coordinates Product Owner, Developer and Tester.
+  // New sessions start with the Lead; switch manually to another role when needed.
+  "default_agent": "lead",
+
   // Keep the file watcher off the artefacts a release rewrites.
   "watcher": {
     "ignore": [
