@@ -20,7 +20,7 @@ Lead Agent (primary, coordination only)
 | --- | --- | --- | --- |
 | **Human Tech Lead** | Every decision, scope change, merge, release and signing material | Everything | Delegate a decision that is not recorded in `docs/decisions.md` |
 | **Lead Agent** (`lead`) | Coordination: breaking goals into assignments, routing handoffs, reviewing evidence, escalating questions | Nothing (read-only) | Edit files, run shell commands, merge/push/release, bypass a role, or invent a decision |
-| **Product Owner** (`product-owner`) | PRD requirements, acceptance criteria and Jira stories in `docs/requirements.md`, `docs/jira-backlog.md`, `docs/jira-map.md` | Those three docs; Jira read/comment through MCP | Edit code or tests, edit `docs/decisions.md`, run shell commands, commit/push |
+| **Product Owner** (`product-owner`) | PRD requirements, acceptance criteria and Jira stories in `docs/requirements.md`, `docs/jira-backlog.md`, `docs/jira-map.md` | Those three docs; create Epic/Story issues in Jira (when the Lead asks) and read/comment through MCP | Edit code or tests, edit `docs/decisions.md`, transition/close/delete Jira issues without explicit instruction, run shell commands, commit/push |
 | **Developer** (`developer`) | Implementation of the approved story | `app/**` except `app/app/src/test/**` and `maestro/**`; runs local build/test commands | Edit tests or `maestro/**`, edit `docs/**`, commit/push/tag/merge/rebase/reset/clean, release |
 | **Tester** (`tester`) | Independent verification and test evidence | `app/app/src/test/**`, `maestro/**`; runs tests and UI flows | Edit production code or `docs/**`, weaken or delete existing tests to make a check pass, commit/push/tag/merge/rebase/reset/clean, release |
 
@@ -35,8 +35,8 @@ context. The Lead requests the next role's work and reviews its returned report.
 | From -> To | Required input | Required output / evidence |
 | --- | --- | --- |
 | Human Tech Lead -> Lead | Goal, ticket key or requirement IDs, constraints, approval to proceed | A coordination plan splitting work by role |
-| Lead -> Product Owner | Goal and existing requirements/Jira context | Updated requirement or story with acceptance criteria, requirement IDs and decision references; open questions listed with options and a recommendation |
-| Product Owner -> Lead | Draft story and any open questions | Confirmed story when all questions are resolved; otherwise an escalation to the Human Tech Lead. No implementation starts on unresolved decisions |
+| Lead -> Product Owner | Goal and existing requirements/Jira context | Updated requirement or story with acceptance criteria, requirement IDs and decision references; open questions listed with options and a recommendation; on request, Epic/Story created in Jira `LAB` with label `expense-manager` and keys recorded in the crosswalk docs |
+| Product Owner -> Lead | Draft story and any open questions | Confirmed story when all questions are resolved; otherwise an escalation to the Human Tech Lead. No implementation starts on unresolved decisions. Once approved, the Lead asks Product Owner to log the Epic/Story in Jira |
 | Lead -> Developer | Approved story, acceptance criteria, requirement IDs, relevant decision rows | Changed file list, implementation summary, local gate results (unit tests, ktlint, lint, debug APK) and any blocker |
 | Lead -> Tester | Story, acceptance criteria, commit/changed files, implementation summary | Independent test plan, added/changed tests, commands run, test counts, failures with requirement IDs, evidence paths and a pass/fail verdict |
 | Tester -> Lead | Verification report | If failed, Lead routes the failures back to Developer (and to Product Owner if criteria were ambiguous). If passed, Lead returns the verdict and evidence to the Human Tech Lead |
@@ -60,7 +60,8 @@ Only the Human Tech Lead (or a role explicitly instructed by the Human Tech Lead
 1. The Human Tech Lead opens an OpenCode session in the project folder and selects the
    `lead` agent.
 2. The Tech Lead gives the Lead a goal, ticket or requirement IDs.
-3. Lead asks Product Owner to refine the requirement/story and acceptance criteria.
+3. Lead asks Product Owner to refine the requirement/story and acceptance criteria,
+   including logging the Epic/Story in Jira once approved.
 4. Lead resolves escalations with the Tech Lead, then hands the approved story to Developer.
 5. Developer implements the story and reports local gates and changed files.
 6. Lead hands the story, commit and implementation summary to Tester.

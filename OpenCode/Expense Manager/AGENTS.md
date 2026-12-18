@@ -194,8 +194,10 @@ Requirements can arrive from Jira Cloud through the official Atlassian MCP serve
   `docs/jira-map.md`. The skill behind it is `jira-requirements`.
 - **`docs/decisions.md` outranks Jira.** A ticket that contradicts a `Dxx` row stops
   the ingest and needs a decision — never let an issue silently reverse a decision.
-- Reading and commenting are allowed. Transitioning, closing or editing a Jira issue
-  needs an explicit instruction, and deleting one is blocked by policy.
+- Reading, commenting and creating approved Epics/Stories through the Product Owner
+  agent (when the Lead requests it, D130) are allowed. Transitioning, closing or editing
+  a Jira issue needs explicit Human Tech Lead instruction, and deleting one is blocked
+  by policy.
 - Never invent issue content when the server is not signed in.
 
 **Container model (D74):** one space per **team**, not per product — `LAB`
