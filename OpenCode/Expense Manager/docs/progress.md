@@ -695,6 +695,13 @@ so a different machine builds into `app/app/build/` as usual.
   `.github/workflows/verify.yml` after it stayed active under the account billing lock and
   marked docs-only pushes with a failed check. Jenkins remains the only CI carrier; the
   Actions history stays in `docs/pipeline.md`. Still v0.17.16, VersionCode 53.
+- **Agent roles established (2026-12-18):** D128 - added custom OpenCode agents
+  `lead` (primary, coordination only), `product-owner`, `developer` and `tester` under
+  `.opencode/agents/`, with `docs/agents.md` defining the authority matrix, handoff
+  contract and decision escalation to the Human Tech Lead. Role edits are bounded by tool
+  permissions (PO: requirements/Jira docs; Developer: `app/**` minus tests/Maestro;
+  Tester: tests/Maestro only). Pilot one small ticket through the Lead before expanding.
+  Still v0.17.16, VersionCode 53.
 
 ## Roadmap
 

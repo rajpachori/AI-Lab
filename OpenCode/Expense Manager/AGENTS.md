@@ -15,6 +15,7 @@ do not build it.
 | `docs/progress.md` | Session status, toolchain baseline, release notes, known gaps |
 | `docs/install.md` | Sideloading the debug APK |
 | `docs/release.md` | Local signed release setup, artifacts and smoke check (Step 7, D125) |
+| `docs/agents.md` | Agent roles, authority matrix and handoff contract (Lead, Product Owner, Developer, Tester; D128) |
 | `docs/jira-map.md` | Jira key → requirement ID traceability |
 
 ## Layout
