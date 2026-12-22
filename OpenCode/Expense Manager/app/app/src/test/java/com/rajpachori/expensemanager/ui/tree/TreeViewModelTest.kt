@@ -2,8 +2,10 @@ package com.rajpachori.expensemanager.ui.tree
 
 import com.rajpachori.expensemanager.data.FakeTransactionRepository
 import com.rajpachori.expensemanager.data.Fixtures
+import com.rajpachori.expensemanager.data.TransactionRepository
 import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
+import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
 import java.time.LocalDateTime
@@ -17,6 +19,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -364,5 +367,95 @@ class TreeViewModelTest {
         assertEquals(setOf(2025), vm.state.value.hiddenYears)
         assertEquals(listOf(2025), vm.state.value.hiddenYearRows)
         assertTrue(vm.state.value.expandedYears.isEmpty())
+    }
+
+    @Test
+    fun `refresh falls back to all time when the selected years become hidden outside the screen`() = runTest {
+        // A backup restore or another entry point can change the hidden set between refreshes;
+        // Q1 / HIDE-15: a hidden year must never remain a selectable period.
+        val repository = FakeTransactionRepository()
+        val vm = TreeViewModel(repository, today = { YearMonth.of(2026, 11) })
+        vm.setView(TreeView.CATEGORIES)
+        vm.select(PeriodSelection.year(2025))
+        vm.setCategoryPeriod(PeriodSelection.year(2025))
+        assertEquals(40_082_500L, vm.state.value.categories.sumOf { it.amountMinor })
+
+        repository.hideYear(2025)
+        vm.refresh(showLoading = false)
+
+        val state = vm.state.value
+        assertEquals(PeriodSelection.All, state.selected)
+        assertEquals(PeriodSelection.All, state.categoryPeriod)
+        assertEquals(setOf(2025), state.hiddenYears)
+        assertEquals(listOf(2026), state.summary?.years?.map { it.year })
+        // HIDE-03: the categories total drops the now-hidden year after the fallback to All.
+        assertEquals(49_177_500L, state.categories.sumOf { it.amountMinor })
+    }
+
+    @Test
+    fun `hiding a different year keeps the selected year and category period`() = runTest {
+        val vm = viewModel()
+        vm.select(PeriodSelection.year(2025))
+        vm.setView(TreeView.CATEGORIES)
+        vm.setCategoryPeriod(PeriodSelection.year(2025))
+
+        vm.hideYear(2026)
+
+        val state = vm.state.value
+        assertEquals(PeriodSelection.year(2025), state.selected)
+        assertEquals(PeriodSelection.year(2025), state.categoryPeriod)
+        assertEquals(listOf(2025), state.summary?.years?.map { it.year })
+        assertEquals(40_082_500L, state.summary?.totalMinor)
+        assertEquals(40_082_500L, state.categories.sumOf { it.amountMinor })
+    }
+
+    @Test
+    fun `refresh reports an error when the repository cannot be read`() = runTest {
+        val repository = FailingRepository(FakeTransactionRepository(), failSummary = true)
+
+        val vm = TreeViewModel(repository, today = { YearMonth.of(2026, 11) })
+
+        val state = vm.state.value
+        assertFalse(state.loading)
+        assertEquals("Could not load totals. Check back in a moment.", state.error)
+        assertNull(state.summary)
+        assertTrue(state.trend.isEmpty())
+    }
+
+    @Test
+    fun `a repository failure while hiding leaves the tree unchanged and shows the guard notice`() = runTest {
+        val repository = FailingRepository(FakeTransactionRepository(), failHide = true)
+        val vm = TreeViewModel(repository, today = { YearMonth.of(2026, 11) })
+
+        vm.hideYear(2025)
+
+        val state = vm.state.value
+        assertEquals(
+            "At least one year must stay visible. Show another year first.",
+            state.notice
+        )
+        assertEquals(listOf(2026, 2025), state.summary?.years?.map { it.year })
+        assertEquals(89_260_000L, state.summary?.totalMinor)
+        assertTrue(state.hiddenYears.isEmpty())
+        assertTrue(state.hiddenYearRows.isEmpty())
+        vm.clearNotice()
+        assertNull(vm.state.value.notice)
+    }
+}
+
+/** Delegates to a real repository but can fail selected calls, like an I/O or storage error. */
+private class FailingRepository(
+    private val delegate: TransactionRepository,
+    private val failSummary: Boolean = false,
+    private val failHide: Boolean = false
+) : TransactionRepository by delegate {
+    override suspend fun summary(scope: Scope, year: Int?, month: Int?): ExpenseSummary {
+        if (failSummary) error("summary unavailable")
+        return delegate.summary(scope, year, month)
+    }
+
+    override suspend fun hideYear(year: Int): Boolean {
+        if (failHide) error("visibility write failed")
+        return delegate.hideYear(year)
     }
 }

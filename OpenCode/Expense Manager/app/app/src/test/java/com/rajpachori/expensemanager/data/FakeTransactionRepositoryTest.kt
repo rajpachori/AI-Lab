@@ -299,4 +299,25 @@ class FakeTransactionRepositoryTest {
         assertEquals(250_000L, repo.summary().totalMinor)
         assertEquals(listOf(2025), repo.hiddenYearsWithTransactions())
     }
+
+    @Test
+    fun `unhiding a year that is not hidden is a no-op and notifies only real changes`() = runBlocking {
+        val visibilityChanges = mutableListOf<Set<Int>>()
+        val repo = FakeTransactionRepository(onVisibilityChanged = { visibilityChanges.add(it) })
+
+        assertTrue(repo.hideYear(2025))
+        assertEquals(listOf(setOf(2025)), visibilityChanges)
+
+        // Nothing was hidden under 2024, so there is no change to persist (Q7 keeps the set live).
+        repo.unhideYear(2024)
+
+        assertEquals(setOf(2025), repo.hiddenYears())
+        assertEquals(listOf(setOf(2025)), visibilityChanges)
+        assertEquals(listOf(2026), repo.summary().years.map { it.year })
+
+        repo.unhideYear(2025)
+        assertTrue(repo.hiddenYears().isEmpty())
+        assertEquals(listOf(setOf(2025), emptySet<Int>()), visibilityChanges)
+        assertEquals(listOf(2026, 2025), repo.summary().years.map { it.year })
+    }
 }

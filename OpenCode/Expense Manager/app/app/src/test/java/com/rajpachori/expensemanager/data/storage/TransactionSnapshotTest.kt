@@ -5,6 +5,7 @@ import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Instrument
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -214,5 +215,13 @@ class TransactionSnapshotTest {
 
         assertTrue(restored?.hiddenYears?.isEmpty() == true)
         assertEquals(listOf(domain), restored?.transactions)
+    }
+
+    @Test
+    fun `unreadable snapshot text is rejected as null rather than treated as empty`() {
+        // HIDE-10: only a missing hiddenYears field defaults to all years visible; text that
+        // is not a snapshot at all must stay indistinguishable from "no snapshot".
+        assertNull(TransactionCodec.decode("{not json"))
+        assertNull(TransactionCodec.decodeSnapshot("{not json"))
     }
 }

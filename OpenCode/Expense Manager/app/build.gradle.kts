@@ -45,6 +45,11 @@ sonar {
         // src/debug holds the Maestro fixture seam only (absent from release builds), so
         // it is test tooling rather than production code for the quality gate.
         property("sonar.exclusions", "**/src/debug/**")
+        // Coverage-only exclusion for the two F19 Compose UI files: they stay in Sonar
+        // analysis for issues and code smells, but Compose UI cannot run in this project's
+        // JVM unit-test setup, so their behaviour is covered by the Maestro flows instead.
+        // AppGraph.kt and all pure logic remain counted for new-code coverage.
+        property("sonar.coverage.exclusions", "**/ui/tree/TreeScreen.kt,**/ui/components/TreeRow.kt")
     }
 }
 

@@ -72,6 +72,21 @@ class TransactionFileStorageTest {
         file.writeText("{not json")
 
         assertNull(TransactionFileStorage(file).load())
+        assertNull(TransactionFileStorage(file).loadSnapshot())
+    }
+
+    @Test
+    fun `a snapshot path that cannot be read reports null from loadSnapshot`() {
+        // The path exists but is a directory, so readText() throws: HIDE-10 persistence must
+        // report it as unreadable (null) and never as an empty snapshot.
+        val folder = temporaryFolder.newFolder()
+        val path = File(folder, "transactions.json")
+        assertTrue(path.mkdirs())
+
+        val storage = TransactionFileStorage(path)
+
+        assertNull(storage.loadSnapshot())
+        assertNull(storage.load())
     }
 
     @Test
