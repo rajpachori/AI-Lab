@@ -135,6 +135,9 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
    annotated tag `expense-manager-vX.Y.Z` (D125). One-time key setup is in
    `docs/release.md`; never commit or print signing material.
 
+When the Lead Agent executes steps 6-9 on the Human Tech Lead's behalf, it does so only
+after a Tester PASS and explicit Human Tech Lead approval for each action (D132).
+
 ## Code conventions
 
 - Compose + Material 3; use tokens from `ui/theme`; no hard-coded colours or sizes.

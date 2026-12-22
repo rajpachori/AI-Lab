@@ -78,6 +78,10 @@ Copy-Item "$env:LOCALAPPDATA\Temp\opencode\em-build\app\outputs\apk\debug\app-de
 
 ## 6. Commit, push, verify (mandatory)
 
+When the Lead Agent performs this step, it requires a Tester PASS and explicit Human Tech
+Lead approval for the commit, push, tag and release actions (D132). Stage only the
+verified release files, never unrelated work or signing material.
+
 ```powershell
 git add -A
 git commit -m "Release vX.Y.Z: <one-line summary>"
@@ -92,7 +96,7 @@ git log --oneline -1
 git ls-remote origin -h refs/heads/main   # must equal local HEAD
 ```
 
-If the push fails, stop and report — do not leave a release commit only on this
+If the push fails, stop and report - do not leave a release commit only on this
 machine.
 
 ## 7. Signed local release and tag

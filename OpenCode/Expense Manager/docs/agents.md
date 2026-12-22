@@ -7,7 +7,7 @@ tool permissions and by the artifacts they hand over, not just by prompt wording
 Human Tech Lead
       | instructions, decisions, approvals
       v
-Lead Agent (primary, coordination only)
+Lead Agent (primary; coordinates, reviews, executes approved git/release steps)
       | delegates and reviews
       +-- Product Owner  (requirements, acceptance criteria, Jira stories)
       +-- Developer      (application code and implementation)
@@ -18,8 +18,8 @@ Lead Agent (primary, coordination only)
 
 | Role | Owns | May edit | Must not |
 | --- | --- | --- | --- |
-| **Human Tech Lead** | Every decision, scope change, merge, release and signing material | Everything | Delegate a decision that is not recorded in `docs/decisions.md` |
-| **Lead Agent** (`lead`) | Coordination: breaking goals into assignments, routing handoffs, reviewing evidence, escalating questions | Nothing (read-only) | Edit files, run shell commands, merge/push/release, bypass a role, or invent a decision |
+| **Human Tech Lead** | Every decision, scope change, approval, signing material and final release authority | Everything | Delegate a decision that is not recorded in `docs/decisions.md` |
+| **Lead Agent** (`lead`) | Coordination: breaking goals into assignments, routing handoffs, reviewing evidence, escalating questions; approved git/release execution (D132) | Nothing directly (no file edits); after Tester PASS and explicit Human Tech Lead approval: `git add/commit/push/tag/merge` and the release script | Edit project files, run arbitrary shell commands, commit/push/tag/merge/release without both Tester PASS and explicit approval, force-push, touch signing material, bypass a role, or invent a decision |
 | **Product Owner** (`product-owner`) | PRD requirements, acceptance criteria and Jira stories in `docs/requirements.md`, `docs/jira-backlog.md`, `docs/jira-map.md` | Those three docs; create Epic/Story issues in Jira (when the Lead asks) and read/comment through MCP | Edit code or tests, edit `docs/decisions.md`, transition/close/delete Jira issues without explicit instruction, run shell commands, commit/push |
 | **Developer** (`developer`) | Implementation of the approved story | `app/**` except `app/app/src/test/**` and `maestro/**`; runs local build/test commands | Edit tests or `maestro/**`, edit `docs/**`, commit/push/tag/merge/rebase/reset/clean, release |
 | **Tester** (`tester`) | Independent verification and test evidence | `app/app/src/test/**`, `maestro/**`; runs tests and UI flows | Edit production code or `docs/**`, weaken or delete existing tests to make a check pass, commit/push/tag/merge/rebase/reset/clean, release |
@@ -58,7 +58,7 @@ context. The Lead requests the next role's work and reviews its returned report.
 | Lead -> Developer | Approved story, acceptance criteria, requirement IDs, relevant decision rows, Jira key and any relevant GitHub/SonarQube context | Changed file list, implementation summary, local gate results (unit tests, ktlint, lint, debug APK), any SonarQube findings affecting touched files and any blocker |
 | Lead -> Tester | Story, acceptance criteria, commit/changed files, implementation summary and relevant Jira/GitHub context | Independent test plan, added/changed tests, Maestro flow evidence, commands run, test counts, failures with requirement IDs, Jenkins/SonarQube evidence when requested, evidence paths and a pass/fail verdict |
 | Tester -> Lead | Verification report | If failed, Lead routes the failures back to Developer (and to Product Owner if criteria were ambiguous). If passed, Lead returns the verdict and evidence to the Human Tech Lead |
-| Lead -> Human Tech Lead | Completed cycle report | Outcome, artifacts, MCP evidence consulted (Atlassian, GitHub, Jenkins, SonarQube, Maestro), risks, open questions, decision proposals and recommended next step. The Human Tech Lead performs the merge/release |
+| Lead -> Human Tech Lead | Completed cycle report | Outcome, artifacts, MCP evidence consulted (Atlassian, GitHub, Jenkins, SonarQube, Maestro), risks, open questions, decision proposals and recommended next step. The Human Tech Lead explicitly approves commit/push/tag/merge/release; Lead executes the approved git/release operations (D132) and reports the resulting commit/tag/APK evidence |
 
 ## Decision rule
 
@@ -82,16 +82,23 @@ Only the Human Tech Lead (or a role explicitly instructed by the Human Tech Lead
    including logging the Epic/Story in Jira once approved.
 4. Lead resolves escalations with the Tech Lead, then hands the approved story to Developer.
 5. Developer implements the story and reports local gates and changed files.
-6. Lead hands the story, commit and implementation summary to Tester.
+6. Lead hands the story, changed files and implementation summary to Tester.
 7. Tester verifies independently using local checks and Maestro flows plus GitHub,
    Jenkins and SonarQube evidence where applicable. Failures return to Developer;
-   ambiguity returns to Product Owner. Passed work returns to the Tech Lead for review,
-   commit and release.
-8. After the Human Tech Lead pushes, the Lead verifies the `expense-manager-verify`
-   Jenkins build and SonarQube gate for that commit when requested, and reports any stale
-   or failing evidence.
-9. Lead closes the cycle with a concise report and the audit trail: Jira, GitHub,
-   branches/commits, Jenkins, SonarQube, Maestro evidence and decision rows.
+   ambiguity returns to Product Owner.
+8. Tester returns PASS. Lead presents the verdict and evidence to the Human Tech Lead
+   and requests explicit approval for the next action (commit, push, tag, merge or
+   release). No git/release action happens without both Tester PASS and that approval
+   (D132).
+9. On approval, Lead performs only the approved git/release operations: stage the
+   verified files, commit, push to `origin/main`, tag/merge if approved, and for a
+   release run `tools/release.ps1` per `.opencode/skills/release/SKILL.md`. Lead never
+   force-pushes or touches signing material, and reports failures to the Human Tech Lead.
+10. Lead verifies the `expense-manager-verify` Jenkins build and SonarQube gate for the
+    pushed commit when the Human Tech Lead requests CI verification, and reports any
+    stale or failing evidence.
+11. Lead closes the cycle with a concise report and the audit trail: Jira, GitHub,
+    branches/commits/tags, Jenkins, SonarQube, Maestro evidence and decision rows.
 
 ## Agent definitions
 
