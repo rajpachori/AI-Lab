@@ -56,7 +56,18 @@ data class StoredTransaction(
 @Serializable
 data class TransactionSnapshot(
     val version: Int = 1,
-    val transactions: List<StoredTransaction> = emptyList()
+    val transactions: List<StoredTransaction> = emptyList(),
+    /**
+     * Hidden Home years (D129, HIDE-10). Optional for older snapshots: a missing or
+     * empty list means every year is visible.
+     */
+    val hiddenYears: List<Int> = emptyList()
+)
+
+/** Rows plus the snapshot's hidden-year set, as restored by the JSON path (D62). */
+data class DecodedSnapshot(
+    val transactions: List<Transaction>,
+    val hiddenYears: Set<Int> = emptySet()
 )
 
 object TransactionCodec {
@@ -66,11 +77,25 @@ object TransactionCodec {
         encodeDefaults = true
     }
 
-    fun encode(rows: List<Transaction>): String = json.encodeToString(TransactionSnapshot(transactions = rows.map(::toStored)))
+    fun encode(
+        rows: List<Transaction>,
+        hiddenYears: Set<Int> = emptySet()
+    ): String = json.encodeToString(
+        TransactionSnapshot(
+            transactions = rows.map(::toStored),
+            hiddenYears = hiddenYears.sorted()
+        )
+    )
 
     /** Null means the file is unreadable, not that it is empty. */
-    fun decode(text: String): List<Transaction>? = runCatching {
-        json.decodeFromString<TransactionSnapshot>(text).transactions.map(::toDomain)
+    fun decode(text: String): List<Transaction>? = decodeSnapshot(text)?.transactions
+
+    fun decodeSnapshot(text: String): DecodedSnapshot? = runCatching {
+        val stored = json.decodeFromString<TransactionSnapshot>(text)
+        DecodedSnapshot(
+            transactions = stored.transactions.map(::toDomain),
+            hiddenYears = stored.hiddenYears.toSet()
+        )
     }.getOrNull()
 
     fun toStored(transaction: Transaction): StoredTransaction {

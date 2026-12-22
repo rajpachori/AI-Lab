@@ -119,4 +119,76 @@ class TransactionFileStorageTest {
         assertNull(afterDelete.transaction(kim.id))
         assertTrue(afterDelete.transactions().isEmpty())
     }
+
+    // --- D129 / HIDE-10: hidden Home years persistence ---
+
+    @Test
+    fun `hidden years round trip through the snapshot file`() {
+        val (storage, file) = storage()
+        storage.save(listOf(kim), setOf(2025))
+
+        val reopened = TransactionFileStorage(file).loadSnapshot()
+
+        assertEquals(setOf(2025), reopened?.hiddenYears)
+        assertEquals(listOf(kim), reopened?.transactions)
+        assertEquals(listOf(kim), TransactionFileStorage(file).load())
+    }
+
+    @Test
+    fun `a file written without hidden years loads as all years visible`() {
+        val (_, file) = storage()
+        file.writeText("""{"version":1,"transactions":[]}""")
+
+        val snapshot = TransactionFileStorage(file).loadSnapshot()
+
+        assertEquals(emptyList<Transaction>(), snapshot?.transactions)
+        assertTrue(snapshot?.hiddenYears?.isEmpty() == true)
+    }
+
+    @Test
+    fun `visibility and row writes keep each other across reopening the repository`() = runBlocking {
+        val (storage, file) = storage()
+        var currentHidden = emptySet<Int>()
+        var latestRows = Fixtures.transactions
+        val repository = FakeTransactionRepository(
+            initial = latestRows,
+            onVisibilityChanged = { hidden ->
+                currentHidden = hidden
+                storage.save(latestRows, currentHidden)
+            },
+            onChanged = { rows ->
+                latestRows = rows
+                storage.save(rows, currentHidden)
+            }
+        )
+
+        assertTrue(repository.hideYear(2025))
+        repository.patch("d25_kims", notes = "Edited while hidden")
+
+        val saved = TransactionFileStorage(file).loadSnapshot()!!
+        assertEquals(setOf(2025), saved.hiddenYears)
+        val reopened = FakeTransactionRepository(saved.transactions, saved.hiddenYears)
+        assertEquals(setOf(2025), reopened.hiddenYears())
+        assertEquals("Edited while hidden", reopened.transaction("d25_kims")?.notes)
+        assertEquals(listOf(2026), reopened.summary().years.map { it.year })
+        assertEquals(49_177_500L, reopened.summary().totalMinor)
+
+        repository.unhideYear(2025)
+        val afterUnhide = TransactionFileStorage(file).loadSnapshot()!!
+        assertTrue(afterUnhide.hiddenYears.isEmpty())
+        assertEquals(
+            "Edited while hidden",
+            afterUnhide.transactions.first { it.id == "d25_kims" }.notes
+        )
+        val reopenedUnhide = FakeTransactionRepository(afterUnhide.transactions, afterUnhide.hiddenYears)
+        assertEquals(listOf(2026, 2025), reopenedUnhide.summary().years.map { it.year })
+        assertEquals(89_260_000L, reopenedUnhide.summary().totalMinor)
+
+        repository.restoreBackup(Fixtures.transactions, setOf(2026))
+        val afterBackup = TransactionFileStorage(file).loadSnapshot()!!
+        assertEquals(setOf(2026), afterBackup.hiddenYears)
+        val reopenedBackup = FakeTransactionRepository(afterBackup.transactions, afterBackup.hiddenYears)
+        assertEquals(setOf(2026), reopenedBackup.hiddenYears())
+        assertEquals(listOf(2025), reopenedBackup.summary().years.map { it.year })
+    }
 }

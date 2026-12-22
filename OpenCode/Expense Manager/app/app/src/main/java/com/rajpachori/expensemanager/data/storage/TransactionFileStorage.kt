@@ -14,16 +14,19 @@ import java.io.FileOutputStream
 class TransactionFileStorage(private val file: File) {
 
     /** Null when no file exists or it cannot be decoded; an empty list is valid. */
-    fun load(): List<Transaction>? {
+    fun load(): List<Transaction>? = loadSnapshot()?.transactions
+
+    /** Rows plus the stored hidden-year set; null when absent or unreadable. */
+    fun loadSnapshot(): DecodedSnapshot? {
         if (!file.exists()) return null
-        return runCatching { TransactionCodec.decode(file.readText()) }.getOrNull()
+        return runCatching { TransactionCodec.decodeSnapshot(file.readText()) }.getOrNull()
     }
 
-    fun save(rows: List<Transaction>) {
+    fun save(rows: List<Transaction>, hiddenYears: Set<Int> = emptySet()) {
         val parent = file.parentFile ?: return
         parent.mkdirs()
         val temp = File(parent, "${file.name}.tmp")
-        val bytes = TransactionCodec.encode(rows).toByteArray(Charsets.UTF_8)
+        val bytes = TransactionCodec.encode(rows, hiddenYears).toByteArray(Charsets.UTF_8)
 
         FileOutputStream(temp).use { output ->
             output.write(bytes)

@@ -1,0 +1,54 @@
+# Requires fixture scenario: default
+appId: com.rajpachori.expensemanager
+name: Hidden years - last-visible guard, persistence and restore across relaunch
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Expense Manager"
+    timeout: 30000
+- assertVisible: "8,92,600"
+- scrollUntilVisible:
+    element: "2025"
+    direction: DOWN
+- tapOn: "More options for 2025"
+- tapOn: "Hide year"
+- extendedWaitUntil:
+    notVisible: "2025, 4,00,825"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "More options for 2026"
+    direction: UP
+- tapOn: "More options for 2026"
+- tapOn: "Hide year"
+- extendedWaitUntil:
+    visible: "At least one year must stay visible. Show another year first."
+    timeout: 10000
+- assertVisible: "2026"
+- assertVisible: "4,91,775"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Expense Manager"
+    timeout: 30000
+- assertVisible: "4,91,775"
+- assertNotVisible: "4,00,825"
+- assertNotVisible: "2025, 4,00,825"
+- scrollUntilVisible:
+    element: "Show"
+    direction: DOWN
+- assertVisible: "Hidden years"
+- assertVisible: "2025, hidden year"
+- tapOn: "Show"
+- extendedWaitUntil:
+    notVisible: "Hidden years"
+    timeout: 10000
+- assertNotVisible: "Show"
+- scrollUntilVisible:
+    element: "2025"
+    direction: UP
+- assertVisible: "4,00,825"
+- scrollUntilVisible:
+    element: "8,92,600"
+    direction: UP
+- assertVisible: "8,92,600"
+- assertVisible: "2025, 4,00,825"

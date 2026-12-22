@@ -50,6 +50,7 @@ fun TreeRow(
     expandable: Boolean = false,
     expanded: Boolean = false,
     leadingIcon: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
     onToggleExpand: () -> Unit = {},
     onClick: () -> Unit = {}
 ) {
@@ -66,7 +67,10 @@ fun TreeRow(
                 if (selected) Modifier else Modifier.border(1.dp, DividerGrey, shape)
             )
             .clickable(onClick = onClick)
-            .padding(start = Spacing.sm + (level * 20).dp, end = Spacing.lg),
+            .padding(
+                start = Spacing.sm + (level * 20).dp,
+                end = if (trailingContent != null) Spacing.xs else Spacing.lg
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ChevronSlot(
@@ -98,6 +102,10 @@ fun TreeRow(
             color = contentColor,
             maxLines = 1
         )
+        if (trailingContent != null) {
+            Spacer(Modifier.width(Spacing.xxs))
+            trailingContent()
+        }
     }
 }
 

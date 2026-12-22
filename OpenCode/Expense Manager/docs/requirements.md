@@ -122,14 +122,14 @@ Reference: “2. Expense_manager_screen”. The screen has a blue title bar with
 
 | **ID**  | **Requirement**                                                                                  | **Priority** | **Notes / rule**                                                                 |
 |---------|--------------------------------------------------------------------------------------------------|--------------|----------------------------------------------------------------------------------|
-| TREE-01 | Display a root-level All row with the aggregate amount for all available transactions.           | Must         | Aggregation definition is subject to the decision in Section 8.                  |
-| TREE-02 | Display transaction years beneath All, with one aggregate amount per year.                       | Must         | Show only years with transactions unless the product owner requests empty years. |
+| TREE-01 | Display a root-level All row with the aggregate amount for all available transactions.           | Must         | Aggregation definition is subject to the decision in Section 8. Hidden years are excluded (HIDE-02, HIDE-03; Section 10).                  |
+| TREE-02 | Display transaction years beneath All, with one aggregate amount per year.                       | Must         | Show only years with transactions unless the product owner requests empty years. Hidden years are listed in the separate Hidden years section (HIDE-02, HIDE-06; Section 10). |
 | TREE-03 | Allow the user to expand/collapse each year to show/hide its months.                             | Must         | Use a visible chevron or equivalent affordance.                                  |
 | TREE-04 | Display months under each year with an aggregate amount for that month.                          | Must         | Months must be grouped under the correct year.                                   |
-| TREE-05 | Allow the user to select All, a year or a month.                                                 | Must         | The selected row must have a clear visual state.                                 |
-| TREE-06 | On selection, navigate to All Transactions with the selected period applied.                     | Must         | All = all-time; year = that year; month = that month.                            |
+| TREE-05 | Allow the user to select All, a year or a month.                                                 | Must         | The selected row must have a clear visual state. Hidden years are not selectable periods; the Hidden years section offers Show/Unhide only (HIDE-15; Section 10).                                 |
+| TREE-06 | On selection, navigate to All Transactions with the selected period applied.                     | Must         | All = all-time; year = that year; month = that month. For All, hidden years are excluded (HIDE-04, HIDE-05; Section 10).                            |
 | TREE-07 | Display years in descending order and months from January to December or latest-to-oldest.       | Should       | Recommended default: newest year first and newest month first.                   |
-| TREE-08 | Recalculate and refresh displayed totals when a transaction is imported, edited or reclassified. | Must         | Totals must remain consistent with the transaction query.                        |
+| TREE-08 | Recalculate and refresh displayed totals when a transaction is imported, edited or reclassified. | Must         | Totals must remain consistent with the transaction query. Hidden-year exclusions still apply after the refresh (HIDE-11, HIDE-12; Section 10).                        |
 | TREE-09 | Provide search and filter entry points in the toolbar.                                           | Should       | Detailed behaviour and filter dimensions are to be defined.                      |
 | TREE-10 | Support scrolling when the number of years/months exceeds the visible screen area.               | Must         | Keep the toolbar available or use standard Android scrolling behaviour.          |
 
@@ -137,7 +137,7 @@ Reference: “2. Expense_manager_screen”. The screen has a blue title bar with
 
 - All is the root node. Year nodes are children of All. Month nodes are children of their corresponding year.
 
-- A month total must equal the aggregation of transactions assigned to that calendar month. A year total must equal the aggregation of its months. The All total must equal the aggregation across all included years.
+- A month total must equal the aggregation of transactions assigned to that calendar month. A year total must equal the aggregation of its months. The All total must equal the aggregation across all included years. Hidden years (Section 10) are not included years.
 
 - The same currency and direction-inclusion rule must be used consistently at All, year and month levels.
 
@@ -154,7 +154,7 @@ Reference: “3. All_transactions_screen”. The screen contains a back action, 
 | **ID** | **Requirement**                                                                                    | **Priority** | **Notes / rule**                                                              |
 |--------|----------------------------------------------------------------------------------------------------|--------------|-------------------------------------------------------------------------------|
 | TXN-01 | Display the All Transactions title and the currently selected period.                              | Must         | The period is inherited from the tree selection.                              |
-| TXN-02 | Provide a period selector/dropdown to change the displayed month/period.                           | Must         | Changing the period refreshes both summary and list.                          |
+| TXN-02 | Provide a period selector/dropdown to change the displayed month/period.                           | Must         | Changing the period refreshes both summary and list. Hidden years are not listed in the period dropdown (HIDE-05; Section 10).                          |
 | TXN-03 | Display a prominent circular summary visual with the aggregate amount for the selected period.     | Must         | The same period and aggregation rules as the tree view must apply.            |
 | TXN-04 | Display transactions belonging to the selected period in a scrollable list.                        | Must         | Do not include unrelated dates.                                               |
 | TXN-05 | For each row, display merchant/counterparty, category or transaction description, amount and date. | Must         | Use a fallback label where a field could not be parsed.                       |
@@ -338,6 +338,14 @@ This section describes the system behaviour required to populate the screens. Th
 | AC-10 Duplicate prevention     | Given the same SMS is processed during initial import and again during incremental sync, then only one logical transaction is present.                                                     |
 | AC-11 Uncertain classification | Given a message with insufficient category evidence, then the app does not guess; it assigns Uncategorized/Needs Review.                                                                   |
 | AC-12 Sensitive data           | Given a transaction message containing a card/account reference, then the UI displays only the permitted masked identifier and diagnostic logs do not contain the full sensitive value.    |
+| AC-13 Hide action and section  | When no year is hidden, Home shows no "Hidden years" section; each visible year row on the Home tree has a per-year Hide action (HIDE-01, HIDE-06).                                        |
+| AC-14 Hide excludes a year     | Given at least two visible years, when a year is hidden, its row leaves the Home tree, its Trends bar disappears, the All total and Categories totals (including the category donut) exclude its expenses, All Transactions with "All" selected excludes its transactions, the period dropdown no longer lists it, and Search still returns its transactions (HIDE-02, HIDE-03, HIDE-04, HIDE-05, HIDE-13, HIDE-14). |
+| AC-15 Hidden years section     | Once at least one year is hidden, a "Hidden years" section lists every hidden year greyed out with a Show/Unhide action; unhiding restores the year's row, chart bar, roll-up totals, All Transactions inclusion and period-dropdown entry (HIDE-06, HIDE-07). |
+| AC-16 Last-visible-year guard  | With exactly one visible year, attempting to hide it is blocked with a clear message and the year stays visible (HIDE-08).                                                               |
+| AC-17 Default expansion        | When the current calendar year is hidden and another year is visible, opening Home expands the newest visible year and collapses the remaining visible years (HIDE-09).                    |
+| AC-18 Hidden state persists    | Hide/Unhide state survives an app restart and a backup/restore round trip; restoring older saved data without hidden-year information defaults to all years visible (HIDE-10).               |
+| AC-19 Hidden year stays hidden | Importing, editing or reclassifying a transaction inside a hidden year leaves the year hidden and excluded from the totals and All list; after unhiding, the new or edited transaction is reflected in Home totals and the chart (HIDE-11, HIDE-12). |
+| AC-20 No stored row altered    | Hiding a year deletes or alters no stored transaction; Search and Transaction Info still work for its transactions (HIDE-13, HIDE-14).                                                     |
 
 # 8. Assumptions and product decisions to close
 
@@ -377,7 +385,82 @@ The following items are not fully specified by the four screen references. They 
 
 - End-to-end test passes from OTP login through imported SMS, month aggregation, transaction list and read-only SMS detail.
 
-# 10. External platform references
+# 10. Hidden years on Home (year visibility)
+
+Added 18 December 2026 for the "Hide years from Home roll-ups" cycle. Home normally shows every year present in the stored data, including older years (for example 2015 onwards). A calendar year can be hidden so it no longer clutters Home or rolls up into totals, while its transactions stay stored and searchable. This section is the authoritative requirement for hidden years; where it narrows TREE-01/02/05/06/08 or D19/D21, this section and the recorded decision amendments apply.
+
+In this document, **Home** is the Expense Manager screen with its Trends and Categories tabs (D30, D45). "All Transactions" is Screen 3 (§3.3); "Search" is the global search (D07, F04-S02).
+
+## 10.1 Functional requirements
+
+| **ID** | **Requirement** | **Priority** | **Notes / rule** |
+|--------|-----------------|--------------|------------------|
+| HIDE-01 | Provide a per-year Hide action on each visible year row of the Home tree (Trends tab). | Must | Action is separate from row selection: tapping the year row still navigates to All Transactions and only the chevron expands (D19). Affordance (Q4, approved 2026-12-19): trailing overflow/menu with a "Hide year" item (§10.5). |
+| HIDE-02 | When a year is hidden, its year row disappears from the Home year tree and its bar disappears from the Trends yearly bar chart. | Must | D45 chart. Twelve-year window counts the newest visible years only (Q2, approved 2026-12-19; §10.5). |
+| HIDE-03 | Exclude hidden years from the All row total and from the Categories totals, including the category donut. | Must | D01: expenses only; hidden years contribute nothing. Category scope/selector details are Q1 (approved 2026-12-19; §10.5). |
+| HIDE-04 | Exclude transactions from hidden years from the All Transactions list when the period "All" is selected. | Must | TXN-04; applies to the All selection. Filtered-list interaction is Q8 (approved 2026-12-19; §10.5). |
+| HIDE-05 | Exclude hidden years from the All Transactions period dropdown. | Must | Amends D21: the menu lists visible years only. |
+| HIDE-06 | Show a separate "Hidden years" section on Home only when at least one year is hidden; list every hidden year row greyed out with a Show/Unhide action. | Must | No section when no year is hidden. Grey styling must be paired with a text label/action, not colour alone (§6 accessibility). Placement is Q5 (approved 2026-12-19; §10.5). |
+| HIDE-07 | Selecting Show/Unhide restores that year's row to the Home tree, its bar to the Trends chart, its contribution to the All and Categories totals, its transactions in All Transactions under "All", and its entry in the period dropdown. | Must | |
+| HIDE-08 | Prevent hiding the last visible year: show a clear message and leave that year visible. | Must | At least one year must remain unhidden. Exact message copy is left to implementation. |
+| HIDE-09 | Home opens with the current calendar year expanded and all other visible years collapsed; if the current calendar year is hidden, Home opens with the newest visible year expanded and all other visible years collapsed. | Must | Amends D19. As today (D19), if the current year has no rows the newest visible year opens instead. Mid-session behaviour is Q6 (approved 2026-12-19; §10.5). |
+| HIDE-10 | Persist the hidden-year set across app restarts and backup/restore round trips. Existing stored data and backups without hidden-year information default to no hidden years (all years visible). | Must | Storage location and the backup paths that must carry it are Q3 (approved 2026-12-19; D129; §10.5). |
+| HIDE-11 | Keep a year hidden when transactions are imported, edited or reclassified into it, until the user explicitly unhides it. | Must | Historic replacement (D46/D50), bulk append (D61) and manual/SMS imports included; no import path changes the hidden set. |
+| HIDE-12 | After a hidden year is unhidden, transactions imported, edited or reclassified while it was hidden are reflected in Home totals and the chart. | Must | TREE-08 refresh applies. |
+| HIDE-13 | Hiding a year deletes or modifies no stored transaction. | Must | Only inclusion in the surfaces in HIDE-02 to HIDE-05 and Search visibility (HIDE-14) is defined; stored data is untouched. |
+| HIDE-14 | Leave Search and Transaction Info unaffected: transactions from hidden years still appear in Search results and remain openable in Transaction Info. | Must | Search per D07 / F04-S02. |
+| HIDE-15 | A hidden year is not a selectable period: its "Hidden years" row supports only Show/Unhide, and hidden years never appear as period options. | Must | Consistent with HIDE-04/HIDE-05: no period view exists for a hidden year. |
+
+## 10.2 Behaviour rules
+
+- A calendar year is visible unless it is in the stored hidden-year set. Only years with stored transactions appear as year rows (TREE-02); visible years are the stored years that are not hidden.
+- The All total equals the aggregation of the visible years only, using the existing rules: Expense outflow only (D01), income rows excluded from totals, refunds contributing nothing (D55).
+- A month total equals the aggregation of its calendar month's transactions, a year total equals the aggregation of its months, and the All total equals the aggregation across all included (visible) years (§3.2 hierarchy rules).
+- Hiding and unhiding change only the inclusion of a year in the surfaces listed in HIDE-02 to HIDE-05 and HIDE-07. Copy/Excel/PDF exports still describe the list from which they are invoked (D36); transaction data, reconciliation (D64/D68) and the hidden JSON/backup transaction contents are unaffected, except that the hidden-year set is preserved by backup/restore as required by HIDE-10.
+- Hidden years' month rows are not shown while hidden.
+- Hidden-year state is independent of transaction content: importing, editing, reclassifying, replacing or deleting rows never changes the hidden-year set (HIDE-11).
+- Hiding a year when only one visible year remains is refused at the action (HIDE-08).
+
+## 10.3 Acceptance criteria mapping
+
+The acceptance scenarios continue the §7.2 series (AC-13 to AC-20):
+
+| **AC** | **Scenario** | **Requirement IDs** |
+|--------|--------------|---------------------|
+| AC-13 | Per-year Hide action; no "Hidden years" section while no year is hidden. | HIDE-01, HIDE-06 |
+| AC-14 | Hiding a year with at least two visible years removes it from the tree, chart, totals, All list and dropdown, while Search still returns it. | HIDE-02, HIDE-03, HIDE-04, HIDE-05, HIDE-13, HIDE-14 |
+| AC-15 | "Hidden years" section lists hidden years greyed out with Show/Unhide; unhiding restores every surface. | HIDE-06, HIDE-07 |
+| AC-16 | Hiding the only visible year is blocked with a clear message and the year stays visible. | HIDE-08 |
+| AC-17 | Current year hidden: Home opens with newest visible year expanded, other visible years collapsed. | HIDE-09 |
+| AC-18 | Hide/Unhide state survives restart and backup/restore; older saved data defaults to all years visible. | HIDE-10 |
+| AC-19 | Import/edit/reclassify in a hidden year does not unhide it; after unhiding the change is reflected in totals and chart. | HIDE-11, HIDE-12 |
+| AC-20 | Hiding deletes or alters no transaction; Search and Transaction Info still work. | HIDE-13, HIDE-14 |
+
+## 10.4 Scope boundaries
+
+**In scope:** per-year Hide on the Home tree; exclusion of hidden years from the Home year rows, Trends yearly bar chart, All row total, Categories totals/donut, All Transactions "All" list and period dropdown; a "Hidden years" section with Show/Unhide; the last-visible-year guard; the amended default expansion when the current year is hidden; persistence, backup/restore and the older-data default; hidden years staying hidden across imports, edits and reclassifications.
+
+**Out of scope:** deleting transactions or removing years from storage; hiding months, individual transactions, categories or arbitrary date ranges; changing CSV/XLSX exports or JSON backup contents beyond preserving the hidden-year set; the separate generated governance dashboard.
+
+**Unchanged surfaces:** Search, Transaction Info, exports (D36/D42), statement reconciliation (D64/D68), the transaction data itself, and the historical/SMS/bulk import rules (D46/D50/D51/D61).
+
+## 10.5 Resolved questions (approved by the Human Tech Lead, 2026-12-19)
+
+The Human Tech Lead approved every recommendation (option (a)) on 2026-12-19; the approved answers are binding scope for implementation and tests. D129 records the core hidden-years decision, and the approved answers below fill the remaining gaps.
+
+| **#** | **Question** | **Options** | **Approved answer (Human Tech Lead, 2026-12-19)** |
+|-------|--------------|-------------|-----------------------------------|
+| Q1 | Categories tab: is the "Hidden years" section shown there too, does the Categories year/month scope selector list hidden years, and what happens to the Categories scope if the selected year is hidden? | (a) Hidden years management stays on the Trends tree only; Categories scope selector lists visible years/months only, and hiding the currently selected Categories year falls back to All time. (b) Hidden years section shown on both tabs; scope falls back to the nearest visible year. (c) Categories keeps listing hidden years and shows their totals zeroed. | (a) — keeps one place to manage visibility and matches the visible-years-only rule for period options (HIDE-05). |
+| Q2 | Trends bar chart shows "up to the last twelve years" (D45). When a recent year is hidden, does an older visible year move into the chart, or does the twelve-slot window stay calendar-based with one fewer bar? | (a) Twelve newest **visible** years; hiding a year lets the next older visible year appear. (b) Twelve newest stored years regardless of hidden state, with a hidden year's slot empty. | (a) — the chart should summarise visible history, not leave gaps. |
+| Q3 | Where is the hidden-year set stored, and which backup/restore paths must round-trip it (HIDE-10, AC-18)? D60's linked Drive file is a data-only ten-column `.xlsx`, D62's hidden JSON restore says "data only", Auto Backup covers snapshot + preferences. | (a) Optional field in the versioned JSON snapshot (missing = empty set), so Auto Backup, JSON export/import and the hidden JSON restore carry it; Drive `.xlsx` stays data-only. (b) A `SharedPreferences` key: Auto Backup covers it, but JSON export/import does not. (c) Store in both. | (a) — the snapshot is the versioned data record and the guaranteed restore path (D10/D28/D62). D62's "data only" wording should be clarified to mean the snapshot's stored hidden-year set travels with it. Confirm whether AC-18's "backup/restore round trip" means Auto Backup + JSON snapshot (recommended) or also the Drive `.xlsx` (which would require a D60 change and is outside the stated scope). |
+| Q4 | How is the per-year Hide control invoked? The requirement says "a per-year menu/toggle on the Home tree". | (a) Trailing overflow/menu button on each visible year row with a "Hide year" item; hidden rows in the section show a "Show" button. (b) Trailing eye toggle on the row. (c) Long-press menu. | (a) — does not conflict with the row tap/chevron (D19), and a menu item is labelled in text (accessibility). No confirmation dialog is needed because hiding is reversible and leaves data intact. |
+| Q5 | Where does the "Hidden years" section sit, is it collapsed, and can its hidden year rows be tapped for navigation? | (a) Below the visible year list, expanded whenever non-empty; hidden year rows are greyed and only their Show action is tappable. (b) Same placement but collapsed by default. (c) Above the All row. | (a) — hidden years are immediately visible and one tap from being unhidden; HIDE-15 already fixes that hidden rows are not period selectable. |
+| Q6 | If the year that is currently expanded is hidden during the same session (not on a fresh open of Home), does another visible year auto-expand? | (a) Collapse the hidden year only; the amended opening rule applies next time Home is opened. (b) Immediately expand the newest visible year (or current year, if visible) applying the D19 rule at the moment of hiding. | (a) — simplest, and AC-17 only defines the state when Home opens. Confirm this matches the Tech Lead's expectation. |
+| Q7 | A hidden year can later have no transactions (last row deleted, historic replacement, restore). Should the stored hidden entry stay, and should the "Hidden years" section show an empty hidden year? | (a) Keep the stored hidden entry so a later import into that year stays hidden; list in "Hidden years" only hidden years that currently have stored transactions. (b) Keep the entry and list it even with no transactions (zero amount). (c) Prune hidden entries with no transactions. | (a) — keeps future imports hidden (HIDE-11) without showing a year that would not appear as a row when visible (TREE-02). |
+| Q8 | All Transactions under "All" with an active filter (D35) or a category drill-down from Categories (D30): are hidden-year rows always excluded from the All-scope list regardless of filters? | (a) Yes — the All-scope list is built from visible years only, then filters narrow it; Search is the only way to reach hidden-year rows. (b) A date-range filter can surface hidden years. | (a) — "All" is defined as visible years (HIDE-04) and Search is explicitly the unaffected path (HIDE-14). |
+| Q9 | The last-visible-year guard (HIDE-08) applies when the user hides a year. Later data changes can leave zero visible year rows — for example all rows in the last visible year are deleted or replaced by a historic import, or a restore supplies no rows for it, while older years stay hidden. Should the app auto-unhide a year, or keep the hidden set as stored and let a year row reappear when a transaction exists in an unhidden year? | (a) Keep the hidden set unchanged; the guard only refuses a Hide action. A year with no transactions has no row (TREE-02), the tree/totals are empty, and a later import into an unhidden year makes that year visible again. (b) Auto-unhide the newest hidden year when no visible year remains. | (a) — auto-unhiding would reverse an explicit user choice without the user asking; an empty Home state already has existing empty-state handling. |
+
+# 11. External platform references
 
 The following current official guidance informed the SMS-permission notes in this document. Product/legal review should re-check the policies at implementation and release time because platform requirements can change.
 

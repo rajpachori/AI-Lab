@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rajpachori.expensemanager.data.AppGraph
 import com.rajpachori.expensemanager.data.TransactionRepository
-import com.rajpachori.expensemanager.model.Scope
 import com.rajpachori.expensemanager.model.Transaction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +36,7 @@ class SearchViewModel(
 
     fun refresh() {
         viewModelScope.launch {
-            runCatching { repository.transactions(Scope.ALL) }
+            runCatching { repository.searchableTransactions() }
                 .onSuccess { rows ->
                     _state.update { it.copy(rows = rows, loading = false, error = null) }
                 }

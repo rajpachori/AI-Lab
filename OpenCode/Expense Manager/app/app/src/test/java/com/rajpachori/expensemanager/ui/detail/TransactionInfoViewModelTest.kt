@@ -102,4 +102,34 @@ class TransactionInfoViewModelTest {
         // Still counted nowhere, but the row is hidden rather than vanished from storage.
         assertFalse(repository.transactions(Scope.MONTH, year = 2026, month = 6).any { it.id == "j26_kims" })
     }
+
+    // --- F19 hidden years (HIDE-11, HIDE-12, HIDE-14, AC-19, AC-20, D129) ---
+
+    @Test
+    fun `a transaction in a hidden year still opens`() = runTest {
+        val repository = FakeTransactionRepository(initialHiddenYears = setOf(2025))
+        val state = viewModel(id = "d25_kims", repository = repository).state.value
+
+        assertEquals(false, state.missing)
+        assertEquals("Kims Hospital B", state.transaction?.merchant)
+        assertEquals(110_000L, state.transaction?.amountMinor)
+        assertEquals(setOf(2025), repository.hiddenYears())
+    }
+
+    @Test
+    fun `editing a hidden-year transaction keeps the year hidden and shows after unhide`() = runTest {
+        val repository = FakeTransactionRepository(initialHiddenYears = setOf(2025))
+        val vm = viewModel(id = "d25_kims", repository = repository)
+
+        vm.setDirection(Direction.NON_EXPENSE)
+
+        assertEquals(setOf(2025), repository.hiddenYears())
+        assertEquals(49_177_500L, repository.summary().totalMinor)
+        assertEquals(0L, repository.summary(Scope.YEAR, year = 2025).totalMinor)
+
+        repository.unhideYear(2025)
+
+        assertEquals(39_972_500L, repository.summary(Scope.YEAR, year = 2025).totalMinor)
+        assertEquals(89_150_000L, repository.summary().totalMinor)
+    }
 }

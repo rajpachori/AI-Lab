@@ -5,6 +5,7 @@ import com.rajpachori.expensemanager.model.AppZone
 import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.Instrument
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TransactionSnapshotTest {
@@ -159,5 +160,59 @@ class TransactionSnapshotTest {
 
         assertEquals(false, restored?.single()?.sourceSms?.receivedAtKnown)
         assertEquals(domain, restored?.single())
+    }
+
+    // --- D129 / HIDE-10: hidden Home years in the versioned snapshot ---
+
+    @Test
+    fun `hidden years survive a snapshot round trip`() {
+        val domain = TransactionCodec.toDomain(stored("9", "cat_misc", "Miscellaneous", "misc"))
+
+        val encoded = TransactionCodec.encode(listOf(domain), setOf(2025, 2019))
+        val restored = TransactionCodec.decodeSnapshot(encoded)
+
+        assertEquals(setOf(2019, 2025), restored?.hiddenYears)
+        assertEquals(listOf(domain), restored?.transactions)
+        // The list-only decode stays available for callers that only want rows.
+        assertEquals(listOf(domain), TransactionCodec.decode(encoded))
+    }
+
+    @Test
+    fun `an older snapshot without hidden years defaults to all visible`() {
+        val legacy = """
+            {
+              "version": 1,
+              "transactions": [
+                {
+                  "id": "old",
+                  "merchant": "Store",
+                  "amountMinor": 100,
+                  "direction": "EXPENSE",
+                  "instrument": "CASH",
+                  "categoryId": "cat_misc",
+                  "categoryName": "Miscellaneous",
+                  "categoryIconKey": "misc",
+                  "occurredAtEpochMillis": 0
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val restored = TransactionCodec.decodeSnapshot(legacy)
+
+        assertEquals(1, restored?.transactions?.size)
+        assertTrue(restored?.hiddenYears?.isEmpty() == true)
+    }
+
+    @Test
+    fun `an empty hidden-year set round trips as no hidden years`() {
+        val domain = TransactionCodec.toDomain(stored("10", "cat_misc", "Miscellaneous", "misc"))
+
+        val restored = TransactionCodec.decodeSnapshot(
+            TransactionCodec.encode(listOf(domain), emptySet())
+        )
+
+        assertTrue(restored?.hiddenYears?.isEmpty() == true)
+        assertEquals(listOf(domain), restored?.transactions)
     }
 }

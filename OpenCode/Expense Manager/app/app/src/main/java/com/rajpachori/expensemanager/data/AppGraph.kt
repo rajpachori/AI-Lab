@@ -73,7 +73,10 @@ object AppGraph {
         demoData.markDemoCleared()
 
         val storage = TransactionFileStorage(File(context.filesDir, "transactions.json"))
-        val loaded = storage.load() ?: emptyList()
+        val storedSnapshot = storage.loadSnapshot()
+        val loaded = storedSnapshot?.transactions ?: emptyList()
+        // Missing hidden-year data (older snapshots) defaults to every year visible (HIDE-10).
+        val loadedHiddenYears = storedSnapshot?.hiddenYears ?: emptySet()
         val regularRepair = SmsRepair.repairImportedFields(loaded)
         val suffixDateRepaired = preferences.getBoolean(KEY_SMS_SUFFIX_DATE_REPAIR, false)
         val initial = if (suffixDateRepaired) {
@@ -81,7 +84,7 @@ object AppGraph {
         } else {
             SmsRepair.repairSuffixAndDate(regularRepair)
         }
-        if (initial != loaded) storage.save(initial)
+        if (initial != loaded) storage.save(initial, loadedHiddenYears)
         if (!suffixDateRepaired) {
             preferences.edit().putBoolean(KEY_SMS_SUFFIX_DATE_REPAIR, true).apply()
         }
@@ -90,7 +93,7 @@ object AppGraph {
         // real time. Repair once, then keep the flag so a restart is cheap.
         val midnightRepaired = preferences.getBoolean(KEY_SMS_MIDNIGHT_TIME_REPAIR, false)
         val repaired = if (midnightRepaired) initial else SmsRepair.repairMidnightTime(initial)
-        if (repaired != initial) storage.save(repaired)
+        if (repaired != initial) storage.save(repaired, loadedHiddenYears)
         if (!midnightRepaired) {
             preferences.edit().putBoolean(KEY_SMS_MIDNIGHT_TIME_REPAIR, true).apply()
         }
@@ -110,7 +113,7 @@ object AppGraph {
                 repaired
             } else {
                 val recovered = SmsRepair.repairTimesFromInbox(repaired, inbox)
-                if (recovered != repaired) storage.save(recovered)
+                if (recovered != repaired) storage.save(recovered, loadedHiddenYears)
                 preferences.edit().putBoolean(KEY_SMS_INBOX_TIME_REPAIR, true).apply()
                 recovered
             }
@@ -121,7 +124,7 @@ object AppGraph {
         // on some installs (D84). This filter only matches that broken state, so it runs on
         // every launch and costs nothing once settled.
         val aligned = SmsRepair.alignMissingTimeWithReceipt(settled)
-        if (aligned != settled) storage.save(aligned)
+        if (aligned != settled) storage.save(aligned, loadedHiddenYears)
 
         categories = CategoryStore(preferences)
         accounts = AccountCatalogue(preferences)
@@ -136,10 +139,20 @@ object AppGraph {
             snapshotProvider = { repository.snapshot() },
             accountLabel = { transaction -> accounts.accountFor(transaction)?.displayName }
         )
+        var currentHiddenYears = loadedHiddenYears
+        var latestRows = aligned
         repository = FakeTransactionRepository(
             initial = aligned,
+            initialHiddenYears = loadedHiddenYears,
+            onVisibilityChanged = { hidden ->
+                // D129/Q3: the hidden set lives in the JSON snapshot; the linked Drive
+                // .xlsx stays data-only (D60), so only the snapshot is rewritten here.
+                currentHiddenYears = hidden
+                storage.save(latestRows, currentHiddenYears)
+            },
             onChanged = { rows ->
-                storage.save(rows)
+                latestRows = rows
+                storage.save(rows, currentHiddenYears)
                 driveBackup.scheduleWrite()
             }
         )

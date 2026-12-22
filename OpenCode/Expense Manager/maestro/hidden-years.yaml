@@ -1,0 +1,89 @@
+# Requires fixture scenario: default
+appId: com.rajpachori.expensemanager
+name: Hidden years - hide and restore a year across Home, lists and Search
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Expense Manager"
+    timeout: 30000
+- assertVisible: "Trends"
+- assertVisible: "8,92,600"
+- assertVisible: "2025, 4,00,825"
+- assertNotVisible: "Hidden years"
+- scrollUntilVisible:
+    element: "2025"
+    direction: DOWN
+- assertVisible: "2025"
+- tapOn: "More options for 2025"
+- tapOn: "Hide year"
+- extendedWaitUntil:
+    notVisible: "2025, 4,00,825"
+    timeout: 10000
+- assertNotVisible: "4,00,825"
+- scrollUntilVisible:
+    element: "Show"
+    direction: DOWN
+- assertVisible: "Hidden years"
+- assertVisible: "2025, hidden year"
+- assertVisible: "Show"
+- scrollUntilVisible:
+    element: "All"
+    direction: UP
+- assertVisible: "4,91,775"
+- assertNotVisible: "8,92,600"
+- tapOn: "All"
+- extendedWaitUntil:
+    visible: "All Transactions"
+    timeout: 10000
+- assertVisible: "All Time"
+- tapOn: "All Time"
+- assertNotVisible: "2025"
+- assertVisible: "2026"
+- pressKey: BACK
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Expense Manager"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Show"
+    direction: DOWN
+- tapOn: "Show"
+- extendedWaitUntil:
+    notVisible: "Hidden years"
+    timeout: 10000
+- assertNotVisible: "Show"
+- scrollUntilVisible:
+    element: "2025"
+    direction: UP
+- assertVisible: "4,00,825"
+- scrollUntilVisible:
+    element: "8,92,600"
+    direction: UP
+- assertVisible: "8,92,600"
+- assertVisible: "2025, 4,00,825"
+- scrollUntilVisible:
+    element: "2025"
+    direction: DOWN
+- tapOn: "More options for 2025"
+- tapOn: "Hide year"
+- extendedWaitUntil:
+    notVisible: "2025, 4,00,825"
+    timeout: 10000
+- tapOn: "Search"
+- extendedWaitUntil:
+    visible: "Search"
+    timeout: 10000
+- tapOn: "Merchant, category, notes or amount"
+- inputText: "Pharmacy"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "1 match"
+    timeout: 10000
+- assertVisible: "Kims Hospital B"
+- assertVisible: "18 Dec 2025"
+- tapOn: "Kims Hospital B"
+- extendedWaitUntil:
+    visible: "Transaction Info"
+    timeout: 10000
+- assertVisible: "Kims Hospital B"
+- assertVisible: "₹1,100"

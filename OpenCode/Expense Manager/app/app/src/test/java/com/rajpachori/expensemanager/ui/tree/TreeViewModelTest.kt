@@ -1,8 +1,12 @@
 package com.rajpachori.expensemanager.ui.tree
 
 import com.rajpachori.expensemanager.data.FakeTransactionRepository
+import com.rajpachori.expensemanager.data.Fixtures
+import com.rajpachori.expensemanager.model.AppZone
+import com.rajpachori.expensemanager.model.Direction
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
+import java.time.LocalDateTime
 import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -127,5 +131,238 @@ class TreeViewModelTest {
         assertEquals(listOf(2025, 2026), state.trend.map { it.year })
         assertEquals(40_082_500L, state.trend.first().amountMinor)
         assertEquals(49_177_500L, state.trend.last().amountMinor)
+    }
+
+    // --- F19 hidden years (HIDE-01..HIDE-15, D129) ---
+
+    @Test
+    fun `hiding a year drops its row, trend bar and total and lists it as hidden`() = runTest {
+        val vm = viewModel()
+
+        vm.hideYear(2025)
+
+        val state = vm.state.value
+        assertEquals(listOf(2026), state.summary?.years?.map { it.year })
+        assertEquals(49_177_500L, state.summary?.totalMinor)
+        assertEquals(listOf(2026), state.trend.map { it.year })
+        assertEquals(setOf(2025), state.hiddenYears)
+        assertEquals(listOf(2025), state.hiddenYearRows)
+        assertEquals(setOf(2026), state.expandedYears)
+    }
+
+    @Test
+    fun `unhiding restores row, trend, total and hidden section`() = runTest {
+        val vm = viewModel()
+        vm.hideYear(2025)
+
+        vm.unhideYear(2025)
+
+        val state = vm.state.value
+        assertEquals(listOf(2026, 2025), state.summary?.years?.map { it.year })
+        assertEquals(89_260_000L, state.summary?.totalMinor)
+        assertEquals(listOf(2025, 2026), state.trend.map { it.year })
+        assertTrue(state.hiddenYears.isEmpty())
+        assertTrue(state.hiddenYearRows.isEmpty())
+    }
+
+    @Test
+    fun `hiding the only visible year is refused with a clear message`() = runTest {
+        val vm = TreeViewModel(
+            repository = FakeTransactionRepository(initialHiddenYears = setOf(2025)),
+            today = { YearMonth.of(2026, 11) }
+        )
+
+        vm.hideYear(2026)
+
+        val state = vm.state.value
+        assertEquals(
+            "At least one year must stay visible. Show another year first.",
+            state.notice
+        )
+        assertEquals(setOf(2025), state.hiddenYears)
+        assertEquals(listOf(2026), state.summary?.years?.map { it.year })
+        assertEquals(setOf(2026), state.expandedYears)
+
+        vm.clearNotice()
+        assertEquals(null, vm.state.value.notice)
+    }
+
+    @Test
+    fun `opening home with current year hidden expands only the newest visible year`() = runTest {
+        fun row(year: Int) = Fixtures.transactions.first { it.id == "d25_swiggy" }.copy(
+            id = "row$year",
+            occurredAt = LocalDateTime.of(year, 6, 15, 12, 0).atZone(AppZone).toInstant(),
+            sourceSms = null
+        )
+        val repository = FakeTransactionRepository(
+            Fixtures.transactions + listOf(row(2024), row(2023)),
+            initialHiddenYears = setOf(2026)
+        )
+        val vm = TreeViewModel(repository, today = { YearMonth.of(2026, 11) })
+
+        val state = vm.state.value
+        assertEquals(listOf(2025, 2024, 2023), state.summary?.years?.map { it.year })
+        assertEquals(setOf(2025), state.expandedYears)
+        assertEquals(listOf(2026), state.hiddenYearRows)
+    }
+
+    @Test
+    fun `current year hidden when a newer visible year exists still expands the newest visible`() = runTest {
+        fun row(year: Int) = Fixtures.transactions.first { it.id == "d25_swiggy" }.copy(
+            id = "row$year",
+            occurredAt = LocalDateTime.of(year, 6, 15, 12, 0).atZone(AppZone).toInstant(),
+            sourceSms = null
+        )
+        val repository = FakeTransactionRepository(
+            Fixtures.transactions + listOf(row(2024), row(2027)),
+            initialHiddenYears = setOf(2026)
+        )
+        val vm = TreeViewModel(repository, today = { YearMonth.of(2026, 11) })
+
+        assertEquals(listOf(2027, 2025, 2024), vm.state.value.summary?.years?.map { it.year })
+        assertEquals(setOf(2027), vm.state.value.expandedYears)
+    }
+
+    @Test
+    fun `hiding the expanded year collapses it without auto-opening another`() = runTest {
+        val vm = viewModel()
+        vm.toggleYear(2026)
+        vm.toggleYear(2025)
+        assertEquals(setOf(2025), vm.state.value.expandedYears)
+
+        vm.hideYear(2025)
+
+        assertTrue(vm.state.value.expandedYears.isEmpty())
+        assertEquals(listOf(2026), vm.state.value.summary?.years?.map { it.year })
+    }
+
+    @Test
+    fun `categories totals exclude hidden years and match the visible total`() = runTest {
+        val vm = viewModel()
+        vm.hideYear(2025)
+
+        vm.setView(TreeView.CATEGORIES)
+
+        val state = vm.state.value
+        assertEquals(49_177_500L, state.summary?.totalMinor)
+        assertEquals(49_177_500L, state.categories.sumOf { it.amountMinor })
+        assertEquals(listOf(2026), state.summary?.years?.map { it.year })
+        assertTrue(state.categories.isNotEmpty())
+    }
+
+    @Test
+    fun `hiding the selected categories year falls back to all time`() = runTest {
+        val vm = viewModel()
+        vm.setView(TreeView.CATEGORIES)
+        vm.setCategoryPeriod(PeriodSelection.year(2025))
+        assertEquals(40_082_500L, vm.state.value.categories.sumOf { it.amountMinor })
+
+        vm.hideYear(2025)
+
+        assertEquals(PeriodSelection.All, vm.state.value.categoryPeriod)
+        assertEquals(49_177_500L, vm.state.value.categories.sumOf { it.amountMinor })
+    }
+
+    @Test
+    fun `hiding a selected trends year falls back to all time`() = runTest {
+        val vm = viewModel()
+        vm.select(PeriodSelection.year(2025))
+
+        vm.hideYear(2025)
+
+        assertEquals(PeriodSelection.All, vm.state.value.selected)
+    }
+
+    @Test
+    fun `trend shows the twelve newest visible years when a recent year is hidden`() = runTest {
+        val rows = (2010..2024).map { year ->
+            Fixtures.transactions.first { it.id == "d25_swiggy" }.copy(
+                id = "y$year",
+                occurredAt = LocalDateTime.of(year, 6, 15, 12, 0).atZone(AppZone).toInstant(),
+                sourceSms = null
+            )
+        }
+        val vm = TreeViewModel(
+            repository = FakeTransactionRepository(rows),
+            today = { YearMonth.of(2026, 11) }
+        )
+
+        vm.hideYear(2024)
+
+        assertEquals((2012..2023).toList(), vm.state.value.trend.map { it.year })
+        assertEquals(12, vm.state.value.trend.size)
+    }
+
+    @Test
+    fun `edits and imports in a hidden year stay excluded until unhide then show in totals and trend`() = runTest {
+        val repository = FakeTransactionRepository(initialHiddenYears = setOf(2025))
+        val vm = TreeViewModel(repository, today = { YearMonth.of(2026, 11) })
+        val newRow = Fixtures.transactions.first { it.id == "d25_swiggy" }.copy(
+            id = "d25_imported",
+            amountMinor = 100_000L,
+            occurredAt = LocalDateTime.of(2025, 6, 15, 12, 0).atZone(AppZone).toInstant(),
+            sourceSms = null
+        )
+
+        repository.addAll(listOf(newRow))
+        repository.patch("d25_kims", direction = Direction.NON_EXPENSE)
+        vm.refresh(showLoading = false)
+
+        assertEquals(setOf(2025), vm.state.value.hiddenYears)
+        assertEquals(listOf(2025), vm.state.value.hiddenYearRows)
+        assertEquals(listOf(2026), vm.state.value.summary?.years?.map { it.year })
+        assertEquals(49_177_500L, vm.state.value.summary?.totalMinor)
+        assertEquals(listOf(2026), vm.state.value.trend.map { it.year })
+
+        vm.unhideYear(2025)
+
+        val state = vm.state.value
+        assertEquals(listOf(2026, 2025), state.summary?.years?.map { it.year })
+        val year2025 = state.summary?.years?.first { it.year == 2025 }
+        assertEquals(40_072_500L, year2025?.amountMinor)
+        assertEquals(89_250_000L, state.summary?.totalMinor)
+        assertEquals(listOf(2025, 2026), state.trend.map { it.year })
+        assertEquals(40_072_500L, state.trend.first().amountMinor)
+    }
+
+    @Test
+    fun `hidden section omits hidden years without rows until an import arrives`() = runTest {
+        val repository = FakeTransactionRepository()
+        repository.hideYear(2025)
+        val only2026 = repository.snapshot().filter { it.occurredAt.atZone(AppZone).year == 2026 }
+        repository.restoreAll(only2026)
+        val vm = TreeViewModel(repository, today = { YearMonth.of(2026, 11) })
+
+        assertTrue(vm.state.value.hiddenYearRows.isEmpty())
+        assertEquals(listOf(2026), vm.state.value.summary?.years?.map { it.year })
+
+        val later = Fixtures.transactions.first { it.id == "d25_swiggy" }.copy(
+            id = "later_2025",
+            occurredAt = LocalDateTime.of(2025, 8, 15, 12, 0).atZone(AppZone).toInstant(),
+            sourceSms = null
+        )
+        repository.addAll(listOf(later))
+        vm.refresh(showLoading = false)
+
+        assertEquals(listOf(2025), vm.state.value.hiddenYearRows)
+        assertEquals(listOf(2026), vm.state.value.summary?.years?.map { it.year })
+    }
+
+    @Test
+    fun `zero visible years leave home empty and keep the hidden set`() = runTest {
+        val repository = FakeTransactionRepository(
+            Fixtures.transactions,
+            initialHiddenYears = setOf(2025)
+        )
+        val only2025 = repository.snapshot().filter { it.occurredAt.atZone(AppZone).year == 2025 }
+        repository.restoreAll(only2025)
+        val vm = TreeViewModel(repository, today = { YearMonth.of(2026, 11) })
+
+        assertTrue(vm.state.value.summary?.years.orEmpty().isEmpty())
+        assertEquals(0L, vm.state.value.summary?.totalMinor)
+        assertTrue(vm.state.value.trend.isEmpty())
+        assertEquals(setOf(2025), vm.state.value.hiddenYears)
+        assertEquals(listOf(2025), vm.state.value.hiddenYearRows)
+        assertTrue(vm.state.value.expandedYears.isEmpty())
     }
 }

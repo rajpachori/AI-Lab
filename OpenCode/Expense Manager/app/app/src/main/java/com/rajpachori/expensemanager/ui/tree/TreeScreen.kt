@@ -3,6 +3,7 @@ package com.rajpachori.expensemanager.ui.tree
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,13 +70,13 @@ import com.rajpachori.expensemanager.data.backup.DriveBackupState
 import com.rajpachori.expensemanager.data.imports.HistoricFileRange
 import com.rajpachori.expensemanager.data.imports.HistoricImporter
 import com.rajpachori.expensemanager.data.imports.TableReader
+import com.rajpachori.expensemanager.data.storage.DecodedSnapshot
 import com.rajpachori.expensemanager.data.storage.TransactionCodec
 import com.rajpachori.expensemanager.model.Category
 import com.rajpachori.expensemanager.model.ExpenseSummary
 import com.rajpachori.expensemanager.model.MonthTotal
 import com.rajpachori.expensemanager.model.PeriodSelection
 import com.rajpachori.expensemanager.model.Scope
-import com.rajpachori.expensemanager.model.Transaction
 import com.rajpachori.expensemanager.model.YearTotal
 import com.rajpachori.expensemanager.ui.charts.CategoryDonutCard
 import com.rajpachori.expensemanager.ui.charts.SpendingTrendCard
@@ -86,6 +88,7 @@ import com.rajpachori.expensemanager.ui.components.FilterIcon
 import com.rajpachori.expensemanager.ui.components.FolderIcon
 import com.rajpachori.expensemanager.ui.components.HeaderChip
 import com.rajpachori.expensemanager.ui.components.MenuIcon
+import com.rajpachori.expensemanager.ui.components.MoreVertIcon
 import com.rajpachori.expensemanager.ui.components.SearchIcon
 import com.rajpachori.expensemanager.ui.components.TreeRow
 import com.rajpachori.expensemanager.ui.components.WhiteStatusBarIcons
@@ -106,7 +109,9 @@ import com.rajpachori.expensemanager.ui.theme.HeaderStart
 import com.rajpachori.expensemanager.ui.theme.Ink
 import com.rajpachori.expensemanager.ui.theme.InkMuted
 import com.rajpachori.expensemanager.ui.theme.Radius
+import com.rajpachori.expensemanager.ui.theme.Sizes
 import com.rajpachori.expensemanager.ui.theme.Spacing
+import com.rajpachori.expensemanager.ui.theme.SurfaceCard
 import java.time.Month
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -140,7 +145,7 @@ fun TreeScreen(
     val context = LocalContext.current
     val smsPermission = rememberSmsPermissionState()
     var disclosureVisible by remember { mutableStateOf(false) }
-    var pendingRestore by remember { mutableStateOf<List<Transaction>?>(null) }
+    var pendingRestore by remember { mutableStateOf<DecodedSnapshot?>(null) }
     var pendingBackupLink by remember { mutableStateOf<Uri?>(null) }
     var pendingLinkUri by remember { mutableStateOf<Uri?>(null) }
     var backupDialogVisible by remember { mutableStateOf(false) }
@@ -153,6 +158,12 @@ fun TreeScreen(
     val backupState by AppGraph.driveBackup.state.collectAsStateWithLifecycle()
 
     WhiteStatusBarIcons()
+
+    LaunchedEffect(state.notice) {
+        val message = state.notice ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        viewModel.clearNotice()
+    }
 
     // SMS-01: disclose before the system permission dialog, and only once per install.
     LaunchedEffect(smsPermission.granted, smsPermission.disclosureShown) {
@@ -231,7 +242,7 @@ fun TreeScreen(
                 runCatching {
                     context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
                         it.readText()
-                    }?.let(TransactionCodec::decode)
+                    }?.let(TransactionCodec::decodeSnapshot)
                 }.getOrNull()
             }
             if (restored == null) {
@@ -409,6 +420,8 @@ fun TreeScreen(
                     },
                     onToggleYear = viewModel::toggleYear,
                     onToggleAll = viewModel::toggleAll,
+                    onHideYear = viewModel::hideYear,
+                    onUnhideYear = viewModel::unhideYear,
                     onOpenCategory = onOpenCategory,
                     onSelectView = viewModel::setView,
                     onSelectCategoryPeriod = viewModel::setCategoryPeriod,
@@ -587,7 +600,7 @@ fun TreeScreen(
 
     val backup = pendingRestore
     if (backup != null) {
-        val activeCount = backup.count { !it.deleted }
+        val activeCount = backup.transactions.count { !it.deleted }
         val isDriveLink = pendingBackupLink != null
         AlertDialog(
             onDismissRequest = {
@@ -623,7 +636,10 @@ fun TreeScreen(
                         coroutineScope.launch {
                             val linked = driveUri == null || AppGraph.driveBackup.link(driveUri)
                             val restored = runCatching {
-                                AppGraph.transactions.restoreAll(backup)
+                                AppGraph.transactions.restoreBackup(
+                                    backup.transactions,
+                                    backup.hiddenYears
+                                )
                                 AppGraph.markDemoCleared()
                             }.isSuccess
                             viewModel.refresh(showLoading = false)
@@ -883,6 +899,8 @@ private fun TreeContent(
     onOpen: (PeriodSelection) -> Unit,
     onToggleYear: (Int) -> Unit,
     onToggleAll: () -> Unit,
+    onHideYear: (Int) -> Unit,
+    onUnhideYear: (Int) -> Unit,
     onOpenCategory: (Category, PeriodSelection) -> Unit,
     onSelectView: (TreeView) -> Unit,
     onSelectCategoryPeriod: (PeriodSelection) -> Unit,
@@ -1036,6 +1054,7 @@ private fun TreeContent(
                 item(key = "year-${year.year}") {
                     val selectedYear = state.selected.scope == Scope.YEAR &&
                         state.selected.year == year.year
+                    var menuOpen by remember { mutableStateOf(false) }
                     TreeRow(
                         label = year.year.toString(),
                         amountMinor = year.amountMinor,
@@ -1047,6 +1066,33 @@ private fun TreeContent(
                             CalendarIcon(
                                 tint = if (selectedYear) Color.White else BrandBlue
                             )
+                        },
+                        trailingContent = {
+                            Box {
+                                IconButton(
+                                    onClick = { menuOpen = true },
+                                    modifier = Modifier.size(Sizes.touchTarget)
+                                ) {
+                                    MoreVertIcon(
+                                        tint = if (selectedYear) Color.White else InkMuted,
+                                        modifier = Modifier.semantics {
+                                            contentDescription = "More options for ${year.year}"
+                                        }
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = menuOpen,
+                                    onDismissRequest = { menuOpen = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Hide year", color = Ink) },
+                                        onClick = {
+                                            menuOpen = false
+                                            onHideYear(year.year)
+                                        }
+                                    )
+                                }
+                            }
                         },
                         onToggleExpand = { onToggleYear(year.year) },
                         onClick = { onOpen(PeriodSelection.year(year.year)) }
@@ -1076,9 +1122,64 @@ private fun TreeContent(
                     }
                 }
             }
+
+            // HIDE-06 / Q5 / Q7: shown only when at least one hidden year has stored rows.
+            if (state.hiddenYearRows.isNotEmpty()) {
+                item(key = "hidden-years-header") {
+                    Text(
+                        text = "Hidden years",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = InkMuted,
+                        modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs)
+                    )
+                }
+                items(
+                    items = state.hiddenYearRows,
+                    key = { year -> "hidden-year-$year" }
+                ) { year ->
+                    HiddenYearRow(year = year, onShow = { onUnhideYear(year) })
+                }
+            }
         }
 
         item(key = "bottom") { Spacer(Modifier.height(Spacing.sm)) }
+    }
+}
+
+@Composable
+private fun HiddenYearRow(year: Int, onShow: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(Sizes.treeRowHeight)
+            .semantics { contentDescription = "$year, hidden year" },
+        color = SurfaceCard,
+        shape = RoundedCornerShape(Radius.md),
+        border = BorderStroke(1.dp, DividerGrey)
+    ) {
+        Row(
+            modifier = Modifier.padding(start = Spacing.sm + 20.dp, end = Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CalendarIcon(tint = InkMuted)
+            Spacer(Modifier.width(Spacing.md))
+            Text(
+                text = year.toString(),
+                style = MaterialTheme.typography.bodyLarge,
+                color = InkMuted,
+                maxLines = 1
+            )
+            Spacer(Modifier.width(Spacing.sm))
+            Text(
+                text = "Hidden",
+                style = MaterialTheme.typography.labelSmall,
+                color = InkMuted,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onShow) {
+                Text("Show", color = ControlBlue, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 
@@ -1393,6 +1494,8 @@ private fun TreeContentPreview() {
                     onOpen = {},
                     onToggleYear = {},
                     onToggleAll = {},
+                    onHideYear = {},
+                    onUnhideYear = {},
                     onOpenCategory = { _, _ -> },
                     onSelectView = {},
                     onSelectCategoryPeriod = {}

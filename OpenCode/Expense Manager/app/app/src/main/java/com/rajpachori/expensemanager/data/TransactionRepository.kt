@@ -29,12 +29,19 @@ interface TransactionRepository {
         month: Int? = null
     ): ExpenseSummary
 
-    /** Rows for a period, newest first (TXN-08). Includes income and transfers. */
+    /**
+     * Rows for a period, newest first (TXN-08). Includes income and transfers.
+     * Hidden Home years are excluded from every period (HIDE-02..HIDE-05, D129); use
+     * [searchableTransactions] to read every live row for Search (HIDE-14).
+     */
     suspend fun transactions(
         scope: Scope = Scope.ALL,
         year: Int? = null,
         month: Int? = null
     ): List<Transaction>
+
+    /** Live rows for global Search, including hidden years (HIDE-14), newest first. */
+    suspend fun searchableTransactions(): List<Transaction>
 
     suspend fun transaction(id: String): Transaction?
 
@@ -78,6 +85,28 @@ interface TransactionRepository {
     /**
      * Replaces the whole local set with an imported backup. Tombstones are restored
      * too, so SMS re-import cannot recreate a transaction deleted before the backup.
+     * Replacing rows never changes the hidden-year set (HIDE-11).
      */
     suspend fun restoreAll(incoming: List<Transaction>)
+
+    /** The calendar years hidden from Home (D129, HIDE-01..HIDE-15). */
+    suspend fun hiddenYears(): Set<Int>
+
+    /**
+     * Hides [year] when at least one visible year remains (HIDE-08). Returns false when
+     * the guard refuses it, leaving the hidden set unchanged.
+     */
+    suspend fun hideYear(year: Int): Boolean
+
+    /** Adds [year] back to Home (HIDE-07). */
+    suspend fun unhideYear(year: Int)
+
+    /** Hidden years that currently have live transactions, newest first (Q7). */
+    suspend fun hiddenYearsWithTransactions(): List<Int>
+
+    /**
+     * Restores rows and the snapshot's hidden-year set from a JSON backup (HIDE-10,
+     * D62). Unlike [restoreAll], the backup's visibility replaces the stored one.
+     */
+    suspend fun restoreBackup(incoming: List<Transaction>, hiddenYears: Set<Int>)
 }
