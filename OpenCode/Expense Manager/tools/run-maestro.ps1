@@ -90,7 +90,16 @@ $env:MAESTRO_CLI_NO_ANALYTICS = '1'
 $env:MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED = 'true'
 
 function Get-OnlineDevices {
-    $lines = & $adb devices 2>$null
+    # adb writes the daemon-start notice to stderr; Windows PowerShell 5.1 turns
+    # native stderr into a terminating NativeCommandError under 'Stop', so relax
+    # the preference locally for these calls (same pattern as the install block).
+    $previousEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $lines = & $adb devices 2>$null
+    } finally {
+        $ErrorActionPreference = $previousEap
+    }
     return @($lines | Where-Object { $_ -match '^\S+\s+device$' } | ForEach-Object { ($_ -split '\s+')[0] })
 }
 
@@ -98,7 +107,13 @@ function Wait-ForBoot {
     param([string]$Target)
     $deadline = (Get-Date).AddSeconds($BootTimeoutSeconds)
     do {
-        $boot = (& $adb -s $Target shell getprop sys.boot_completed 2>$null) -join ''
+        $previousEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $boot = (& $adb -s $Target shell getprop sys.boot_completed 2>$null) -join ''
+        } finally {
+            $ErrorActionPreference = $previousEap
+        }
         if ($boot.Trim() -eq '1') { return }
         Start-Sleep -Seconds 3
     } while ((Get-Date) -lt $deadline)
@@ -132,8 +147,14 @@ if ($Serial) {
 }
 
 Wait-ForBoot -Target $target
-& $adb -s $target shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null
-& $adb -s $target shell wm dismiss-keyguard 2>$null | Out-Null
+$previousEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+try {
+    & $adb -s $target shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null
+    & $adb -s $target shell wm dismiss-keyguard 2>$null | Out-Null
+} finally {
+    $ErrorActionPreference = $previousEap
+}
 Write-Host "Device: $target"
 
 if (-not $SkipBuild) {
@@ -191,7 +212,13 @@ if (-not $SkipInstall) {
 
 # Grant SMS access so the Tree banner state does not depend on the emulator's history.
 # Fixture scenarios set the SMS cutoff to today, so old inbox rows still cannot import.
-& $adb -s $target shell pm grant $appId android.permission.READ_SMS 2>$null | Out-Null
+$previousEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+try {
+    & $adb -s $target shell pm grant $appId android.permission.READ_SMS 2>$null | Out-Null
+} finally {
+    $ErrorActionPreference = $previousEap
+}
 
 function Get-FlowScenario {
     param([string]$Path)
@@ -228,16 +255,28 @@ foreach ($flow in $flowList) {
     Write-Host ''
     Write-Host "=== $($flow.Name) (scenario: $scenarioLabel) ==="
     if ($scenario) {
-        & $adb -s $target shell am force-stop $appId 2>$null | Out-Null
-        $stopDeadline = (Get-Date).AddSeconds(10)
-        do {
-            $pidText = ((& $adb -s $target shell pidof $appId 2>$null) -join '').Trim()
-            if (-not $pidText) { break }
-            Start-Sleep -Milliseconds 250
-        } while ((Get-Date) -lt $stopDeadline)
+        $previousEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            & $adb -s $target shell am force-stop $appId 2>$null | Out-Null
+            $stopDeadline = (Get-Date).AddSeconds(10)
+            do {
+                $pidText = ((& $adb -s $target shell pidof $appId 2>$null) -join '').Trim()
+                if (-not $pidText) { break }
+                Start-Sleep -Milliseconds 250
+            } while ((Get-Date) -lt $stopDeadline)
+        } finally {
+            $ErrorActionPreference = $previousEap
+        }
         if ($pidText) { throw "Could not stop $appId before seeding $($flow.Name)." }
 
-        $seedOut = & $adb -s $target shell am start -W -n "$appId/.debug.FixtureActivity" --es scenario $scenario 2>&1
+        $previousEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $seedOut = & $adb -s $target shell am start -W -n "$appId/.debug.FixtureActivity" --es scenario $scenario 2>&1
+        } finally {
+            $ErrorActionPreference = $previousEap
+        }
         $seedText = ($seedOut | Out-String)
         if ($LASTEXITCODE -ne 0 -or $seedText -notmatch 'Status: ok') {
             throw "Fixture seed '$scenario' failed for $($flow.Name): $seedText"
