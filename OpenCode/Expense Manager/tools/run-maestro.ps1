@@ -35,7 +35,7 @@ param(
     [switch]$SkipBuild,
     [switch]$SkipInstall,
     [switch]$Headless,
-    [int]$BootTimeoutSeconds = 300
+    [int]$BootTimeoutSeconds = 900
 )
 
 $ErrorActionPreference = 'Stop'
@@ -120,6 +120,84 @@ function Wait-ForBoot {
     throw "Emulator $Target did not finish booting within $BootTimeoutSeconds seconds."
 }
 
+function Get-AvdDirectory {
+    param([string]$AvdName)
+    $avdRoots = @()
+    if ($env:ANDROID_AVD_HOME) { $avdRoots += $env:ANDROID_AVD_HOME }
+    if ($env:ANDROID_USER_HOME) { $avdRoots += (Join-Path $env:ANDROID_USER_HOME 'avd') }
+    if ($env:USERPROFILE) { $avdRoots += (Join-Path $env:USERPROFILE '.android\avd') }
+    foreach ($avdRoot in $avdRoots) {
+        $ini = Join-Path $avdRoot ($AvdName + '.ini')
+        if (-not (Test-Path -LiteralPath $ini)) { continue }
+        $pathLine = Get-Content -LiteralPath $ini -ErrorAction SilentlyContinue |
+            Where-Object { $_ -match '^path\s*=' } | Select-Object -First 1
+        if ($pathLine) {
+            $avdPath = ($pathLine -replace '^path\s*=\s*', '').Trim()
+            if ($avdPath -and (Test-Path -LiteralPath $avdPath)) { return $avdPath }
+        }
+    }
+    return $null
+}
+
+function Get-AvdEmulatorProcesses {
+    param([string]$AvdName)
+    return @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+        $_.Name -match '^(emulator|qemu-system-x86_64)' -and $_.CommandLine -and
+        ($_.CommandLine -match [regex]::Escape($AvdName))
+    })
+}
+
+function Stop-SpawnedEmulator {
+    param([System.Diagnostics.Process]$Process, [string]$AvdName)
+    if (-not $Process) { return }
+    $avdDir = $null
+    $staleLocks = @()
+    $previousEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & taskkill.exe /PID $Process.Id /T /F 2>&1 | Out-Null
+        if (-not $Process.HasExited) {
+            Stop-Process -Id $Process.Id -Force -ErrorAction SilentlyContinue
+        }
+        $alive = @(Get-AvdEmulatorProcesses -AvdName $AvdName)
+        $stopDeadline = (Get-Date).AddSeconds(20)
+        while (($alive.Count -gt 0 -or -not $Process.HasExited) -and (Get-Date) -lt $stopDeadline) {
+            Start-Sleep -Milliseconds 500
+            $alive = @(Get-AvdEmulatorProcesses -AvdName $AvdName)
+        }
+        if ($alive.Count -gt 0) {
+            $alive | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            Start-Sleep -Seconds 2
+            $alive = @(Get-AvdEmulatorProcesses -AvdName $AvdName)
+        }
+        $avdDir = Get-AvdDirectory -AvdName $AvdName
+        if ($alive.Count -eq 0 -and $avdDir) {
+            # Locks can be a file (multiinstance.lock) or a directory (hardware-qemu.ini.lock),
+            # and the emulator's child processes may still be releasing them just after exit.
+            $staleLocks = @(Get-ChildItem -LiteralPath $avdDir -Filter '*.lock' -Force -ErrorAction SilentlyContinue)
+            $lockDeadline = (Get-Date).AddSeconds(10)
+            while ($staleLocks.Count -gt 0 -and (Get-Date) -lt $lockDeadline) {
+                foreach ($lock in $staleLocks) {
+                    Write-Host "Removing stale AVD lock: $($lock.FullName)"
+                    Remove-Item -LiteralPath $lock.FullName -Recurse -Force -ErrorAction SilentlyContinue
+                }
+                $staleLocks = @($staleLocks | Where-Object { Test-Path -LiteralPath $_.FullName })
+                if ($staleLocks.Count -gt 0) { Start-Sleep -Milliseconds 500 }
+            }
+        }
+    } finally {
+        $ErrorActionPreference = $previousEap
+    }
+    Write-Host "Emulator $AvdName stopped; remaining matching emulator/qemu processes: $($alive.Count)"
+    if ($alive.Count -eq 0) {
+        if (-not $avdDir) { Write-Host "AVD directory for $AvdName not found; leaving AVD locks untouched." }
+        elseif ($staleLocks.Count -gt 0) { Write-Host "Stale AVD locks still present in $avdDir; remove them manually before the next run." }
+        else { Write-Host "No stale AVD lock remains in $avdDir." }
+    } else {
+        Write-Host "Emulator processes still alive for $AvdName; leaving AVD locks untouched."
+    }
+}
+
 $online = @(Get-OnlineDevices)
 if ($Serial) {
     if ($online -notcontains $Serial) {
@@ -130,10 +208,15 @@ if ($Serial) {
     $target = $online[0]
 } else {
     if (-not $emulator) { throw 'No online device and no emulator executable found.' }
-    $args = @('-avd', $Avd, '-no-boot-anim')
+    New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
+    $emulatorOutLog = Join-Path $OutputDir 'emulator-boot.out.log'
+    $emulatorErrLog = Join-Path $OutputDir 'emulator-boot.err.log'
+    $args = @('-avd', $Avd, '-no-boot-anim', '-no-snapshot-load')
     if ($Headless) { $args += @('-no-window', '-no-audio', '-gpu', 'swiftshader_indirect') }
     Write-Host "Starting emulator $Avd..."
-    $proc = Start-Process -FilePath $emulator -ArgumentList $args -PassThru
+    Write-Host "Emulator output: $emulatorOutLog (stdout), $emulatorErrLog (stderr)"
+    $proc = Start-Process -FilePath $emulator -ArgumentList $args -PassThru `
+        -RedirectStandardOutput $emulatorOutLog -RedirectStandardError $emulatorErrLog
     $deadline = (Get-Date).AddSeconds($BootTimeoutSeconds)
     do {
         Start-Sleep -Seconds 3
@@ -141,6 +224,19 @@ if ($Serial) {
         $online = @(Get-OnlineDevices)
     } while ($online.Count -eq 0 -and (Get-Date) -lt $deadline)
     if ($online.Count -eq 0) {
+        Write-Host "Emulator $Avd did not come online within $BootTimeoutSeconds seconds."
+        $previousEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $deviceList = (& $adb devices -l 2>&1 | Out-String).Trim()
+        } finally {
+            $ErrorActionPreference = $previousEap
+        }
+        Write-Host 'adb devices -l:'
+        if ($deviceList) { Write-Host $deviceList } else { Write-Host '(no output)' }
+        Write-Host "Emulator process $($proc.Id) exited: $($proc.HasExited)"
+        Write-Host "Emulator boot logs: $emulatorOutLog (stdout), $emulatorErrLog (stderr)"
+        Stop-SpawnedEmulator -Process $proc -AvdName $Avd
         throw "Emulator $Avd did not come online within $BootTimeoutSeconds seconds."
     }
     $target = $online[0]
@@ -152,6 +248,13 @@ $ErrorActionPreference = 'Continue'
 try {
     & $adb -s $target shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null
     & $adb -s $target shell wm dismiss-keyguard 2>$null | Out-Null
+    # Cold boot on a software-rendered emulator can raise a launcher ANR dialog over the
+    # app; suppress error dialogs and return Home before the flows launch the app.
+    & $adb -s $target shell settings put global hide_error_dialogs 1 2>$null | Out-Null
+    & $adb -s $target shell input keyevent KEYCODE_HOME 2>$null | Out-Null
+    # Give a boot-time ANR dialog that raced the setting a moment to appear, then dismiss it.
+    Start-Sleep -Seconds 3
+    & $adb -s $target shell input keyevent KEYCODE_HOME 2>$null | Out-Null
 } finally {
     $ErrorActionPreference = $previousEap
 }
