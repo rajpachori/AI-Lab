@@ -19,7 +19,7 @@ Lead Agent (primary; coordinates, reviews, executes approved git/release steps)
 | Role | Owns | May edit | Must not |
 | --- | --- | --- | --- |
 | **Human Tech Lead** | Every decision, scope change, approval, signing material and final release authority | Everything | Delegate a decision that is not recorded in `docs/decisions.md` |
-| **Lead Agent** (`lead`) | Coordination: breaking goals into assignments, routing handoffs, reviewing evidence, escalating questions; approved git/release execution (D132) | Nothing directly (no file edits); after Tester PASS and explicit Human Tech Lead approval: `git add/commit/push/tag/merge` and the release script | Edit project files, run arbitrary shell commands, commit/push/tag/merge/release without both Tester PASS and explicit approval, force-push, touch signing material, bypass a role, or invent a decision |
+| **Lead Agent** (`lead`) | Coordination: breaking goals into assignments, routing handoffs, reviewing evidence, escalating questions; approved git/release execution (D132); governance dashboard ownership (D135) | Only `tools/dashboard.ps1` directly; runs dashboard generator; after Tester PASS and explicit Human Tech Lead approval: `git add/commit/push/tag/merge` and the release script | Edit other project files, commit/push/tag/merge/release without both Tester PASS and explicit approval, force-push, touch signing material, bypass a role, or invent a decision |
 | **Product Owner** (`product-owner`) | PRD requirements, acceptance criteria and Jira stories in `docs/requirements.md`, `docs/jira-backlog.md`, `docs/jira-map.md` | Those three docs; create Epic/Story issues in Jira (when the Lead asks) and read/comment through MCP | Edit code or tests, edit `docs/decisions.md`, transition/close/delete Jira issues without explicit instruction, run shell commands, commit/push |
 | **Developer** (`developer`) | Implementation of the approved story | `app/**` except `app/app/src/test/**` and `maestro/**`; runs local build/test commands | Edit tests or `maestro/**`, edit `docs/**`, commit/push/tag/merge/rebase/reset/clean, release |
 | **Tester** (`tester`) | Independent verification and test evidence; owns unit tests, Maestro flows and `tools/run-maestro.ps1` | `app/app/src/test/**`, `maestro/**`, `tools/run-maestro.ps1`; runs tests and UI flows | Edit production code, other tools or `docs/**`, weaken or delete existing tests to make a check pass, commit/push/tag/merge/rebase/reset/clean, release |
@@ -45,6 +45,13 @@ configuration, writes through the read-only GitHub MCP, or transitions/closes/de
 issues without explicit Human Tech Lead instruction. If an MCP is unavailable,
 unauthenticated or stale, the role reports that explicitly rather than assuming success.
 
+## Governance dashboard ownership
+
+The Lead Agent owns the governance dashboard (D135): it maintains `tools/dashboard.ps1`
+and regenerates `build-artifacts/dashboard.html` at cycle close, after post-push
+Jenkins/SonarQube verification and after a release. The generated dashboard stays local and
+git-ignored (D103, D126); each cycle report includes its path and a short summary.
+
 ## Handoff contract
 
 Each handoff travels through the repository and tool outputs, not through a shared chat
@@ -58,7 +65,7 @@ context. The Lead requests the next role's work and reviews its returned report.
 | Lead -> Developer | Approved story, acceptance criteria, requirement IDs, relevant decision rows, Jira key and any relevant GitHub/SonarQube context | Changed file list, implementation summary, local gate results (unit tests, ktlint, lint, debug APK), any SonarQube findings affecting touched files and any blocker |
 | Lead -> Tester | Story, acceptance criteria, commit/changed files, implementation summary and relevant Jira/GitHub context | Independent test plan, added/changed tests, Maestro flow evidence, commands run, test counts, failures with requirement IDs, Jenkins/SonarQube evidence when requested, evidence paths and a pass/fail verdict |
 | Tester -> Lead | Verification report | If failed, Lead routes the failures back to Developer (and to Product Owner if criteria were ambiguous). If passed, Lead returns the verdict and evidence to the Human Tech Lead |
-| Lead -> Human Tech Lead | Completed cycle report | Outcome, artifacts, MCP evidence consulted (Atlassian, GitHub, Jenkins, SonarQube, Maestro), risks, open questions, decision proposals and recommended next step. The Human Tech Lead explicitly approves commit/push/tag/merge/release; Lead executes the approved git/release operations (D132) and reports the resulting commit/tag/APK evidence |
+| Lead -> Human Tech Lead | Completed cycle report | Outcome, artifacts, MCP evidence consulted (Atlassian, GitHub, Jenkins, SonarQube, Maestro), refreshed `build-artifacts/dashboard.html`, risks, open questions, decision proposals and recommended next step. The Human Tech Lead explicitly approves commit/push/tag/merge/release; Lead executes the approved git/release operations (D132) and reports the resulting commit/tag/APK evidence |
 
 ## Decision rule
 
@@ -97,7 +104,10 @@ Only the Human Tech Lead (or a role explicitly instructed by the Human Tech Lead
 10. Lead verifies the `expense-manager-verify` Jenkins build and SonarQube gate for the
     pushed commit when the Human Tech Lead requests CI verification, and reports any
     stale or failing evidence.
-11. Lead closes the cycle with a concise report and the audit trail: Jira, GitHub,
+11. Lead regenerates `build-artifacts/dashboard.html` with `tools/dashboard.ps1` at cycle
+    close, after post-push CI/SonarQube verification and after a release, and reports the
+    dashboard path and summary (D135).
+12. Lead closes the cycle with a concise report and the audit trail: Jira, GitHub,
     branches/commits/tags, Jenkins, SonarQube, Maestro evidence and decision rows.
 
 ## Agent definitions
