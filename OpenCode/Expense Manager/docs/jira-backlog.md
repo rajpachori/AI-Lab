@@ -169,8 +169,7 @@ The feature level is modelled as **Epic** unless the project turns out to have a
 ## Pending — created as To Do
 
 Epics here are kept as their story tables even after they close. F12, F13 and F15 are still
-To Do, F19 is In Progress, and F14, F16, F17 and F18 are Done; each section below records
-how it closed.
+To Do, and F14, F16, F17, F18 and F19 are Done; each section below records how it closed.
 
 ### F12 — Backend API (S11)
 
@@ -313,29 +312,29 @@ Drafted 2026-12-18 from the "Hide years from Home roll-ups" cycle. Logged in Jir
 2026-12-19 (epic `LAB-119`, five stories) after the Human Tech Lead approved the
 requirement/story set and Q1–Q9 (D130). Requirement IDs `HIDE-01`–`HIDE-15` and
 acceptance criteria `AC-13`–`AC-20` are in `docs/requirements.md` §10; D129 and the
-amended D19/D21/D45/D62 are in `docs/decisions.md`. All six issues are In Progress
-(verified 2026-12-20).
+amended D19/D21/D45/D62 are in `docs/decisions.md`. Shipped in **v0.17.17** (commit
+`aa418d9`, tag `expense-manager-v0.17.17`); all six issues are Done (verified 2026-12-22).
 
 | Local | Story | Jira | Status |
 | --- | --- | --- | --- |
-| F19-S01 | Per-year Hide action on the Home tree, "Hidden years" section, and Show/Unhide restore (HIDE-01, HIDE-06, HIDE-07; AC-13, AC-15) | LAB-121 | In Progress |
-| F19-S02 | Hidden years excluded from the Home tree, Trends yearly bar chart, All total and Categories totals/donut (HIDE-02, HIDE-03; AC-14) | LAB-122 | In Progress |
-| F19-S03 | Hidden years excluded from the All Transactions "All" list and period dropdown; Search and Transaction Info unaffected; hidden year rows are not selectable periods (HIDE-04, HIDE-05, HIDE-14, HIDE-15; AC-14, AC-20) | LAB-123 | In Progress |
-| F19-S04 | Last-visible-year guard and newest-visible-year default expansion when the current calendar year is hidden (HIDE-08, HIDE-09; AC-16, AC-17) | LAB-120 | In Progress |
-| F19-S05 | Hidden-year state persists across restart and backup/restore (older data defaults to visible), stays hidden across imports, edits and reclassifications, and hiding changes no stored transaction (HIDE-10, HIDE-11, HIDE-12, HIDE-13; AC-18, AC-19, AC-20) | LAB-124 | In Progress |
+| F19-S01 | Per-year Hide action on the Home tree, "Hidden years" section, and Show/Unhide restore (HIDE-01, HIDE-06, HIDE-07; AC-13, AC-15) | LAB-121 | Done |
+| F19-S02 | Hidden years excluded from the Home tree, Trends yearly bar chart, All total and Categories totals/donut (HIDE-02, HIDE-03; AC-14) | LAB-122 | Done |
+| F19-S03 | Hidden years excluded from the All Transactions "All" list and period dropdown; Search and Transaction Info unaffected; hidden year rows are not selectable periods (HIDE-04, HIDE-05, HIDE-14, HIDE-15; AC-14, AC-20) | LAB-123 | Done |
+| F19-S04 | Last-visible-year guard and newest-visible-year default expansion when the current calendar year is hidden (HIDE-08, HIDE-09; AC-16, AC-17) | LAB-120 | Done |
+| F19-S05 | Hidden-year state persists across restart and backup/restore (older data defaults to visible), stays hidden across imports, edits and reclassifications, and hiding changes no stored transaction (HIDE-10, HIDE-11, HIDE-12, HIDE-13; AC-18, AC-19, AC-20) | LAB-124 | Done |
 
 ## Still open
 
 1. Board filter for the product view: `project = LAB AND labels = expense-manager`
-   (verified 2026-12-20: 124 items, 99 Done, 19 To Do and 6 In Progress).
-   The 6 In Progress items are the F19 hidden-years epic and its five stories (epic
-   `LAB-119`, stories `LAB-120`–`LAB-124`, moved on 2026-12-20); the 19 To Do items are
-   F12 backend (7 — epic LAB-72, LAB-73…77 and LAB-107), F13 sync (6 — epic LAB-78,
-   LAB-79…83), F15 Play Store readiness (5 — epic LAB-92, LAB-93…96) and the `LAB-118`
-   SonarQube quality-gate task. F18 is the most recent epic to reach Done, shipped at
-   v0.17.15 and amended at v0.17.16; before it F17 closed on 2026-12-13 at v0.17.12, and
-   F14 the day before when both SBI profiles were verified on the device at v0.17.11.
-   The last two defects, `LAB-110` and `LAB-111`, were closed on 2026-12-14.
+   (verified 2026-12-22: 124 items, 105 Done, 19 To Do, nothing In Progress).
+   The 19 To Do items are F12 backend (7 — epic LAB-72, LAB-73…77 and LAB-107), F13 sync
+   (6 — epic LAB-78, LAB-79…83), F15 Play Store readiness (5 — epic LAB-92, LAB-93…96)
+   and the `LAB-118` SonarQube quality-gate task. F19 is the most recent epic to reach
+   Done, shipped at v0.17.17 on 2026-12-22 (epic `LAB-119`, stories `LAB-120`–`LAB-124`);
+   before it F18 shipped at v0.17.15 and was amended at v0.17.16, F17 closed on
+   2026-12-13 at v0.17.12, and F14 the day before when both SBI profiles were verified on
+   the device at v0.17.11. The last two defects, `LAB-110` and `LAB-111`, were closed on
+   2026-12-14.
 
    Count each status side separately. The unfiltered query returns at most 100 rows and
    silently drops the rest, so an earlier figure here of "83 Done, 17 To Do" was a sample of
