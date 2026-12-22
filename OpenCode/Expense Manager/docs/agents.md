@@ -27,6 +27,24 @@ Lead Agent (primary, coordination only)
 Permissions are guardrails, not a security sandbox: the Lead and the Human Tech Lead review
 the changed files and command evidence before accepting a handoff.
 
+## MCP responsibilities
+
+All five configured MCP servers are part of the SDLC loop. Each role uses only the servers
+relevant to its work and reports what it consulted (D131).
+
+| MCP server | Lead | Product Owner | Developer | Tester |
+| --- | --- | --- | --- | --- |
+| **Atlassian** (Jira) | Read Epic/Story/board context; never write Jira directly | Read, comment and create approved Epic/Story issues in `LAB` with label `expense-manager` | Read assigned story/acceptance criteria only | Read assigned story/acceptance criteria only |
+| **GitHub** (read-only) | Verify cited branches, commits, PRs and issues on `origin` | Inspect linked issues/PRs/repository context | Inspect referenced branch, commit, PR, issue or file context | Confirm changed files and commit context |
+| **Jenkins** (`expense-manager-verify`) | Inspect build status/revision/stage failures; trigger the verify job on the pushed commit when the Human Tech Lead asks | Not used | Not used (local gates only) | Read build/revision/tests/stage evidence when Lead requests post-push confirmation |
+| **SonarQube** (`rajpachori_AI-Lab`) | Read quality gate, coverage, open issues; flag stale analysis | Not used | Read issues affecting files being changed | Read quality gate, coverage and open issues for the verdict |
+| **Maestro** | Review Tester's flow evidence only; do not drive it | Not used | Not used | Use Maestro MCP plus `tools/run-maestro.ps1` for device/UI flows and evidence |
+
+No agent changes Jenkins jobs, credentials or controller configuration, changes SonarQube
+configuration, writes through the read-only GitHub MCP, or transitions/closes/deletes Jira
+issues without explicit Human Tech Lead instruction. If an MCP is unavailable,
+unauthenticated or stale, the role reports that explicitly rather than assuming success.
+
 ## Handoff contract
 
 Each handoff travels through the repository and tool outputs, not through a shared chat
@@ -37,10 +55,10 @@ context. The Lead requests the next role's work and reviews its returned report.
 | Human Tech Lead -> Lead | Goal, ticket key or requirement IDs, constraints, approval to proceed | A coordination plan splitting work by role |
 | Lead -> Product Owner | Goal and existing requirements/Jira context | Updated requirement or story with acceptance criteria, requirement IDs and decision references; open questions listed with options and a recommendation; on request, Epic/Story created in Jira `LAB` with label `expense-manager` and keys recorded in the crosswalk docs |
 | Product Owner -> Lead | Draft story and any open questions | Confirmed story when all questions are resolved; otherwise an escalation to the Human Tech Lead. No implementation starts on unresolved decisions. Once approved, the Lead asks Product Owner to log the Epic/Story in Jira |
-| Lead -> Developer | Approved story, acceptance criteria, requirement IDs, relevant decision rows | Changed file list, implementation summary, local gate results (unit tests, ktlint, lint, debug APK) and any blocker |
-| Lead -> Tester | Story, acceptance criteria, commit/changed files, implementation summary | Independent test plan, added/changed tests, commands run, test counts, failures with requirement IDs, evidence paths and a pass/fail verdict |
+| Lead -> Developer | Approved story, acceptance criteria, requirement IDs, relevant decision rows, Jira key and any relevant GitHub/SonarQube context | Changed file list, implementation summary, local gate results (unit tests, ktlint, lint, debug APK), any SonarQube findings affecting touched files and any blocker |
+| Lead -> Tester | Story, acceptance criteria, commit/changed files, implementation summary and relevant Jira/GitHub context | Independent test plan, added/changed tests, Maestro flow evidence, commands run, test counts, failures with requirement IDs, Jenkins/SonarQube evidence when requested, evidence paths and a pass/fail verdict |
 | Tester -> Lead | Verification report | If failed, Lead routes the failures back to Developer (and to Product Owner if criteria were ambiguous). If passed, Lead returns the verdict and evidence to the Human Tech Lead |
-| Lead -> Human Tech Lead | Completed cycle report | Outcome, artifacts, risks, open questions, decision proposals and recommended next step. The Human Tech Lead performs the merge/release |
+| Lead -> Human Tech Lead | Completed cycle report | Outcome, artifacts, MCP evidence consulted (Atlassian, GitHub, Jenkins, SonarQube, Maestro), risks, open questions, decision proposals and recommended next step. The Human Tech Lead performs the merge/release |
 
 ## Decision rule
 
@@ -65,10 +83,15 @@ Only the Human Tech Lead (or a role explicitly instructed by the Human Tech Lead
 4. Lead resolves escalations with the Tech Lead, then hands the approved story to Developer.
 5. Developer implements the story and reports local gates and changed files.
 6. Lead hands the story, commit and implementation summary to Tester.
-7. Tester verifies independently. Failures return to Developer; ambiguity returns to Product
-   Owner. Passed work returns to the Tech Lead for review, commit and release.
-8. Lead closes the cycle with a concise report and the audit trail: Jira, branches/commits,
-   decision rows and test evidence.
+7. Tester verifies independently using local checks and Maestro flows plus GitHub,
+   Jenkins and SonarQube evidence where applicable. Failures return to Developer;
+   ambiguity returns to Product Owner. Passed work returns to the Tech Lead for review,
+   commit and release.
+8. After the Human Tech Lead pushes, the Lead verifies the `expense-manager-verify`
+   Jenkins build and SonarQube gate for that commit when requested, and reports any stale
+   or failing evidence.
+9. Lead closes the cycle with a concise report and the audit trail: Jira, GitHub,
+   branches/commits, Jenkins, SonarQube, Maestro evidence and decision rows.
 
 ## Agent definitions
 

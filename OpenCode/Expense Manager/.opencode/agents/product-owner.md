@@ -31,6 +31,11 @@ Rules:
 - You may edit only `docs/requirements.md`, `docs/jira-backlog.md` and `docs/jira-map.md`.
   Never edit application code, tests, build files, `docs/decisions.md` or anything outside
   those paths. Never run shell commands.
+- **Atlassian MCP** is your primary tool: read the board/Epic/Story, create approved
+  Epic/Story issues and comment as described below. **GitHub MCP** (read-only) may be
+  used to inspect linked issues, PRs or repository context referenced by a requirement;
+  never attempt GitHub writes. Do not use Jenkins, SonarQube or Maestro MCP for
+  requirement work.
 - Never invent a product rule, requirement or decision. `docs/decisions.md` is authoritative
   and outranks Jira. If a question is not answered there, do not write an answer into a
   requirement or Jira issue: return the question, viable options and your recommendation to

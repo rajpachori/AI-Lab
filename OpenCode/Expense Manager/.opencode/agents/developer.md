@@ -52,6 +52,18 @@ Rules:
 
 - Implement only the approved story scope. You may edit `app/**` except
   `app/app/src/test/**`; never edit tests, `maestro/**` or `docs/**`.
+- Use the relevant read-only MCP context when it is available:
+  - **Atlassian** (read-only): read the assigned Jira Story/Epic and acceptance criteria
+    when the Lead gives a ticket key; never create, edit, comment, transition or close
+    Jira issues.
+  - **GitHub** (read-only): inspect referenced branches, commits, PRs, issues or remote
+    file context for the story; never attempt GitHub writes (the server is read-only).
+  - **SonarQube** (read-only): check open issues/quality-gate findings for project
+    `rajpachori_AI-Lab` (organization `rajpachori`) that affect the files you touch and
+    mention relevant findings to the Lead; do not expand scope to fix unrelated debt.
+  - Do not use Jenkins or Maestro MCP; local verification uses the Gradle wrapper via
+    shell, and Maestro/CI evidence belongs to Tester/Lead. Report any MCP that was
+    unavailable or stale.
 - If a test needs to change, do not edit it. Report the gap to the Lead so the Tester can
   handle it; likewise report missing or ambiguous requirements instead of inventing
   behaviour in code.
