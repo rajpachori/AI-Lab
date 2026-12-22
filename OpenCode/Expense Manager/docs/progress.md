@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.16** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.17** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -702,6 +702,7 @@ so a different machine builds into `app/app/build/` as usual.
   permissions (PO: requirements/Jira docs; Developer: `app/**` minus tests/Maestro;
   Tester: tests/Maestro only). Pilot one small ticket through the Lead before expanding.
   Still v0.17.16, VersionCode 53.
+- **0.17.17:** hidden years on Home (D129, F19, LAB-119). Each visible year row on the Trends tree has a Hide action; a hidden year leaves the Home tree, the Trends yearly bars, the All and Categories totals (including the donut), the All Transactions "All" list and the period menu, while Search and Transaction Info still reach its transactions. Hidden years appear greyed in a "Hidden years" section with Show/Unhide; the last visible year cannot be hidden, and if the current year is hidden Home opens on the newest visible year. The hidden set is kept in the snapshot and defaults to none for older data. F19 quality/CI closure: D133 excludes TreeScreen.kt and TreeRow.kt from coverage measurement only, 7 added tests bring 513 unit tests, and tools/run-maestro.ps1 tolerates adb daemon-start stderr, cold-boots with a 900 s timeout, captures boot logs and tears down cleanly. Jenkins build #25 is green (519 JUnit tests, SonarQube gate GREEN at 83.7%, Maestro 6/6). VersionCode is 54.
 
 ## Roadmap
 
@@ -806,6 +807,8 @@ not require admin changes (D75).
 | 2026-12-11 | An incomplete statement still runs matching and still shows results; only the mismatch Excel is withheld, so a weak file is diagnosed rather than blocked (D85) | - |
 | 2026-12-15 | Release is local-only: no distribution, no Jenkins release job and no Play upload (D11, D125). Signing needs the one-time `app/key.properties` setup; `key.properties` is git-ignored | - |
 | 2026-12-15 | Release smoke covers `maestro/smoke.yaml` only, because the seeded Maestro flows need the debug-only fixture seam that release builds exclude (D118, D125) | - |
+| 2026-12-22 | Hidden-year management lives on the Trends tab only; a hidden year with no stored transactions stays hidden in the snapshot but is not listed in the "Hidden years" section until it has a transaction (D129/Q1/Q7) | - |
+| 2026-12-22 | SonarQube coverage measurement excludes TreeScreen.kt and TreeRow.kt (D133); Compose UI behaviour is verified by Maestro flows rather than JVM unit tests | - |
 
 ## How to resume in a fresh session
 
