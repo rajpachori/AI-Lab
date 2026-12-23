@@ -45,6 +45,69 @@ class ExistingBackupTest {
 
     private fun zipWithFile(name: String, content: String): ByteArray = zipWithEntries(name to content)
 
+    private fun zipWithDirectory(directory: String, vararg entries: Pair<String, String>): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            zip.putNextEntry(ZipEntry(directory))
+            zip.closeEntry()
+            entries.forEach { (name, content) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(content.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+        }
+        return out.toByteArray()
+    }
+
+    private fun sheetWithRows(rows: List<List<String>>): String {
+        val columns = "ABCDEFGHIJ"
+        return buildString {
+            append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>")
+            rows.forEachIndexed { rowIndex, row ->
+                val rowNumber = rowIndex + 1
+                append("<row r=\"$rowNumber\">")
+                row.forEachIndexed { column, value ->
+                    val ref = columns[column] + rowNumber
+                    append("<c r=\"$ref\" t=\"inlineStr\"><is><t xml:space=\"preserve\">$value</t></is></c>")
+                }
+                append("</row>")
+            }
+            append("</sheetData></worksheet>")
+        }
+    }
+
+    private fun workbookWithSheet(sheet: String): ByteArray = zipWithEntries(
+        "xl/workbook.xml" to "<workbook/>",
+        "xl/worksheets/sheet1.xml" to sheet
+    )
+
+    private fun corruptZipEntry(name: String, compressed: ByteArray): ByteArray {
+        val out = ByteArrayOutputStream()
+        val nameBytes = name.toByteArray(Charsets.UTF_8)
+        fun le16(value: Int) {
+            out.write(value and 0xFF)
+            out.write((value shr 8) and 0xFF)
+        }
+        fun le32(value: Int) {
+            le16(value and 0xFFFF)
+            le16((value ushr 16) and 0xFFFF)
+        }
+        le32(0x04034b50)
+        le16(20)
+        le16(0)
+        le16(8)
+        le16(0)
+        le16(0)
+        le32(0)
+        le32(compressed.size)
+        le32(compressed.size)
+        le16(nameBytes.size)
+        le16(0)
+        out.write(nameBytes)
+        out.write(compressed)
+        return out.toByteArray()
+    }
+
     private suspend fun restore(
         table: List<List<String>>,
         repository: FakeTransactionRepository,
@@ -216,6 +279,85 @@ class ExistingBackupTest {
         val bytes = zipWithEntries(
             "xl\\workbook.xml" to "<workbook/>",
             "xl\\worksheets\\sheet1.xml" to "<worksheet/>"
+        )
+
+        assertEquals(ExistingBackupInspection.Invalid, ExistingBackupInspector.inspect(bytes))
+    }
+
+    @Test
+    fun `inspector treats one non-empty byte as invalid`() {
+        assertEquals(
+            ExistingBackupInspection.Invalid,
+            ExistingBackupInspector.inspect(byteArrayOf(0x41))
+        )
+    }
+
+    @Test
+    fun `inspector treats bytes starting with 0x50 not followed by 0x4B as invalid`() {
+        assertEquals(
+            ExistingBackupInspection.Invalid,
+            ExistingBackupInspector.inspect(byteArrayOf(0x50, 0x51))
+        )
+    }
+
+    @Test
+    fun `inspector treats bom only bytes as invalid`() {
+        val bytes = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
+
+        assertEquals(ExistingBackupInspection.Invalid, ExistingBackupInspector.inspect(bytes))
+    }
+
+    @Test
+    fun `inspector treats a workbook with only a whitespace cell row as empty`() {
+        val bytes = workbookWithSheet(sheetWithRows(listOf(listOf("   "))))
+
+        assertEquals(ExistingBackupInspection.Empty, ExistingBackupInspector.inspect(bytes))
+    }
+
+    @Test
+    fun `inspector treats a header with a blank data row as empty`() {
+        val bytes = workbookWithSheet(
+            sheetWithRows(listOf(header.split(","), listOf("   ")))
+        )
+
+        assertEquals(ExistingBackupInspection.Empty, ExistingBackupInspector.inspect(bytes))
+    }
+
+    @Test
+    fun `inspector treats a worksheet path not ending in xml as invalid`() {
+        val bytes = zipWithEntries(
+            "xl/workbook.xml" to "<workbook/>",
+            "xl/worksheets/sheet1.xml.bak" to "<worksheet/>"
+        )
+
+        assertEquals(ExistingBackupInspection.Invalid, ExistingBackupInspector.inspect(bytes))
+    }
+
+    @Test
+    fun `inspector accepts a readable workbook containing a directory entry`() {
+        val sheet = sheetWithRows(
+            listOf(
+                header.split(","),
+                listOf("01-08-2015", "10:15 AM", "Aug 2015", "Old Store", "250", "Cash", "Yes", "Health", "", "")
+            )
+        )
+        val bytes = zipWithDirectory(
+            "xl/worksheets/",
+            "xl/workbook.xml" to "<workbook/>",
+            "xl/worksheets/sheet1.xml" to sheet
+        )
+
+        val inspection = ExistingBackupInspector.inspect(bytes)
+
+        assertTrue(inspection is ExistingBackupInspection.HasRows)
+        assertEquals(1, (inspection as ExistingBackupInspection.HasRows).rowCount)
+    }
+
+    @Test
+    fun `inspector treats an unreadable zip entry as invalid`() {
+        val bytes = corruptZipEntry(
+            "xl/workbook.xml",
+            byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte())
         )
 
         assertEquals(ExistingBackupInspection.Invalid, ExistingBackupInspector.inspect(bytes))
