@@ -1,0 +1,39 @@
+# Requires fixture scenario: default
+# Requires device fixture: backup-xlsx
+appId: com.rajpachori.expensemanager
+name: Backup link safety - Restore from existing Excel file replaces local rows without rewriting the file
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "8,92,600"
+    timeout: 30000
+- tapOn: "Menu"
+- tapOn: "Google Drive backup"
+- tapOn: "Restore from existing Excel file"
+- extendedWaitUntil:
+    visible: "Show roots"
+    timeout: 15000
+- runFlow:
+    when:
+      notVisible: "Files in Downloads"
+    commands:
+      - tapOn: "Show roots"
+      - tapOn: "Downloads"
+- scrollUntilVisible:
+    element: "Existing-Backup.xlsx"
+    direction: DOWN
+- tapOn: "Existing-Backup.xlsx"
+- extendedWaitUntil:
+    visible: "Restore existing backup\\?"
+    timeout: 15000
+- assertVisible: ".*with 2 rows.*"
+- assertVisible: ".*The file itself is not overwritten now.*"
+- tapOn: "Restore"
+- extendedWaitUntil:
+    visible: "Backup restored \\(2 rows\\)"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "730"
+    timeout: 15000
+- assertNotVisible: "8,92,600"
+- assertVisible: "2025"

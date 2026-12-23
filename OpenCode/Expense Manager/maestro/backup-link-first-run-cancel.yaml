@@ -1,0 +1,46 @@
+# Requires device fixture: backup-xlsx
+appId: com.rajpachori.expensemanager
+name: Backup link safety - first-run Drive prompt links an existing file through the safety choice
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "Read your bank SMS?"
+    commands:
+      - tapOn: "Not now"
+- extendedWaitUntil:
+    visible: "Google Drive backup"
+    timeout: 30000
+- assertVisible: "Create new Excel file"
+- assertVisible: "Link an existing Excel file"
+- assertVisible: "Restore from existing Excel file"
+- tapOn: "Link an existing Excel file"
+- extendedWaitUntil:
+    visible: "Show roots"
+    timeout: 15000
+- runFlow:
+    when:
+      notVisible: "Files in Downloads"
+    commands:
+      - tapOn: "Show roots"
+      - tapOn: "Downloads"
+- scrollUntilVisible:
+    element: "Existing-Backup.xlsx"
+    direction: DOWN
+- tapOn: "Existing-Backup.xlsx"
+- extendedWaitUntil:
+    visible: "Existing backup file"
+    timeout: 15000
+- assertVisible: ".*already contains 2 transaction rows.*"
+- assertVisible: "Restore existing backup \\(replace local\\)"
+- assertVisible: "Keep local and save to new file"
+- assertVisible: "Overwrite existing file"
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    notVisible: "Existing backup file"
+    timeout: 10000
+- assertNotVisible: "Excel backup linked"
+- extendedWaitUntil:
+    visible: "Expense Manager"
+    timeout: 10000

@@ -1,0 +1,43 @@
+# Requires fixture scenario: default
+# Requires device fixture: backup-xlsx
+appId: com.rajpachori.expensemanager
+name: Backup link safety - Overwrite existing file writes local rows after the second confirmation
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "8,92,600"
+    timeout: 30000
+- tapOn: "Menu"
+- tapOn: "Google Drive backup"
+- tapOn: "Link an existing Excel file"
+- extendedWaitUntil:
+    visible: "Show roots"
+    timeout: 15000
+- runFlow:
+    when:
+      notVisible: "Files in Downloads"
+    commands:
+      - tapOn: "Show roots"
+      - tapOn: "Downloads"
+- scrollUntilVisible:
+    element: "Existing-Backup.xlsx"
+    direction: DOWN
+- tapOn: "Existing-Backup.xlsx"
+- extendedWaitUntil:
+    visible: "Existing backup file"
+    timeout: 15000
+- tapOn: "Overwrite existing file"
+- extendedWaitUntil:
+    visible: "Overwrite existing file\\?"
+    timeout: 10000
+- tapOn: "Overwrite file"
+- extendedWaitUntil:
+    visible: "Excel backup linked"
+    timeout: 15000
+- tapOn: "Menu"
+- tapOn: "Google Drive backup"
+- extendedWaitUntil:
+    visible: "Backup now"
+    timeout: 10000
+- assertVisible: "Auto-backup is on.*"
+- tapOn: "Close"

@@ -1,0 +1,26 @@
+# Requires fixture scenario: default
+# Requires device fixture: backup-xlsx
+appId: com.rajpachori.expensemanager
+name: Backup link safety - Create new Excel file links and writes the new backup
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "8,92,600"
+    timeout: 30000
+- tapOn: "Menu"
+- tapOn: "Google Drive backup"
+- tapOn: "Create new Excel file"
+- extendedWaitUntil:
+    visible: "Expense-Manager-Backup.xlsx"
+    timeout: 15000
+- tapOn: "SAVE"
+- extendedWaitUntil:
+    visible: "Excel backup enabled"
+    timeout: 15000
+- tapOn: "Menu"
+- tapOn: "Google Drive backup"
+- extendedWaitUntil:
+    visible: "Backup now"
+    timeout: 10000
+- assertVisible: "Auto-backup is on.*"
+- tapOn: "Close"

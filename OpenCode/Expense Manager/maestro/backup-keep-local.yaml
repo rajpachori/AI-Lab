@@ -1,0 +1,42 @@
+# Requires fixture scenario: default
+# Requires device fixture: backup-xlsx
+appId: com.rajpachori.expensemanager
+name: Backup link safety - Keep local saves to a new file and leaves the existing file alone
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "8,92,600"
+    timeout: 30000
+- tapOn: "Menu"
+- tapOn: "Google Drive backup"
+- tapOn: "Link an existing Excel file"
+- extendedWaitUntil:
+    visible: "Show roots"
+    timeout: 15000
+- runFlow:
+    when:
+      notVisible: "Files in Downloads"
+    commands:
+      - tapOn: "Show roots"
+      - tapOn: "Downloads"
+- scrollUntilVisible:
+    element: "Existing-Backup.xlsx"
+    direction: DOWN
+- tapOn: "Existing-Backup.xlsx"
+- extendedWaitUntil:
+    visible: "Existing backup file"
+    timeout: 15000
+- tapOn: "Keep local and save to new file"
+- extendedWaitUntil:
+    visible: "Expense-Manager-Backup.xlsx"
+    timeout: 15000
+- tapOn: "SAVE"
+- extendedWaitUntil:
+    visible: "Excel backup enabled"
+    timeout: 15000
+- tapOn: "Menu"
+- tapOn: "Google Drive backup"
+- extendedWaitUntil:
+    visible: "Backup now"
+    timeout: 10000
+- tapOn: "Close"

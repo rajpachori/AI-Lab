@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 data class DriveBackupState(
@@ -43,7 +45,11 @@ class DriveBackupManager(
     private val preferences =
         appContext.getSharedPreferences("drive_backup", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val writeMutex = Mutex()
     private var pendingWrite: Job? = null
+
+    @Volatile
+    private var writesHeld = false
 
     private val _state = MutableStateFlow(DriveBackupState())
     val state: StateFlow<DriveBackupState> = _state.asStateFlow()
@@ -130,7 +136,7 @@ class DriveBackupManager(
     }
 
     fun scheduleWrite(delayMillis: Long = 5_000) {
-        if (savedUri() == null) return
+        if (writesHeld || savedUri() == null) return
         pendingWrite?.cancel()
         pendingWrite = scope.launch {
             delay(delayMillis)
@@ -140,7 +146,37 @@ class DriveBackupManager(
 
     suspend fun writeNow(): Boolean = withContext(Dispatchers.IO) { writeNowInternal() }
 
+    /**
+     * Runs [restore] with auto-mirror writes paused, then links [uri] without writing,
+     * so an existing backup being restored from is never overwritten with the local rows
+     * it replaced (BKP-04, D137). Returns false when [restore] declines or link
+     * permission is refused.
+     */
+    suspend fun restoreAndLink(uri: Uri, restore: suspend () -> Boolean): Boolean {
+        pendingWrite?.cancel()
+        pendingWrite = null
+        writesHeld = true
+        return try {
+            writeMutex.withLock {
+                val restored = runCatching { restore() }.getOrDefault(false)
+                restored && link(uri)
+            }
+        } finally {
+            writesHeld = false
+            pendingWrite?.cancel()
+            pendingWrite = null
+        }
+    }
+
     private suspend fun writeNowInternal(): Boolean {
+        if (writesHeld) return false
+        return writeMutex.withLock {
+            if (writesHeld) return@withLock false
+            writeLocked()
+        }
+    }
+
+    private suspend fun writeLocked(): Boolean {
         val uri = savedUri() ?: return false
         return runCatching {
             val rows = snapshotProvider().filterNot { it.deleted }

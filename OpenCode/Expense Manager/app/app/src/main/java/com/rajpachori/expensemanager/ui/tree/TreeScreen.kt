@@ -65,8 +65,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rajpachori.expensemanager.data.AppGraph
+import com.rajpachori.expensemanager.data.backup.BackupRestoreOutcome
 import com.rajpachori.expensemanager.data.backup.CreateBackupDocument
 import com.rajpachori.expensemanager.data.backup.DriveBackupState
+import com.rajpachori.expensemanager.data.backup.ExistingBackupInspection
+import com.rajpachori.expensemanager.data.backup.ExistingBackupInspector
+import com.rajpachori.expensemanager.data.backup.restoreBackupRows
 import com.rajpachori.expensemanager.data.imports.HistoricFileRange
 import com.rajpachori.expensemanager.data.imports.HistoricImporter
 import com.rajpachori.expensemanager.data.imports.TableReader
@@ -146,8 +150,9 @@ fun TreeScreen(
     val smsPermission = rememberSmsPermissionState()
     var disclosureVisible by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<DecodedSnapshot?>(null) }
-    var pendingBackupLink by remember { mutableStateOf<Uri?>(null) }
-    var pendingLinkUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingExistingChoice by remember { mutableStateOf<PendingExistingFile?>(null) }
+    var pendingOverwrite by remember { mutableStateOf<Uri?>(null) }
+    var pendingExcelRestore by remember { mutableStateOf<PendingExistingFile?>(null) }
     var backupDialogVisible by remember { mutableStateOf(false) }
     var autoPromptHandled by remember { mutableStateOf(false) }
     var smsScanning by remember { mutableStateOf(false) }
@@ -248,10 +253,15 @@ fun TreeScreen(
             if (restored == null) {
                 snackbarHostState.showSnackbar("That file is not a valid backup")
             } else {
-                pendingBackupLink = null
                 pendingRestore = restored
             }
         }
+    }
+
+    suspend fun readBackupBytes(uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        }.getOrNull()
     }
 
     val createBackupLauncher = rememberLauncherForActivityResult(
@@ -266,11 +276,67 @@ fun TreeScreen(
         }
     }
 
-    val useExistingBackupLauncher = rememberLauncherForActivityResult(
+    val linkExistingLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        pendingLinkUri = uri
+        coroutineScope.launch {
+            val bytes = readBackupBytes(uri)
+            if (bytes == null) {
+                snackbarHostState.showSnackbar("Could not read that file")
+                return@launch
+            }
+            when (val inspection = ExistingBackupInspector.inspect(bytes)) {
+                ExistingBackupInspection.Empty -> {
+                    val linked = AppGraph.driveBackup.linkAndWrite(uri)
+                    snackbarHostState.showSnackbar(
+                        if (linked) "Excel backup linked" else "Could not link that file"
+                    )
+                }
+
+                is ExistingBackupInspection.HasRows -> {
+                    pendingExistingChoice = PendingExistingFile(
+                        uri = uri,
+                        table = inspection.table,
+                        rowCount = inspection.rowCount
+                    )
+                }
+
+                ExistingBackupInspection.Invalid -> {
+                    snackbarHostState.showSnackbar("That file is not a valid Excel backup")
+                }
+            }
+        }
+    }
+
+    val restoreExistingLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            val bytes = readBackupBytes(uri)
+            if (bytes == null) {
+                snackbarHostState.showSnackbar("Could not read that file")
+                return@launch
+            }
+            when (val inspection = ExistingBackupInspector.inspect(bytes)) {
+                ExistingBackupInspection.Empty -> {
+                    snackbarHostState.showSnackbar("No transactions found in that file")
+                }
+
+                is ExistingBackupInspection.HasRows -> {
+                    pendingExcelRestore = PendingExistingFile(
+                        uri = uri,
+                        table = inspection.table,
+                        rowCount = inspection.rowCount
+                    )
+                }
+
+                ExistingBackupInspection.Invalid -> {
+                    snackbarHostState.showSnackbar("That file is not a valid Excel backup")
+                }
+            }
+        }
     }
 
     val moveBackupLauncher = rememberLauncherForActivityResult(
@@ -283,6 +349,39 @@ fun TreeScreen(
                 if (moved) "Backup moved" else "Could not move the backup"
             )
         }
+    }
+
+    suspend fun restoreExistingBackup(file: PendingExistingFile) {
+        var outcome: BackupRestoreOutcome? = null
+        val linked = AppGraph.driveBackup.restoreAndLink(file.uri) {
+            val restored = restoreBackupRows(
+                table = file.table,
+                repository = AppGraph.transactions,
+                existingCategories = { AppGraph.categories.all() },
+                addCategory = { AppGraph.categories.add(it) }
+            )
+            outcome = restored
+            restored != null
+        }
+        if (outcome != null) AppGraph.markDemoCleared()
+        viewModel.refresh(showLoading = false)
+        if (viewModel.state.value.view == TreeView.CATEGORIES) {
+            viewModel.loadCategoryTotals(showLoading = false)
+        }
+        val result = outcome
+        val message = when {
+            result == null -> "Could not import that backup"
+            !linked -> "Restored ${result.rows} rows, but auto-backup could not be linked"
+            else -> "Backup restored (${result.rows} rows)"
+        }
+        snackbarHostState.showSnackbar(message)
+    }
+
+    suspend fun overwriteExistingBackup(uri: Uri) {
+        val linked = AppGraph.driveBackup.linkAndWrite(uri)
+        snackbarHostState.showSnackbar(
+            if (linked) "Excel backup linked" else "Could not link that file"
+        )
     }
 
     suspend fun prepareImport(uri: Uri) {
@@ -601,28 +700,19 @@ fun TreeScreen(
     val backup = pendingRestore
     if (backup != null) {
         val activeCount = backup.transactions.count { !it.deleted }
-        val isDriveLink = pendingBackupLink != null
         AlertDialog(
-            onDismissRequest = {
-                pendingRestore = null
-                pendingBackupLink = null
-            },
+            onDismissRequest = { pendingRestore = null },
             title = {
                 Text(
-                    text = if (isDriveLink) "Restore and link backup?" else "Import backup?",
+                    text = "Import backup?",
                     style = MaterialTheme.typography.titleLarge,
                     color = Ink
                 )
             },
             text = {
                 Text(
-                    text = if (isDriveLink) {
-                        "This replaces the data on this phone with $activeCount active rows " +
-                            "and keeps writing future changes to the same Drive file."
-                    } else {
-                        "This replaces all transactions on this phone with $activeCount " +
-                            "active rows from the file. The original SMS stays untouched."
-                    },
+                    text = "This replaces all transactions on this phone with $activeCount " +
+                        "active rows from the file. The original SMS stays untouched.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = InkMuted
                 )
@@ -630,11 +720,8 @@ fun TreeScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val driveUri = pendingBackupLink
                         pendingRestore = null
-                        pendingBackupLink = null
                         coroutineScope.launch {
-                            val linked = driveUri == null || AppGraph.driveBackup.link(driveUri)
                             val restored = runCatching {
                                 AppGraph.transactions.restoreBackup(
                                     backup.transactions,
@@ -644,29 +731,16 @@ fun TreeScreen(
                             }.isSuccess
                             viewModel.refresh(showLoading = false)
                             snackbarHostState.showSnackbar(
-                                when {
-                                    !restored -> "Could not import the backup"
-                                    !linked -> "Imported, but auto-backup could not be linked"
-                                    else -> "Backup imported"
-                                }
+                                if (restored) "Backup imported" else "Could not import the backup"
                             )
                         }
                     }
                 ) {
-                    Text(
-                        text = if (isDriveLink) "Restore" else "Import",
-                        color = ControlBlue,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Text("Import", color = ControlBlue, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        pendingRestore = null
-                        pendingBackupLink = null
-                    }
-                ) {
+                TextButton(onClick = { pendingRestore = null }) {
                     Text("Cancel", color = InkMuted)
                 }
             },
@@ -674,15 +748,25 @@ fun TreeScreen(
         )
     }
 
-    pendingLinkUri?.let { uri ->
+    pendingExistingChoice?.let { file ->
         AlertDialog(
-            onDismissRequest = { pendingLinkUri = null },
-            title = { Text("Use this Excel file?", color = Ink) },
+            onDismissRequest = { pendingExistingChoice = null },
+            title = {
+                Text(
+                    text = "Existing backup file",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Ink
+                )
+            },
             text = {
                 Text(
-                    "Its current contents will be replaced with the transactions on this " +
-                        "phone. To restore from it instead, cancel and use Import " +
-                        "Transactions first.",
+                    text = "This Excel file already contains ${file.rowCount} transaction " +
+                        "rows. Nothing is written to the file until you choose.\n\n" +
+                        "Restore replaces the transactions on this phone with the file's rows.\n" +
+                        "Keep local saves the transactions on this phone to a new file and " +
+                        "leaves this file untouched.\n" +
+                        "Overwrite replaces this file's contents with the transactions on " +
+                        "this phone and asks you to confirm.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = InkMuted
                 )
@@ -690,20 +774,114 @@ fun TreeScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        pendingLinkUri = null
-                        coroutineScope.launch {
-                            val linked = AppGraph.driveBackup.linkAndWrite(uri)
-                            snackbarHostState.showSnackbar(
-                                if (linked) "Excel backup linked" else "Could not link that file"
-                            )
-                        }
+                        pendingExistingChoice = null
+                        coroutineScope.launch { restoreExistingBackup(file) }
                     }
                 ) {
-                    Text("Link and overwrite", color = ControlBlue, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "Restore existing backup (replace local)",
+                        color = ControlBlue,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingLinkUri = null }) {
+                Column {
+                    TextButton(
+                        onClick = {
+                            pendingExistingChoice = null
+                            createBackupLauncher.launch("Expense-Manager-Backup.xlsx")
+                        }
+                    ) {
+                        Text("Keep local and save to new file", color = ControlBlue)
+                    }
+                    TextButton(
+                        onClick = {
+                            pendingExistingChoice = null
+                            pendingOverwrite = file.uri
+                        }
+                    ) {
+                        Text("Overwrite existing file", color = ErrorRed)
+                    }
+                    TextButton(onClick = { pendingExistingChoice = null }) {
+                        Text("Cancel", color = InkMuted)
+                    }
+                }
+            },
+            containerColor = Color.White
+        )
+    }
+
+    pendingOverwrite?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingOverwrite = null },
+            title = {
+                Text(
+                    text = "Overwrite existing file?",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Ink
+                )
+            },
+            text = {
+                Text(
+                    text = "This permanently replaces the chosen Excel file's current " +
+                        "contents with the transactions on this phone. Its existing rows " +
+                        "cannot be recovered afterwards.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkMuted
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingOverwrite = null
+                        coroutineScope.launch { overwriteExistingBackup(uri) }
+                    }
+                ) {
+                    Text("Overwrite file", color = ErrorRed, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingOverwrite = null }) {
+                    Text("Cancel", color = InkMuted)
+                }
+            },
+            containerColor = Color.White
+        )
+    }
+
+    pendingExcelRestore?.let { file ->
+        AlertDialog(
+            onDismissRequest = { pendingExcelRestore = null },
+            title = {
+                Text(
+                    text = "Restore existing backup?",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Ink
+                )
+            },
+            text = {
+                Text(
+                    text = "This replaces all transactions on this phone with ${file.rowCount} " +
+                        "row${if (file.rowCount == 1) "" else "s"} from the chosen Excel file. " +
+                        "The file itself is not overwritten now; future changes on this phone " +
+                        "will be saved to it.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkMuted
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingExcelRestore = null
+                        coroutineScope.launch { restoreExistingBackup(file) }
+                    }
+                ) {
+                    Text("Restore", color = ControlBlue, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingExcelRestore = null }) {
                     Text("Cancel", color = InkMuted)
                 }
             },
@@ -721,7 +899,17 @@ fun TreeScreen(
             },
             onUseExisting = {
                 backupDialogVisible = false
-                useExistingBackupLauncher.launch(
+                linkExistingLauncher.launch(
+                    arrayOf(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "application/vnd.ms-excel",
+                        "application/octet-stream"
+                    )
+                )
+            },
+            onRestoreExisting = {
+                backupDialogVisible = false
+                restoreExistingLauncher.launch(
                     arrayOf(
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                         "application/vnd.ms-excel",
@@ -752,12 +940,19 @@ fun TreeScreen(
     }
 }
 
+private data class PendingExistingFile(
+    val uri: Uri,
+    val table: List<List<String>>,
+    val rowCount: Int
+)
+
 @Composable
 private fun DriveBackupDialog(
     state: DriveBackupState,
     onDismiss: () -> Unit,
     onCreate: () -> Unit,
     onUseExisting: () -> Unit,
+    onRestoreExisting: () -> Unit,
     onMove: () -> Unit,
     onBackupNow: () -> Unit,
     onUnlink: () -> Unit
@@ -788,6 +983,9 @@ private fun DriveBackupDialog(
                             color = ErrorRed
                         )
                     }
+                    TextButton(onClick = onRestoreExisting) {
+                        Text("Restore from existing Excel file", color = ControlBlue)
+                    }
                     TextButton(onClick = onMove) {
                         Text("Move backup to another folder or Drive", color = ControlBlue)
                     }
@@ -805,6 +1003,9 @@ private fun DriveBackupDialog(
                     TextButton(onClick = onUseExisting) {
                         Text("Link an existing Excel file", color = ControlBlue)
                     }
+                    TextButton(onClick = onRestoreExisting) {
+                        Text("Restore from existing Excel file", color = ControlBlue)
+                    }
                 }
             }
         },
@@ -813,7 +1014,7 @@ private fun DriveBackupDialog(
                 onClick = if (state.linked) onBackupNow else onCreate
             ) {
                 Text(
-                    text = if (state.linked) "Backup now" else "Create Excel file",
+                    text = if (state.linked) "Backup now" else "Create new Excel file",
                     color = ControlBlue,
                     fontWeight = FontWeight.SemiBold
                 )

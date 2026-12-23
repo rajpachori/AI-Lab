@@ -7,6 +7,10 @@
       - reads an optional header comment "# Requires fixture scenario: <name>"
       - seeds that scenario through the debug-only FixtureActivity before running
         (flows without the comment, such as smoke.yaml, run against a cleared install)
+      - reads optional "# Requires device fixture: <name>" header comments and pushes the
+        matching fixture under maestro/fixtures/ to the emulator Downloads folder before
+        running (backup-xlsx puts Existing-Backup.xlsx in /sdcard/Download and clears a
+        previous Expense-Manager-Backup.xlsx so new-file flows start clean)
       - runs "maestro test --format junit" and writes build-artifacts/maestro/<flow>.xml
       - merges every flow report into build-artifacts/maestro-report.xml
 
@@ -333,6 +337,44 @@ function Get-FlowScenario {
     return $null
 }
 
+function Get-FlowDeviceFixtures {
+    param([string]$Path)
+    $names = @()
+    $lines = Get-Content -LiteralPath $Path -Encoding UTF8
+    foreach ($line in $lines) {
+        if ($line -match '^#\s*Requires device fixture:\s*([A-Za-z0-9_,-]+)\s*$') {
+            $names += @($Matches[1] -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        }
+        if ($line -match '^---\s*$') { break }
+    }
+    return $names
+}
+
+function Install-DeviceFixtures {
+    param([string[]]$Names, [string]$Target)
+    if (-not $Names -or $Names.Count -eq 0) { return }
+    foreach ($name in $Names) {
+        if ($name -ne 'backup-xlsx') { throw "Unknown device fixture: $name" }
+        $source = Join-Path $root 'maestro\fixtures\existing-backup.xlsx'
+        if (-not (Test-Path -LiteralPath $source)) {
+            throw "Device fixture file not found: $source"
+        }
+        $previousEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            & $adb -s $Target shell rm -f /sdcard/Download/Expense-Manager-Backup.xlsx 2>$null | Out-Null
+            $pushOut = & $adb -s $Target push $source /sdcard/Download/Existing-Backup.xlsx 2>&1
+            $pushCode = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $previousEap
+        }
+        if ($pushCode -ne 0) {
+            $pushText = ($pushOut | Out-String).Trim()
+            throw "Device fixture '$name' push failed: $pushText"
+        }
+    }
+}
+
 $flowList = @(Get-ChildItem -LiteralPath $FlowDir -Filter '*.yaml' -File | Sort-Object Name)
 if ($requestedFlows.Count -gt 0) {
     $wanted = @($requestedFlows | ForEach-Object { $_ -replace '\.ya?ml$', '' })
@@ -350,6 +392,7 @@ $results = @()
 $anyFailure = $false
 foreach ($flow in $flowList) {
     $scenario = Get-FlowScenario -Path $flow.FullName
+    $deviceFixtures = @(Get-FlowDeviceFixtures -Path $flow.FullName)
     $base = [System.IO.Path]::GetFileNameWithoutExtension($flow.Name)
     $flowXml = Join-Path $maestroOut ($base + '.xml')
     $debugDir = Join-Path $maestroOut ($base + '-debug')
@@ -384,6 +427,10 @@ foreach ($flow in $flowList) {
         if ($LASTEXITCODE -ne 0 -or $seedText -notmatch 'Status: ok') {
             throw "Fixture seed '$scenario' failed for $($flow.Name): $seedText"
         }
+    }
+
+    if ($deviceFixtures.Count -gt 0) {
+        Install-DeviceFixtures -Names $deviceFixtures -Target $target
     }
 
     & $maestro --device $target test $flow.FullName --format junit --output $flowXml --test-output-dir $debugDir

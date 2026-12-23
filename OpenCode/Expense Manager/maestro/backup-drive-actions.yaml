@@ -1,0 +1,32 @@
+appId: com.rajpachori.expensemanager
+name: Backup link safety - Drive backup dialog offers distinct new, link and restore actions
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "Read your bank SMS?"
+    commands:
+      - tapOn: "Not now"
+- extendedWaitUntil:
+    visible: "Google Drive backup"
+    timeout: 30000
+- assertVisible: "Create new Excel file"
+- assertVisible: "Link an existing Excel file"
+- assertVisible: "Restore from existing Excel file"
+- assertNotVisible: "Use an existing backup"
+- tapOn: "Close"
+- extendedWaitUntil:
+    visible: "Expense Manager"
+    timeout: 10000
+- tapOn: "Menu"
+- tapOn: "Google Drive backup"
+- extendedWaitUntil:
+    visible: "Create new Excel file"
+    timeout: 10000
+- assertVisible: "Link an existing Excel file"
+- assertVisible: "Restore from existing Excel file"
+- tapOn: "Close"
+- extendedWaitUntil:
+    notVisible: "Google Drive backup"
+    timeout: 10000
