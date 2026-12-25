@@ -162,7 +162,7 @@ after a Tester PASS and explicit Human Tech Lead approval for each action (D132)
 
 ## Git
 
-- Remote: `origin` → `https://github.com/rajpachori/AI-Lab` (private umbrella repo).
+- Remote: `origin` → `https://github.com/rajpachori/Agentic-Enterprise-EM` (private umbrella repo).
   Branch: `main`. The project is the `OpenCode/Expense Manager/` folder inside it.
 - `gh` CLI is installed and authenticated (keyring), so pushes work without prompts.
 - `git push --force` is blocked by policy in `opencode.jsonc` — never force-push.

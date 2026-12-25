@@ -250,7 +250,7 @@ service running as `LocalSystem`. It only needed a job, so this is the cheapest 
 available: no account, no container, no quota.
 
 `OpenCode/Expense Manager/Jenkinsfile` is the source of truth. The job is
-`expense-manager-verify` - Pipeline from SCM, `https://github.com/rajpachori/AI-Lab.git`,
+`expense-manager-verify` - Pipeline from SCM, `https://github.com/rajpachori/Agentic-Enterprise-EM.git`,
 branch `*/main`, script path `OpenCode/Expense Manager/Jenkinsfile`, **`lightweight=true`**.
 
 Stages: `Checkout`, `Preconditions`, `Unit tests`, `Formatting (ktlint)`, `Android Lint`,
