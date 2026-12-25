@@ -60,10 +60,14 @@ allowing **Install unknown apps** for that file manager.
   app restarts.
 - **Backups:** Android Auto Backup is enabled, so a reinstall on the same Google
   account may restore the data automatically.
-- **Automatic Drive backup:** tree menu → **Google Drive backup** → **Create backup
+- **Automatic Drive backup:** tree menu → **Google Drive backup** → **Create new Excel
   file**, then choose a Drive folder. Every import, edit and delete is written to that
-  file about a second later. After an uninstall/reinstall, choose **Use an existing
-  backup** once to restore and re-link.
+  file about a second later. After an uninstall/reinstall, link an existing backup once:
+  **Link an existing Excel file** checks the file read-only and, if it already has rows,
+  offers **Restore existing backup (replace local)** (default), **Keep local and save to
+  a new file** (the old file stays untouched), or **Overwrite existing file** only after
+  a second confirmation. **Restore from existing Excel file** restores without writing
+  local rows over the file before you choose.
 - **Manual copy:** the same menu has **Export backup** / **Import backup** if you want
   a one-off file. Auto Backup is best-effort; the linked or exported file is
   deterministic.

@@ -45,8 +45,8 @@ android {
         applicationId = "com.rajpachori.expensemanager"
         minSdk = 26
         targetSdk = 37
-        versionCode = 54
-        versionName = "0.17.17"
+        versionCode = 55
+        versionName = "0.17.18"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

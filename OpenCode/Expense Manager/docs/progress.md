@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 | S11 | Backend | ASP.NET Core implementing `api-contract.md`, OTP/JWT for real | [ ] |
 | S12 | Sync | HTTP repository + Room cache replacing the local one | [ ] |
 
-Current session: **post-S10.5 feature rounds - v0.17.17** (S11 backend remains deferred)
+Current session: **post-S10.5 feature rounds - v0.17.18** (S11 backend remains deferred)
 
 ## Toolchain baseline (verified in S2)
 
@@ -703,6 +703,7 @@ so a different machine builds into `app/app/build/` as usual.
   Tester: tests/Maestro only). Pilot one small ticket through the Lead before expanding.
   Still v0.17.16, VersionCode 53.
 - **0.17.17:** hidden years on Home (D129, F19, LAB-119). Each visible year row on the Trends tree has a Hide action; a hidden year leaves the Home tree, the Trends yearly bars, the All and Categories totals (including the donut), the All Transactions "All" list and the period menu, while Search and Transaction Info still reach its transactions. Hidden years appear greyed in a "Hidden years" section with Show/Unhide; the last visible year cannot be hidden, and if the current year is hidden Home opens on the newest visible year. The hidden set is kept in the snapshot and defaults to none for older data. F19 quality/CI closure: D136 excludes TreeScreen.kt and TreeRow.kt from coverage measurement only, 7 added tests bring 513 unit tests, and tools/run-maestro.ps1 tolerates adb daemon-start stderr, cold-boots with a 900 s timeout, captures boot logs and tears down cleanly. Jenkins build #25 is green (519 JUnit tests, SonarQube gate GREEN at 83.7%, Maestro 6/6). VersionCode is 54.
+- **0.17.18:** hotfix for F09-B01 (LAB-125, D137) — reinstall + SMS import + linking an existing Google Drive `.xlsx` backup no longer overwrites it. Linking an existing non-empty file checks it read-only and shows an explicit choice: **Restore existing backup (default)**, **Keep local and save to a new file** (existing untouched), or **Overwrite existing file** only after a second confirmation; restore never writes pre-restore local rows over the file; Create new / Link existing / Restore from existing are separate actions; corrupt/non-backup zips are rejected as invalid. `DriveBackupManager` delegates write-hold/mutex serialization to pure JVM `BackupWriteGate`; 43 new unit tests bring 556 unit tests, and 8 new Maestro backup flows bring 14 flows. CI #27 green (556 unit + 14 Maestro, SonarQube gate GREEN 85.2% new-code coverage). VersionCode is 55.
 
 ## Roadmap
 
