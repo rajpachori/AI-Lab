@@ -1,4 +1,4 @@
-# AI-Lab
+# Agentic-Enterprise-EM
 
 Umbrella repository for personal AI and Android experiments. Each project keeps its
 own instructions, OpenCode configuration and skills, so a session opened in a project
