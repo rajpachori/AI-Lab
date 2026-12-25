@@ -1,14 +1,8 @@
 {
-  "generatedAt": "2026-12-14T12:49:30Z",
+  "generatedAt": "2026-12-25T06:44:40Z",
   "source": "Atlassian MCP, project = LAB AND labels = expense-manager",
   "note": "Fallback for tools/dashboard.ps1 when no Jira credentials are set. Rewritten whenever the board is queried; the dashboard shows this timestamp so staleness is visible.",
-  "totals": {
-    "total": 117,
-    "done": 99,
-    "open": 18,
-    "toDo": 18,
-    "inProgress": 0
-  },
+  "totals": { "total": 125, "done": 106, "open": 19, "toDo": 19, "inProgress": 0 },
   "openByEpic": [
     { "key": "LAB-72", "name": "F12 Backend API", "open": 7 },
     { "key": "LAB-78", "name": "F13 Sync", "open": 6 },
@@ -32,14 +26,15 @@
     { "key": "LAB-94", "summary": "Produce a signed release build and Play-compatible bundle", "status": "To Do" },
     { "key": "LAB-95", "summary": "Publish privacy policy and terms copy linked from the app", "status": "To Do" },
     { "key": "LAB-96", "summary": "Verify backup restore on a clean install", "status": "To Do" },
-    { "key": "LAB-107", "summary": "Decide backend architecture: hosting, database, auth and cost", "status": "To Do" }
+    { "key": "LAB-107", "summary": "Decide backend architecture: hosting, database, auth and cost", "status": "To Do" },
+    { "key": "LAB-118", "summary": "Resolve the SonarQube Cloud findings so the quality gate is green", "status": "To Do" }
   ],
   "recentDone": [
-    { "key": "LAB-110", "summary": "The Source dropdown lists one account once per institution id", "updated": "2026-12-14T06:36+0000" },
-    { "key": "LAB-111", "summary": "An empty Add new accounts dialog opens over the untouched Reconcile screen", "updated": "2026-12-14T06:36+0000" },
-    { "key": "LAB-117", "summary": "The green is withdrawn: controls and the ring return to blue", "updated": "2026-12-13T18:18+0000" },
-    { "key": "LAB-113", "summary": "Controls are green while a selected row stays blue", "updated": "2026-12-13T18:16+0000" },
-    { "key": "LAB-115", "summary": "The trend bars use one colour per year and the total ring is smaller", "updated": "2026-12-13T18:16+0000" },
-    { "key": "LAB-112", "summary": "Green accent and multi-colour category markers", "updated": "2026-12-13T17:53+0000" }
+    { "key": "LAB-125", "summary": "Linked Drive backup overwrites an existing backup file with SMS-imported data after reinstall (v0.17.17)", "updated": "2026-12-25T05:46+0000" },
+    { "key": "LAB-119", "summary": "F19 — Year visibility on Home (hidden years)", "updated": "2026-12-22T16:28+0000" },
+    { "key": "LAB-120", "summary": "Last-visible-year guard and newest-visible-year default expansion when the current calendar year is hidden", "updated": "2026-12-22T16:28+0000" },
+    { "key": "LAB-121", "summary": "Per-year Hide action on the Home tree, \"Hidden years\" section, and Show/Unhide restore", "updated": "2026-12-22T16:28+0000" },
+    { "key": "LAB-122", "summary": "Hidden years excluded from the Home tree, Trends yearly bar chart, All total and Categories totals/donut", "updated": "2026-12-22T16:28+0000" },
+    { "key": "LAB-123", "summary": "Hidden years excluded from the All Transactions \"All\" list and period dropdown; Search and Transaction Info unaffected; hidden year rows are not selectable periods", "updated": "2026-12-22T16:28+0000" }
   ]
 }

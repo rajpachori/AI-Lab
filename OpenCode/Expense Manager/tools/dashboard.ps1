@@ -78,13 +78,29 @@ function Duration([double]$seconds) {
     return "$($total)s"
 }
 
+# Absolute local date and time for every timestamp shown on the page; relative wording
+# ("12 seconds ago") goes stale as soon as the page is read.
+function FormatWhen([string]$raw) {
+    if (-not $raw) { return '' }
+    try {
+        $parsed = [System.DateTimeOffset]::Parse($raw, [System.Globalization.CultureInfo]::InvariantCulture)
+        return $parsed.ToLocalTime().ToString('yyyy-MM-dd HH:mm:ss')
+    } catch {
+        return $raw
+    }
+}
+
+function FormatLocalTime([System.DateTime]$value) {
+    return $value.ToString('yyyy-MM-dd HH:mm:ss')
+}
+
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $buildDir = if ($env:EM_BUILD_DIR) { $env:EM_BUILD_DIR } else { Join-Path $env:LOCALAPPDATA 'Temp\opencode\em-build\app' }
 $outFile = if ($OutputPath) { $OutputPath } else { Join-Path $projectRoot 'build-artifacts\dashboard.html' }
 
 # ---------------------------------------------------------------- tests
 
-$tests = [pscustomobject]@{ Ran = $false; Total = 0; Failures = 0; Errors = 0; Skipped = 0; Suites = 0; Slowest = $null; Report = $null }
+$tests = [pscustomobject]@{ Ran = $false; Total = 0; Failures = 0; Errors = 0; Skipped = 0; Suites = 0; Slowest = $null; Report = $null; AsOf = '' }
 $testDir = Join-Path $buildDir 'test-results\testDebugUnitTest'
 $testHtml = Join-Path $buildDir 'reports\tests\testDebugUnitTest\index.html'
 if (Test-Path $testHtml) { $tests.Report = $testHtml }
@@ -93,6 +109,7 @@ if (Test-Path $testDir) {
     if ($xmlFiles.Count -gt 0) {
         $tests.Ran = $true
         $tests.Suites = $xmlFiles.Count
+        $tests.AsOf = FormatLocalTime (($xmlFiles | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime)
         $worst = [double]0
         foreach ($file in $xmlFiles) {
             $suite = ([xml](Get-Content -LiteralPath $file.FullName)).testsuite
@@ -111,10 +128,13 @@ if (Test-Path $testDir) {
 
 # ---------------------------------------------------------------- ktlint
 
-$ktlint = [pscustomobject]@{ Ran = $false; Violations = 0; Reports = @() }
+$ktlint = [pscustomobject]@{ Ran = $false; Violations = 0; Reports = @(); AsOf = '' }
 $ktlintDir = Join-Path $buildDir 'reports\ktlint'
 if (Test-Path $ktlintDir) {
     $reports = @(Get-ChildItem $ktlintDir -Recurse -Filter *.txt | Where-Object { $_.Directory.Name -like '*Check' })
+    if ($reports.Count -gt 0) {
+        $ktlint.AsOf = FormatLocalTime (($reports | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime)
+    }
     foreach ($report in $reports) {
         $count = (Select-String -Path $report.FullName -Pattern 'standard:[a-z-]+').Count
         $ktlint.Violations += $count
@@ -125,11 +145,13 @@ if (Test-Path $ktlintDir) {
 
 # ---------------------------------------------------------------- lint
 
-$lint = [pscustomobject]@{ Ran = $false; Errors = 0; Baselined = 0; Verdict = 'no report'; Report = $null }
+$lint = [pscustomobject]@{ Ran = $false; Errors = 0; Baselined = 0; Verdict = 'no report'; Report = $null; AsOf = '' }
 $lintTxt = Join-Path $buildDir 'intermediates\lint_intermediate_text_report\debug\lintReportDebug\lint-results-debug.txt'
 $lintHtml = Join-Path $buildDir 'reports\lint-results-debug.html'
-if (Test-Path $lintHtml) { $lint.Report = $lintHtml }
+$lintFiles = @()
+if (Test-Path $lintHtml) { $lint.Report = $lintHtml; $lintFiles += Get-Item -LiteralPath $lintHtml }
 if (Test-Path $lintTxt) {
+    $lintFiles += Get-Item -LiteralPath $lintTxt
     $lint.Ran = $true
     $text = Get-Content -LiteralPath $lintTxt -Raw -Encoding UTF8
     $filtered = [regex]::Match($text, '(\d+)\s+warnings were filtered')
@@ -143,10 +165,13 @@ if (Test-Path $lintTxt) {
         $lint.Verdict = 'verdict unclear'
     }
 }
+if ($lintFiles.Count -gt 0) {
+    $lint.AsOf = FormatLocalTime (($lintFiles | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime)
+}
 
 # ---------------------------------------------------------------- apk + version
 
-$apk = [pscustomobject]@{ Present = $false; Path = $null; SizeMb = 0; VersionName = '-'; VersionCode = 0 }
+$apk = [pscustomobject]@{ Present = $false; Path = $null; SizeMb = 0; VersionName = '-'; VersionCode = 0; AsOf = '' }
 $apkPath = Join-Path $buildDir 'outputs\apk\debug\app-debug.apk'
 $metaPath = Join-Path $buildDir 'outputs\apk\debug\output-metadata.json'
 if (Test-Path $metaPath) {
@@ -164,7 +189,9 @@ if (Test-Path $metaPath) {
 if (Test-Path $apkPath) {
     $apk.Present = $true
     $apk.Path = $apkPath
-    $apk.SizeMb = (Get-Item $apkPath).Length / 1MB
+    $apkFile = Get-Item -LiteralPath $apkPath
+    $apk.SizeMb = $apkFile.Length / 1MB
+    $apk.AsOf = FormatLocalTime $apkFile.LastWriteTime
 }
 
 # ---------------------------------------------------------------- git
@@ -178,9 +205,9 @@ try {
         $git.Branch = ($statusLines[0] -replace '^##\s+', '') -replace '\.\.\..*$', ''
         $git.Dirty = @($statusLines | Select-Object -Skip 1 | Where-Object { $_ -match '\S' }).Count
     }
-    $head = & git log -1 --pretty='%h%x09%s%x09%ar' 2>$null
+    $head = & git log -1 --pretty='%h%x09%s%x09%aI' 2>$null
     if ($head) { $git.Head = $head.Trim() }
-    $git.Commits = @(& git log -5 --pretty='%h%x09%s%x09%ar' 2>$null)
+    $git.Commits = @(& git log -5 --pretty='%h%x09%s%x09%aI' 2>$null)
 } finally {
     Pop-Location
 }
@@ -224,8 +251,18 @@ if ($env:JIRA_SITE -and $env:JIRA_EMAIL -and $env:JIRA_API_TOKEN) {
         $headers = @{ Authorization = "Basic $pair"; Accept = 'application/json' }
         $apiBase = "https://$($env:JIRA_SITE)/rest/api/3"
         $jql = [uri]::EscapeDataString('project = LAB AND labels = expense-manager ORDER BY key ASC')
-        $response = Invoke-RestMethod -Uri "$apiBase/search/jql?jql=$jql&maxResults=100&fields=key,summary,status" -Headers $headers -TimeoutSec 30
-        $issues = @($response.issues)
+        $issues = @()
+        $nextPageToken = ''
+        $pages = 0
+        do {
+            $uri = "$apiBase/search/jql?jql=$jql&maxResults=100&fields=key,summary,status"
+            if ($nextPageToken) { $uri += '&nextPageToken=' + [uri]::EscapeDataString($nextPageToken) }
+            $response = Invoke-RestMethod -Uri $uri -Headers $headers -TimeoutSec 30
+            if ($response.issues) { $issues += @($response.issues) }
+            $nextPageToken = ''
+            if ($response.isLast -eq $false -and $response.nextPageToken) { $nextPageToken = [string]$response.nextPageToken }
+            $pages++
+        } while ($nextPageToken -and $pages -lt 50)
         $jira.Source = 'live'
         $jira.AsOf = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mmZ')
         $jira.Total = $issues.Count
@@ -637,11 +674,12 @@ $sb = New-Object System.Text.StringBuilder
 
 $headParts = $git.Head -split "`t"
 $headHash = if ($headParts.Count -ge 1 -and $headParts[0]) { $headParts[0] } else { 'unknown' }
-$headWhen = if ($headParts.Count -ge 3) { $headParts[2] } else { '' }
+$headWhen = if ($headParts.Count -ge 3) { FormatWhen $headParts[2] } else { '' }
+$headLabel = if ($headWhen) { "Last commit $headWhen" } else { '' }
 
 [void]$sb.AppendLine('<header>')
 [void]$sb.AppendLine('<h1>Governance Dashboard - Expense Manager</h1>')
-[void]$sb.AppendLine("<div class=""sub"">$(Esc $headWhen) &middot; v$(Esc $apk.VersionName) (code $(Esc $apk.VersionCode)) &middot; HEAD <code>$(Esc $headHash)</code></div>")
+[void]$sb.AppendLine("<div class=""sub"">$(Esc $headLabel) &middot; v$(Esc $apk.VersionName) (code $(Esc $apk.VersionCode)) &middot; HEAD <code>$(Esc $headHash)</code></div>")
 [void]$sb.AppendLine('</header>')
 [void]$sb.AppendLine('<nav class="tabs" role="tablist" aria-label="Governance sections">')
 [void]$sb.AppendLine('<button type="button" class="tab" id="tab-delivery" role="tab" aria-selected="true" aria-controls="panel-delivery" data-tab="delivery" tabindex="0">Delivery Pipeline</button>')
@@ -665,6 +703,7 @@ if ($tests.Ran) {
     $detail = "$(Badge $label $kind) $($tests.Suites) suites"
     if ($tests.Slowest) { $detail += " &middot; slowest $(Esc $tests.Slowest.Name) $(Num $tests.Slowest.Seconds 2)s" }
     [void]$sb.AppendLine("<div class=""detail"">$detail</div>")
+    if ($tests.AsOf) { [void]$sb.AppendLine("<div class=""detail"">as of $(Esc $tests.AsOf)</div>") }
     if ($tests.Report) { [void]$sb.AppendLine("<div class=""detail""><a href=""$(FileUri $tests.Report)"">open report</a></div>") }
 } else {
     [void]$sb.AppendLine('<div class="big muted">-</div><div class="detail">No test results yet</div>')
@@ -677,6 +716,7 @@ if ($ktlint.Ran) {
     [void]$sb.AppendLine("<div class=""big"">$(Num $ktlint.Violations)<span class=""unit""> violations</span></div>")
     $label = if ($ktlintOk) { 'clean' } else { 'needs format' }
     [void]$sb.AppendLine("<div class=""detail"">$(Badge $label $kind)</div>")
+    if ($ktlint.AsOf) { [void]$sb.AppendLine("<div class=""detail"">as of $(Esc $ktlint.AsOf)</div>") }
     if ($ktlint.Reports.Count -gt 0) {
         [void]$sb.AppendLine("<div class=""detail""><a href=""$(FileUri $ktlint.Reports[0].Path)"">open report</a> &middot; <code>:app:ktlintFormat</code> fixes</div>")
     }
@@ -690,6 +730,7 @@ if ($lint.Ran) {
     $kind = if ($lintOk) { 'pass' } else { 'fail' }
     [void]$sb.AppendLine("<div class=""big"">$(Num $lint.Errors)<span class=""unit""> errors</span></div>")
     [void]$sb.AppendLine("<div class=""detail"">$(Badge $lint.Verdict $kind) $($lint.Baselined) baselined</div>")
+    if ($lint.AsOf) { [void]$sb.AppendLine("<div class=""detail"">as of $(Esc $lint.AsOf)</div>") }
     if ($lint.Report) { [void]$sb.AppendLine("<div class=""detail""><a href=""$(FileUri $lint.Report)"">open report</a></div>") }
 } else {
     [void]$sb.AppendLine('<div class="big muted">-</div><div class="detail">No lint report yet</div>')
@@ -700,6 +741,7 @@ if ($lint.Ran) {
 if ($apk.Present) {
     [void]$sb.AppendLine("<div class=""big"">$(Num $apk.SizeMb 1)<span class=""unit""> MB</span></div>")
     [void]$sb.AppendLine("<div class=""detail"">$(Badge 'built' 'pass') v$(Esc $apk.VersionName) &middot; code $(Esc $apk.VersionCode)</div>")
+    if ($apk.AsOf) { [void]$sb.AppendLine("<div class=""detail"">as of $(Esc $apk.AsOf)</div>") }
     [void]$sb.AppendLine("<div class=""detail""><a href=""$(FileUri (Split-Path -Parent $apk.Path))"">open build folder</a></div>")
 } else {
     [void]$sb.AppendLine('<div class="big muted">-</div><div class="detail">Not built yet</div>')
@@ -896,7 +938,7 @@ $sb = New-Object System.Text.StringBuilder
 $jiraSite = if ($env:JIRA_SITE) { $env:JIRA_SITE } else { 'rajpachori.atlassian.net' }
 $jiraUrl = "https://$jiraSite/issues/?jql=project%20%3D%20LAB%20AND%20labels%20%3D%20expense-manager"
 [void]$sb.AppendLine('<div class="grid">')
-$asOf = if ($jira.AsOf) { ([datetime]$jira.AsOf).ToLocalTime().ToString('yyyy-MM-dd HH:mm') } else { 'unknown' }
+$asOf = if ($jira.AsOf) { FormatWhen ([string]$jira.AsOf) } else { 'unknown' }
 $jiraKind = if ($jira.Open -eq 0) { 'pass' } elseif ($jira.InProgress -gt 0) { 'info' } else { 'idle' }
 [void]$sb.AppendLine('<div class="card"><h3>Work items</h3>')
 [void]$sb.AppendLine("<div class=""big"">$(Num $jira.Done)<span class=""unit""> done / $(Num $jira.Total)</span></div>")
@@ -906,12 +948,22 @@ $pct = if ($jira.Total -gt 0) { [math]::Round(100 * $jira.Done / $jira.Total) } 
 [void]$sb.AppendLine("<div class=""strip""><span style=""width:$pct%""></span></div>")
 [void]$sb.AppendLine("<div class=""detail"">as of $(Esc $asOf) &middot; <a href=""$(Esc $jiraUrl)"">open in JIRA</a></div></div>")
 
-if ($jira.Epics.Count -gt 0) {
+$groupedOpen = 0
+foreach ($e in $jira.Epics) { $groupedOpen += [int]$e.open }
+$otherOpen = [math]::Max(0, [int]$jira.Open - $groupedOpen)
+if ($jira.Epics.Count -gt 0 -or $otherOpen -gt 0) {
     [void]$sb.AppendLine('<div class="card"><h3>Open work by epic</h3>')
     foreach ($e in $jira.Epics) {
         [void]$sb.AppendLine("<div class=""detail""><strong>$(Esc $e.name)</strong> &middot; $($e.open) open <span class=""muted"">$(Esc $e.key)</span></div>")
     }
-    [void]$sb.AppendLine('<div class="detail">Every open item sits inside one of these three epics.</div></div>')
+    if ($otherOpen -gt 0) {
+        [void]$sb.AppendLine("<div class=""detail""><strong>Other open items</strong> &middot; $otherOpen open <span class=""muted"">(no epic group)</span></div>")
+    }
+    if ($otherOpen -eq 0) {
+        [void]$sb.AppendLine('<div class="detail">Every open item sits inside one of these three epics.</div></div>')
+    } else {
+        [void]$sb.AppendLine('<div class="detail">Every open item is accounted for above.</div></div>')
+    }
 }
 [void]$sb.AppendLine('</div>')
 
@@ -944,7 +996,7 @@ if ($git.Commits.Count -gt 0) {
     foreach ($commit in $git.Commits) {
         if (-not $commit) { continue }
         $parts = $commit -split "`t"
-        $when = if ($parts.Count -ge 3) { $parts[2] } else { '' }
+        $when = if ($parts.Count -ge 3) { FormatWhen $parts[2] } else { '' }
         [void]$sb.AppendLine("<tr><td class=""key"">$(Esc $parts[0])</td><td>$(Esc $parts[1])</td><td class=""muted"">$(Esc $when)</td></tr>")
     }
     [void]$sb.AppendLine('</table>')
