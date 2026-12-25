@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en-IN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Governance Dashboard - Expense Manager</title>
+<style>@font-face {
+  font-family: "Inter";
+  src: url("InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  color-scheme: light dark;
+  --canvas: #DBEAFE; --card: #FFFFFF; --ink: #0B1220; --muted: #5B6B7F;
+  --line: #CBD5E1; --control: #1D4ED8; --on-control: #FFFFFF;
+  --pass: #15803D; --fail: #B91C1C; --warn: #B45309; --idle: #64748B;
+  --row-line: #EEF2F7; --head-bg: #F1F5F9;
+  --tab-bg: rgba(255, 255, 255, .55); --tab-hover: #FFFFFF;
+  --pill-pass-bg: #DCFCE7; --pill-fail-bg: #FEE2E2; --pill-warn-bg: #FEF3C7;
+  --pill-idle-bg: #E2E8F0; --pill-info-bg: #DBEAFE;
+  --strip-bg: #E2E8F0; --num-bg: #DBEAFE;
+  --warn-border: #FCA5A5; --warn-bg: #FEF2F2;
+  --header-from: #60A5FA; --header-to: #3B82F6;
+}
+/* Follows Chrome's / the OS colour scheme: no manual toggle on the page (D124). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0B1220; --card: #111A2B; --ink: #E6EDF7; --muted: #94A3B8;
+    --line: #263449; --control: #93B4FF; --on-control: #0B1220;
+    --pass: #4ADE80; --fail: #F87171; --warn: #FBBF24; --idle: #94A3B8;
+    --row-line: #1E2A3D; --head-bg: #162235;
+    --tab-bg: rgba(255, 255, 255, .06); --tab-hover: rgba(255, 255, 255, .12);
+    --pill-pass-bg: rgba(74, 222, 128, .15); --pill-fail-bg: rgba(248, 113, 113, .15);
+    --pill-warn-bg: rgba(251, 191, 36, .15); --pill-idle-bg: rgba(148, 163, 184, .18);
+    --pill-info-bg: rgba(147, 180, 255, .15);
+    --strip-bg: #1E2A3D; --num-bg: rgba(147, 180, 255, .15);
+    --warn-border: #7F1D1D; --warn-bg: #2A1518;
+    --header-from: #1E40AF; --header-to: #1D4ED8;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--canvas); color: var(--ink);
+  font: 15px/1.55 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-optical-sizing: auto; font-variant-numeric: tabular-nums;
+}
+header { background: linear-gradient(90deg, var(--header-from), var(--header-to)); color: #fff; padding: 26px 30px 22px; }
+header h1 { margin: 0 0 6px; font-size: 23px; font-weight: 700; letter-spacing: -0.02em; }
+header .sub { opacity: .93; font-size: 13.5px; margin-top: 3px; }
+header code { background: rgba(255,255,255,.2); padding: 1px 6px; border-radius: 5px; }
+main { padding: 22px 30px 40px; max-width: 1180px; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 30px 0 12px; }
+/* Names the source of a section, so two runs of the same gates cannot be confused. */
+h2 .src { text-transform: none; letter-spacing: 0; font-weight: 500; margin-left: 7px; opacity: .85; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(238px, 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 17px; }
+.card.card-warn { border-color: var(--warn-border); background: var(--warn-bg); margin-bottom: 14px; }
+.card h3 { margin: 0 0 9px; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
+.big { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; }
+.unit { font-size: 14px; color: var(--muted); font-weight: 500; }
+.detail { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.pill-pass { background: var(--pill-pass-bg); color: var(--pass); }
+.pill-fail { background: var(--pill-fail-bg); color: var(--fail); }
+.pill-warn { background: var(--pill-warn-bg); color: var(--warn); }
+.pill-idle { background: var(--pill-idle-bg); color: var(--idle); }
+.pill-info { background: var(--pill-info-bg); color: var(--control); }
+a { color: var(--control); text-decoration: none; }
+a:hover { text-decoration: underline; }
+table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+th, td { text-align: left; padding: 9px 13px; border-bottom: 1px solid var(--row-line); font-size: 13.5px; vertical-align: top; }
+th { background: var(--head-bg); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+tr:last-child td { border-bottom: none; }
+td.key, th.key { font-family: "Cascadia Mono", Consolas, monospace; white-space: nowrap; font-size: 12.5px; }
+.hash { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11.5px; overflow-wrap: anywhere; word-break: break-all; }
+.strip { height: 6px; border-radius: 3px; background: var(--strip-bg); overflow: hidden; margin-top: 11px; }
+.strip > span { display: block; height: 100%; background: var(--pass); }
+.steps { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.steps-head, .step > summary { display: grid; grid-template-columns: 26px 38px minmax(160px, 1fr) 190px; gap: 10px; align-items: center; padding: 10px 13px; }
+.steps-head { background: var(--head-bg); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
+.steps-head span:last-child { text-align: right; }
+.step { border-top: 1px solid var(--row-line); }
+.step > summary { cursor: pointer; list-style: none; }
+.step > summary::-webkit-details-marker { display: none; }
+.step .marker { font-family: Consolas, monospace; font-size: 17px; font-weight: 700; color: var(--control); text-align: center; line-height: 1; }
+.step .marker::before { content: "+"; }
+.step[open] .marker::before { content: "-"; }
+.step .num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--num-bg); color: var(--control); font-family: "Manrope", "Segoe UI", system-ui, sans-serif; font-size: 12px; font-weight: 700; line-height: 1; }
+.step .name { font-weight: 700; }
+.step .state { text-align: right; }
+.step-body { padding: 0 13px 16px 87px; }
+.step-body .lead { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+footer { padding: 0 30px 34px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+.muted { color: var(--muted); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 18px 30px 0; max-width: 1180px; }
+.tab { appearance: none; background: var(--tab-bg); border: 1px solid var(--line); border-radius: 999px; color: var(--muted); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 18px; line-height: 1.3; }
+.tab:hover { background: var(--tab-hover); color: var(--ink); }
+.tab[aria-selected="true"] { background: var(--control); border-color: var(--control); color: var(--on-control); }
+.tab:focus-visible { outline: 2px solid var(--control); outline-offset: 2px; }
+.tab-panel[hidden] { display: none; }</style></head><body>
+<header>
+<h1>Governance Dashboard - Expense Manager</h1>
+<div class="sub">Last commit 2026-12-25 14:12:05 &middot; v0.17.18 (code 55) &middot; HEAD <code>0431538</code></div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Governance sections">
+<button type="button" class="tab" id="tab-delivery" role="tab" aria-selected="true" aria-controls="panel-delivery" data-tab="delivery" tabindex="0">Delivery Pipeline</button>
+<button type="button" class="tab" id="tab-finops" role="tab" aria-selected="false" aria-controls="panel-finops" data-tab="finops" tabindex="-1">FinOps</button>
+<button type="button" class="tab" id="tab-compliance" role="tab" aria-selected="false" aria-controls="panel-compliance" data-tab="compliance" tabindex="-1">Compliance</button>
+</nav><main>
+<section class="tab-panel" id="panel-delivery" role="tabpanel" aria-labelledby="tab-delivery" data-panel="delivery">
+<div class="steps"><div class="steps-head"><span></span><span>Step</span><span>Integration</span><span>State</span></div>
+<details class="step"><summary><span class="marker"></span><span class="num">1</span><span class="name">JIRA - Work Intake &amp; Status (MCP)</span><span class="state"><span class="pill pill-pass">done (D73, D74, D75)</span></span></summary><div class="step-body"><div class="lead">Space `LAB`, product label `expense-manager`, Epics → Stories/Bugs; `/ticket` ingests into the PRD; dashboard card is live with `JIRA_*` credentials, otherwise the dated snapshot</div><div class="grid">
+<div class="card"><h3>Work items</h3>
+<div class="big">106<span class="unit"> done / 125</span></div>
+<div class="detail"><span class="pill pill-idle">snapshot</span> 19 open</div>
+<div class="detail">19 To Do &middot; 0 In Progress</div>
+<div class="strip"><span style="width:85%"></span></div>
+<div class="detail">as of 2026-12-25 12:14:40 &middot; <a href="https://rajpachori.atlassian.net/issues/?jql=project%20%3D%20LAB%20AND%20labels%20%3D%20expense-manager">open in JIRA</a></div></div>
+<div class="card"><h3>Open work by epic</h3>
+<div class="detail"><strong>F12 Backend API</strong> &middot; 7 open <span class="muted">LAB-72</span></div>
+<div class="detail"><strong>F13 Sync</strong> &middot; 6 open <span class="muted">LAB-78</span></div>
+<div class="detail"><strong>F15 Play Store readiness</strong> &middot; 5 open <span class="muted">LAB-92</span></div>
+<div class="detail"><strong>Other open items</strong> &middot; 1 open <span class="muted">(no epic group)</span></div>
+<div class="detail">Every open item is accounted for above.</div></div>
+</div>
+</div></details>
+<details class="step"><summary><span class="marker"></span><span class="num">2</span><span class="name">Architecture &amp; Design</span><span class="state"><span class="pill pill-pass">done</span></span></summary><div class="step-body"><div class="lead">`docs/architecture.md` (v1 as built, D115), `docs/architecture-target.md` (deferred S11/S12), `docs/requirements.md`, `docs/api-contract.md` and the decision log (D01–D117); UI/UX tokens and palette in `ui/theme`</div><div class="grid">
+<div class="card"><h3>Architecture</h3><div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/docs/architecture.md">docs/architecture.md</a></div><div class="detail">As-built v1: device-only app, layers, persistence and flows</div></div>
+<div class="card"><h3>Target architecture</h3><div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/docs/architecture-target.md">docs/architecture-target.md</a></div><div class="detail">Deferred S11/S12: ASP.NET Core backend, REST API, relational database</div></div>
+<div class="card"><h3>Requirements</h3><div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/docs/requirements.md">docs/requirements.md</a></div><div class="detail">Screen-by-screen behaviour and acceptance criteria</div></div>
+<div class="card"><h3>API contract</h3><div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/docs/api-contract.md">docs/api-contract.md</a></div><div class="detail">The seam between the app and the deferred backend</div></div>
+<div class="card"><h3>Decision log</h3><div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/docs/decisions.md">docs/decisions.md</a></div><div class="detail">D01-D117: the answer sheet for every open question</div></div>
+<div class="card"><h3>Design tokens</h3><div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/app/app/src/main/java/com/rajpachori/expensemanager/ui/theme">ui/theme</a></div><div class="detail">Palette, type and spacing tokens (D12, D100)</div></div>
+</div>
+</div></details>
+<details class="step"><summary><span class="marker"></span><span class="num">3</span><span class="name">Git/GitHub (MCP)</span><span class="state"><span class="pill pill-pass">read-only done (D109)</span></span></summary><div class="step-body"><div class="lead">GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run</div><table><tr><th class="key">Commit</th><th>Message</th><th>When</th></tr>
+<tr><td class="key">0431538</td><td>Docs: record GitHub repo rename to Agentic-Enterprise-EM (D139)</td><td class="muted">2026-12-25 14:12:05</td></tr>
+<tr><td class="key">878b6dc</td><td>Rename repository from AI-Lab to Agentic-Enterprise-EM</td><td class="muted">2026-12-25 13:41:37</td></tr>
+<tr><td class="key">78b8765</td><td>Dashboard: absolute timestamps and refreshed Jira snapshot (D135)</td><td class="muted">2026-12-25 13:14:47</td></tr>
+<tr><td class="key">cd23e52</td><td>LAB-125: mark F09-B01 Done in Jira crosswalk (v0.17.18)</td><td class="muted">2026-12-25 11:18:12</td></tr>
+<tr><td class="key">084c58d</td><td>Release v0.17.18: hotfix linked backup data-loss protection (LAB-125)</td><td class="muted">2026-12-25 11:10:21</td></tr>
+</table>
+</div></details>
+<details class="step"><summary><span class="marker"></span><span class="num">4</span><span class="name">Local Build, Lint &amp; Test Harness</span><span class="state"><span class="pill pill-pass">done (D101, D102)</span></span></summary><div class="step-body"><div class="lead">`lintDebug` + baseline + ktlint in `/verify`</div><div class="grid">
+<div class="card"><h3>Unit tests</h3>
+<div class="big">556<span class="unit"> tests</span></div>
+<div class="detail"><span class="pill pill-pass">passing</span> 53 suites &middot; slowest ExistingBackupTest 0.88s</div>
+<div class="detail">as of 2026-12-23 23:05:04</div>
+<div class="detail"><a href="file:///C:/Users/rajpa/AppData/Local/Temp/opencode/em-build/app/reports/tests/testDebugUnitTest/index.html">open report</a></div>
+</div>
+<div class="card"><h3>Formatting - ktlint</h3>
+<div class="big">0<span class="unit"> violations</span></div>
+<div class="detail"><span class="pill pill-pass">clean</span></div>
+<div class="detail">as of 2026-12-23 23:05:04</div>
+<div class="detail"><a href="file:///C:/Users/rajpa/AppData/Local/Temp/opencode/em-build/app/reports/ktlint/ktlintDebugSourceSetCheck/ktlintDebugSourceSetCheck.txt">open report</a> &middot; <code>:app:ktlintFormat</code> fixes</div>
+</div>
+<div class="card"><h3>Android Lint</h3>
+<div class="big">0<span class="unit"> errors</span></div>
+<div class="detail"><span class="pill pill-pass">no new issues</span> 22 baselined</div>
+<div class="detail">as of 2026-12-25 11:03:28</div>
+<div class="detail"><a href="file:///C:/Users/rajpa/AppData/Local/Temp/opencode/em-build/app/reports/lint-results-debug.html">open report</a></div>
+</div>
+<div class="card"><h3>Debug APK</h3>
+<div class="big">22.7<span class="unit"> MB</span></div>
+<div class="detail"><span class="pill pill-pass">built</span> v0.17.18 &middot; code 55</div>
+<div class="detail">as of 2026-12-25 11:00:59</div>
+<div class="detail"><a href="file:///C:/Users/rajpa/AppData/Local/Temp/opencode/em-build/app/outputs/apk/debug">open build folder</a></div>
+</div></div>
+</div></details>
+<details class="step"><summary><span class="marker"></span><span class="num">5</span><span class="name">CI - Pipeline &amp; Quality Gate (MCP)</span><span class="state"><span class="pill pill-pass">done (D110, D111, D127)</span></span></summary><div class="step-body"><div class="lead">Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow removed (D127) after the account billing lock</div>
+<div class="grid">
+<div class="card"><h3>Last build</h3>
+<div class="big">#28<span class="unit"> 22m 10s</span></div>
+<div class="detail"><span class="pill pill-pass">SUCCESS</span> expense-manager-verify</div>
+<div class="detail"><a href="http://localhost:8080/job/expense-manager-verify/28/">open on Jenkins</a></div>
+<div class="detail">revision <code>0431538</code> <span class="pill pill-pass">matches HEAD</span></div>
+<div class="detail"><span class="pill pill-info">live</span> as of 2026-12-25 17:36</div></div>
+<div class="card"><h3>Tests on the runner</h3>
+<div class="big">570<span class="unit"> tests</span></div>
+<div class="detail"><span class="pill pill-pass">no failures</span> 0 skipped</div>
+<div class="detail">556 unit tests &middot; 14 UI flows</div>
+<div class="detail"><a href="http://localhost:8080/job/expense-manager-verify/28/testReport/">open JUnit trend</a> &middot; Published by the JUnit step, so the job page keeps a trend across builds.</div></div>
+</div>
+<div style="margin-top:14px"><table><tr><th>Build</th><th>Result</th><th>Duration</th></tr>
+<tr><td>#28</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">22m 10s</td></tr>
+<tr><td>#27</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">20m 28s</td></tr>
+<tr><td>#26</td><td><span class="pill pill-fail">FAILURE</span></td><td class="muted">6m 19s</td></tr>
+<tr><td>#25</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">8m 28s</td></tr>
+<tr><td>#24</td><td><span class="pill pill-fail">FAILURE</span></td><td class="muted">17m 35s</td></tr>
+<tr><td>#23</td><td><span class="pill pill-fail">FAILURE</span></td><td class="muted">17m 54s</td></tr>
+<tr><td>#22</td><td><span class="pill pill-fail">FAILURE</span></td><td class="muted">9m 28s</td></tr>
+<tr><td>#21</td><td><span class="pill pill-fail">FAILURE</span></td><td class="muted">2m 4s</td></tr>
+</table></div>
+</div></details>
+<details class="step"><summary><span class="marker"></span><span class="num">6</span><span class="name">CI - Automated UI &amp; Device Testing (MCP)</span><span class="state"><span class="pill pill-pass">done (D118, D119, D120, D121, D123)</span></span></summary><div class="step-body"><div class="lead">Maestro CLI 2.14.0; `tools/run-maestro.ps1`; Jenkins build #18 green with 4/4 flows; merged JUnit, per-flow JUnit and debug bundles archived and linked from the dashboard</div><div class="grid">
+<div class="card"><h3>UI flows</h3>
+<div class="big">14<span class="unit"> flows</span></div>
+<div class="detail"><span class="pill pill-pass">all passing</span> 8m 33s total</div>
+<div class="detail">last run 2026-12-23T23:19:40</div>
+<div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro-report.xml">open merged JUnit</a> &middot; <code>build-artifacts/maestro-report.xml</code></div></div>
+<div class="card"><h3>Evidence on Jenkins</h3>
+<div class="detail"><span class="pill pill-pass">SUCCESS</span> build #28 &middot; expense-manager-verify</div>
+<div class="detail">revision <code>0431538</code> <span class="pill pill-pass">matches HEAD</span></div>
+<div class="detail"><a href="http://localhost:8080/job/expense-manager-verify/28/">open build</a> &middot; <a href="http://localhost:8080/job/expense-manager-verify/28/testReport/">JUnit trend</a> &middot; <a href="http://localhost:8080/job/expense-manager-verify/28/artifact/OpenCode/Expense%20Manager/build-artifacts/maestro-report.xml">archived merged JUnit</a></div>
+<div class="detail"><a href="http://localhost:8080/job/expense-manager-verify/28/artifact/OpenCode/Expense%20Manager/build-artifacts/maestro/">archived flow evidence</a> (per-flow JUnit, <code>commands.json</code>, <code>maestro.log</code>, logcat, failure screenshots)</div></div>
+<div class="card"><h3>Runtime and fixtures</h3>
+<div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/tools/run-maestro.ps1">tools/run-maestro.ps1</a> &middot; single local and CI entry point</div>
+<div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/maestro">maestro/</a> &middot; one YAML flow per feature</div>
+<div class="detail">debug seam (D118): <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/app/app/src/debug/java/com/rajpachori/expensemanager/debug/FixtureSeeder.kt">FixtureSeeder.kt</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/app/app/src/debug/java/com/rajpachori/expensemanager/debug/FixtureActivity.kt">FixtureActivity.kt</a></div></div>
+</div>
+<div style="margin-top:14px"><table><tr><th>Flow</th><th>Check</th><th>Scenario</th><th>Result</th><th>Time</th><th>Evidence</th></tr>
+<tr><td><code>add-cash-expense.yaml</code></td><td>Add a manual Cash Expense</td><td>default</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">1m 17s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/add-cash-expense.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/add-cash-expense-debug/2026-12-23_230746">debug bundle</a></td></tr>
+<tr><td><code>backup-create-new.yaml</code></td><td>Backup link safety - Create new Excel file links and writes the new backup</td><td>default</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">36s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-create-new.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-create-new-debug/2026-12-23_230926">debug bundle</a></td></tr>
+<tr><td><code>backup-drive-actions.yaml</code></td><td>Backup link safety - Drive backup dialog offers distinct new, link and restore actions</td><td>cleared install</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">38s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-drive-actions.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-drive-actions-debug/2026-12-23_231031">debug bundle</a></td></tr>
+<tr><td><code>backup-keep-local.yaml</code></td><td>Backup link safety - Keep local saves to a new file and leaves the existing file alone</td><td>default</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">52s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-keep-local.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-keep-local-debug/2026-12-23_231133">debug bundle</a></td></tr>
+<tr><td><code>backup-link-choice-cancel.yaml</code></td><td>Backup link safety - existing non-empty file shows the explicit choice and Cancel leaves it untouched</td><td>default</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">30s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-link-choice-cancel.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-link-choice-cancel-debug/2026-12-23_231239">debug bundle</a></td></tr>
+<tr><td><code>backup-link-first-run-cancel.yaml</code></td><td>Backup link safety - first-run Drive prompt links an existing file through the safety choice</td><td>cleared install</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">32s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-link-first-run-cancel.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-link-first-run-cancel-debug/2026-12-23_231320">debug bundle</a></td></tr>
+<tr><td><code>backup-overwrite-confirm.yaml</code></td><td>Backup link safety - Overwrite existing file requires a second confirmation</td><td>default</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">49s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-overwrite-confirm.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-overwrite-confirm-debug/2026-12-23_231413">debug bundle</a></td></tr>
+<tr><td><code>backup-overwrite-write.yaml</code></td><td>Backup link safety - Overwrite existing file writes local rows after the second confirmation</td><td>default</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">43s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-overwrite-write.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-overwrite-write-debug/2026-12-23_231518">debug bundle</a></td></tr>
+<tr><td><code>backup-restore-existing.yaml</code></td><td>Backup link safety - Restore from existing Excel file replaces local rows without rewriting the file</td><td>default</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">31s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-restore-existing.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/backup-restore-existing-debug/2026-12-23_231615">debug bundle</a></td></tr>
+<tr><td><code>hidden-years.yaml</code></td><td>Hidden years - hide and restore a year across Home, lists and Search</td><td>default</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">53s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/hidden-years.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/hidden-years-debug/2026-12-23_231700">debug bundle</a></td></tr>
+<tr><td><code>hidden-years-persist.yaml</code></td><td>Hidden years - last-visible guard, persistence and restore across relaunch</td><td>default</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">32s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/hidden-years-persist.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/hidden-years-persist-debug/2026-12-23_231804">debug bundle</a></td></tr>
+<tr><td><code>smoke.yaml</code></td><td>Smoke - opens on Tree without login</td><td>cleared install</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">14s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/smoke.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/smoke-debug/2026-12-23_231844">debug bundle</a></td></tr>
+<tr><td><code>transaction-info.yaml</code></td><td>Open a seeded transaction and return to the list</td><td>default</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">15s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/transaction-info.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/transaction-info-debug/2026-12-23_231909">debug bundle</a></td></tr>
+<tr><td><code>tree.yaml</code></td><td>Tree - seeded totals and period rows</td><td>default</td><td><span class="pill pill-pass">SUCCESS</span></td><td class="muted">10s</td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/tree.xml">JUnit</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro/tree-debug/2026-12-23_231935">debug bundle</a></td></tr>
+</table></div>
+</div></details>
+<details class="step"><summary><span class="marker"></span><span class="num">7</span><span class="name">Release - Signed Local APK</span><span class="state"><span class="pill pill-pass">done (D125)</span></span></summary><div class="step-body"><div class="lead">`tools/release.ps1`: signed R8 release APK, `apksigner` verify, Maestro smoke flow, `build-artifacts/releases/vX.Y.Z/`, tag `expense-manager-vX.Y.Z`; local only, no distribution</div><div class="grid">
+<div class="card"><h3>Latest release</h3>
+<div class="big">v0.17.18<span class="unit"> code 55</span></div>
+<div class="detail"><span class="pill pill-pass">PASS</span> release smoke</div>
+<div class="detail">commit <code>084c58d</code> &middot; tag <code>expense-manager-v0.17.18</code> pushed</div>
+<div class="detail">built 2026-12-25 05:45:53 UTC</div>
+<div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/releases/v0.17.18">open release folder</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/releases/v0.17.18/release.json">release.json</a></div></div>
+<div class="card"><h3>Artifact</h3>
+<div class="big">7.89<span class="unit"> MB</span></div>
+<div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/releases/v0.17.18/expense-manager-v0.17.18.apk">expense-manager-v0.17.18.apk</a></div>
+<div class="detail">sha256 <code class="hash">f88a64c25b822df6476b9d28622f75b288d6b022b06140f59c680e977e62d693</code></div>
+<div class="detail">signer <code class="hash">aa2363c3e5f34864892e2fe3812c6df38c4e11bec3df8259e9ee62a83afaa75a</code></div>
+<div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/releases/v0.17.18/mapping.txt">mapping.txt</a> &middot; R8 minify and shrink</div></div>
+<div class="card"><h3>Release smoke</h3>
+<div class="big">PASS<span class="unit"> maestro</span></div>
+<div class="detail">maestro/smoke.yaml against the signed release APK</div>
+<div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/releases/v0.17.18/maestro-report.xml">open smoke JUnit</a></div>
+</div>
+</div>
+<div style="margin-top:14px"><table><tr><th>Version</th><th>Commit</th><th>Tag</th><th>Built</th><th>APK</th><th>Smoke</th><th>Evidence</th></tr>
+<tr><td><strong>v0.17.18</strong><div class="muted">code 55</div></td><td class="key">084c58d</td><td><code>expense-manager-v0.17.18</code></td><td class="muted">2026-12-25 05:45:53 UTC</td><td>7.89 MB</td><td><span class="pill pill-pass">PASS</span></td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/releases/v0.17.18">folder</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/releases/v0.17.18/expense-manager-v0.17.18.apk">APK</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/releases/v0.17.18/release.json">json</a></td></tr>
+<tr><td><strong>v0.17.17</strong><div class="muted">code 54</div></td><td class="key">aa418d9</td><td><code>expense-manager-v0.17.17</code></td><td class="muted">2026-12-22 16:27:32 UTC</td><td>7.89 MB</td><td><span class="pill pill-pass">PASS</span></td><td><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/releases/v0.17.17">folder</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/releases/v0.17.17/expense-manager-v0.17.17.apk">APK</a> &middot; <a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/releases/v0.17.17/release.json">json</a></td></tr>
+</table></div>
+</div></details>
+</div>
+<div class="detail">Read from <code>docs/pipeline.md</code>, so the page and the plan cannot disagree.</div>
+</section>
+<section class="tab-panel" id="panel-finops" role="tabpanel" aria-labelledby="tab-finops" data-panel="finops" hidden>
+<div class="grid">
+<div class="card"><h3>Monthly total</h3><div class="big">&#8377;18,400<span class="unit"> / month</span></div><div class="detail">Budget &#8377;25,000 &middot; 74% used</div><div class="strip"><span style="width:74%"></span></div></div>
+<div class="card"><h3>Model token cost</h3><div class="big">&#8377;11,200<span class="unit"> / month</span></div><div class="detail">12.4M input &middot; 1.7M output tokens</div></div>
+<div class="card"><h3>Cloud and infra</h3><div class="big">&#8377;4,200<span class="unit"> / month</span></div><div class="detail">3 usage-based services</div></div>
+<div class="card"><h3>Human resource</h3><div class="big">&#8377;3,000<span class="unit"> / month</span></div><div class="detail">6 notional hours &middot; &#8377;500 / hour</div></div>
+</div>
+<h2>Model-wise token cost <span class="src">this month</span></h2>
+<table><tr><th>Model</th><th>Provider</th><th>Input tokens</th><th>Output tokens</th><th>Cost</th></tr>
+<tr><td class="key">claude-sonnet</td><td>Anthropic</td><td>8.4M</td><td>1.1M</td><td>&#8377;7,100</td></tr>
+<tr><td class="key">gpt-5</td><td>OpenAI</td><td>3.1M</td><td>0.4M</td><td>&#8377;3,200</td></tr>
+<tr><td class="key">gemini-pro</td><td>Google</td><td>0.9M</td><td>0.2M</td><td>&#8377;900</td></tr>
+<tr><td><strong>Total</strong></td><td></td><td><strong>12.4M</strong></td><td><strong>1.7M</strong></td><td><strong>&#8377;11,200</strong></td></tr></table>
+<h2>Cloud and infrastructure cost</h2>
+<table><tr><th>Service</th><th>Provider</th><th>Plan</th><th>Monthly</th><th>Note</th></tr>
+<tr><td>Jenkins controller</td><td>Local machine</td><td>Self-hosted</td><td>&#8377;0</td><td>Existing host</td></tr>
+<tr><td>GitHub repository</td><td>GitHub</td><td>Free (public)</td><td>&#8377;0</td><td>Actions paused - billing lock</td></tr>
+<tr><td>Jira and Confluence</td><td>Atlassian</td><td>Free</td><td>&#8377;0</td><td>Space LAB</td></tr>
+<tr><td>SonarQube Cloud</td><td>Sonar</td><td>Free</td><td>&#8377;0</td><td>Public project</td></tr>
+<tr><td>Hosted CI runner</td><td>Cloud provider</td><td>Usage-based</td><td>&#8377;4,200</td><td>Planned capacity</td></tr>
+<tr><td><strong>Total</strong></td><td></td><td></td><td><strong>&#8377;4,200</strong></td><td></td></tr></table>
+<h2>Human resource cost</h2>
+<table><tr><th>Role</th><th>Hours</th><th>Rate</th><th>Cost</th></tr>
+<tr><td>Maintainer</td><td>4 h</td><td>&#8377;500 / h</td><td>&#8377;2,000</td></tr>
+<tr><td>Code reviewer</td><td>2 h</td><td>&#8377;500 / h</td><td>&#8377;1,000</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>6 h</strong></td><td></td><td><strong>&#8377;3,000</strong></td></tr></table>
+<div class="detail" style="margin-top:16px;font-style:italic">Dummy data only - illustrative layout; not real billing, usage or headcount.</div>
+</section>
+<section class="tab-panel" id="panel-compliance" role="tabpanel" aria-labelledby="tab-compliance" data-panel="compliance" hidden>
+<div class="grid">
+<div class="card"><h3>Controls met</h3><div class="big">5<span class="unit"> of 10</span></div><div class="detail"><span class="pill pill-pass">Met</span> across 2 frameworks</div></div>
+<div class="card"><h3>Open gaps</h3><div class="big">2<span class="unit"> controls</span></div><div class="detail"><span class="pill pill-fail">Gap</span> needs remediation</div></div>
+<div class="card"><h3>Partial</h3><div class="big">3<span class="unit"> controls</span></div><div class="detail"><span class="pill pill-warn">Partial</span> evidence incomplete</div></div>
+<div class="card"><h3>Last reviewed</h3><div class="big">2026-12-15</div><div class="detail">Next review 2027-03-15</div></div>
+</div>
+<h2>Control status</h2>
+<table><tr><th>ID</th><th>Framework</th><th>Control</th><th>Status</th><th>Evidence or gap</th><th>Next review</th></tr>
+<tr><td class="key">C-01</td><td>EU AI Act</td><td>Risk classification recorded</td><td><span class="pill pill-pass">Met</span></td><td>Risk register entry</td><td>2027-03-15</td></tr>
+<tr><td class="key">C-02</td><td>EU AI Act</td><td>Transparency notice for AI-assisted outputs</td><td><span class="pill pill-warn">Partial</span></td><td>Notice draft only; needs review</td><td>2027-01-31</td></tr>
+<tr><td class="key">C-03</td><td>EU AI Act</td><td>Human oversight and review of AI output</td><td><span class="pill pill-pass">Met</span></td><td>Review step recorded in decisions</td><td>2027-03-15</td></tr>
+<tr><td class="key">C-04</td><td>EU AI Act</td><td>Data governance and logging</td><td><span class="pill pill-warn">Partial</span></td><td>Retention period not recorded</td><td>2027-01-31</td></tr>
+<tr><td class="key">C-05</td><td>EU AI Act</td><td>Technical documentation and model records</td><td><span class="pill pill-fail">Gap</span></td><td>No model card yet</td><td>2027-01-15</td></tr>
+<tr><td class="key">C-06</td><td>PCI-DSS</td><td>Store only masked last4, never PAN or CVV</td><td><span class="pill pill-pass">Met</span></td><td>Data model keeps last4 only</td><td>2027-03-15</td></tr>
+<tr><td class="key">C-07</td><td>PCI-DSS</td><td>Least-privilege access to pipelines</td><td><span class="pill pill-pass">Met</span></td><td>Restricted Jenkins account</td><td>2027-03-15</td></tr>
+<tr><td class="key">C-08</td><td>PCI-DSS</td><td>Secrets kept out of source and logs</td><td><span class="pill pill-pass">Met</span></td><td>Environment-only credentials</td><td>2027-03-15</td></tr>
+<tr><td class="key">C-09</td><td>PCI-DSS</td><td>Dependency and vulnerability management</td><td><span class="pill pill-warn">Partial</span></td><td>Metadata locks present; scan cadence informal</td><td>2027-01-31</td></tr>
+<tr><td class="key">C-10</td><td>PCI-DSS</td><td>Audit logging and retention</td><td><span class="pill pill-fail">Gap</span></td><td>No central retention policy</td><td>2027-01-15</td></tr>
+</table>
+<div class="detail" style="margin-top:16px;font-style:italic">Dummy data only - illustrative controls and statuses; not a legal or compliance assessment.</div>
+</section>
+</main><footer>
+## main...origin/main &middot; 1 uncommitted file(s)<br>
+Generated by <code>tools/dashboard.ps1</code>. Test, ktlint and lint figures are read from the build directory; JIRA is either the REST API or <code>docs/jira-snapshot.json</code>. Nothing here is a secret, and this file is not committed.
+</footer>
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[role="tabpanel"]'));
+  function select(name, updateHash) {
+    var chosen = tabs.filter(function (t) { return t.getAttribute('data-tab') === name; })[0];
+    if (!chosen) { chosen = tabs[0]; name = chosen.getAttribute('data-tab'); }
+    tabs.forEach(function (t) {
+      var active = t === chosen;
+      t.setAttribute('aria-selected', active ? 'true' : 'false');
+      t.setAttribute('tabindex', active ? '0' : '-1');
+    });
+    panels.forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== name; });
+    if (updateHash) {
+      try { history.replaceState(null, '', '#' + name); } catch (e) { location.hash = name; }
+    }
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { select(t.getAttribute('data-tab'), true); });
+    t.addEventListener('keydown', function (e) {
+      var next = null;
+      if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+      else if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+      else if (e.key === 'Home') next = tabs[0];
+      else if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (next) { e.preventDefault(); next.focus(); select(next.getAttribute('data-tab'), true); }
+    });
+  });
+  var initial = (location.hash || '').replace('#', '');
+  select(initial || 'delivery', false);
+})();
+</script>
+</body></html>
