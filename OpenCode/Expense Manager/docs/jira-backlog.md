@@ -326,12 +326,13 @@ amended D19/D21/D45/D62 are in `docs/decisions.md`. Shipped in **v0.17.17** (com
 ## Still open
 
 1. Board filter for the product view: `project = LAB AND labels = expense-manager`
-   (verified 2026-12-22 after logging `LAB-125`: 125 items, 105 Done, 20 To Do, nothing
+   (verified 2026-12-25 after the v0.17.18 hotfix: 125 items, 106 Done, 19 To Do, nothing
    In Progress).
-   The 20 To Do items are F12 backend (7 — epic LAB-72, LAB-73…77 and LAB-107), F13 sync
-   (6 — epic LAB-78, LAB-79…83), F15 Play Store readiness (5 — epic LAB-92, LAB-93…96),
-   the `LAB-118` SonarQube quality-gate task and the open defect `LAB-125` (`F09-B01`).
-   F19 is the most recent epic to reach
+   The 19 To Do items are F12 backend (7 — epic LAB-72, LAB-73…77 and LAB-107), F13 sync
+   (6 — epic LAB-78, LAB-79…83), F15 Play Store readiness (5 — epic LAB-92, LAB-93…96) and
+   the `LAB-118` SonarQube quality-gate task. The latest release is the v0.17.18 hotfix
+   for `F09-B01` (`LAB-125`, Done 2026-12-25; commit `084c58d`, tag
+   `expense-manager-v0.17.18`). F19 is the most recent epic to reach
    Done, shipped at v0.17.17 on 2026-12-22 (epic `LAB-119`, stories `LAB-120`–`LAB-124`);
    before it F18 shipped at v0.17.15 and was amended at v0.17.16, F17 closed on
    2026-12-13 at v0.17.12, and F14 the day before when both SBI profiles were verified on
@@ -351,7 +352,8 @@ amended D19/D21/D45/D62 are in `docs/decisions.md`. Shipped in **v0.17.17** (com
 Raised during device testing. `F04-B01` and `F02-B01` came from the v0.17.0 pass on
 2026-12-10 and shipped in v0.17.12; `F11-B01` and `F11-B02` were raised 2026-12-13 and
 shipped in v0.17.13 and v0.17.14. Those four are Done. `F09-B01` was raised by the Human
-Tech Lead on 2026-12-22 against v0.17.17 and is open (To Do); a hotfix release is intended.
+Tech Lead on 2026-12-22 against v0.17.17 and fixed in the v0.17.18 hotfix; all five are
+Done.
 
 | Local | Defect | Under | Jira | Status |
 | --- | --- | --- | --- | --- |
@@ -359,7 +361,7 @@ Tech Lead on 2026-12-22 against v0.17.17 and is open (To Do); a hotfix release i
 | F02-B01 | SMS-captured transactions default to 12:00 AM instead of a real time | F02 SMS parsing | LAB-109 | Done |
 | F11-B01 | The Source dropdown lists one account once per institution id | F11 accounts | LAB-110 | Done |
 | F11-B02 | An empty `Add new accounts?` dialog opens over the untouched Reconcile screen | F11 reconcile | LAB-111 | Done |
-| F09-B01 | Linked Drive backup overwrites an existing backup file with SMS-imported data after reinstall (v0.17.17) | F09 backup/Drive | LAB-125 | To Do |
+| F09-B01 | Linked Drive backup overwrites an existing backup file with SMS-imported data after reinstall (v0.17.17) | F09 backup/Drive | LAB-125 | Done |
 
 `F11-B01` is D97: the picker grouped by the row's institution while labelling from the
 confirmed account, so one account stored under `inst_sbi` and `acct_sbi_credit_card_9555`
@@ -390,12 +392,13 @@ Drive backup** prompt was pointed at an existing non-empty linked `.xlsx` and it
 content was completely overwritten with the SMS-imported rows. In the v0.17.17 UI the
 **Use this Excel file?** dialog warns that the contents will be replaced, but its only
 non-cancel action is **Link and overwrite**; there is no restore-from-file or
-save-local-as-new choice and no check that the file or local data is non-empty. `docs/decisions.md`
-does not yet define the link/overwrite rule when the file is non-empty; requirements
-`BKP-01`–`BKP-07` and acceptance criteria `AC-21`–`AC-25` are in `docs/requirements.md` §11,
-and open questions Q-BKP1–Q-BKP5 are with the Human Tech Lead for proposed decision D137.
-`LAB-125` was created without a parent (parent assignment fails through the MCP tool); its
-natural epic is F09 (LAB-50). No fix or release is recorded yet.
+save-local-as-new choice and no check that the file or local data is non-empty. The
+link/overwrite rule is recorded as **D137** (2026-12-22); requirements `BKP-01`–`BKP-07`,
+acceptance criteria `AC-21`–`AC-25` and resolved questions Q-BKP1–Q-BKP5 are in
+`docs/requirements.md` §11. `LAB-125` was created without a parent (parent assignment
+fails through the MCP tool); its natural epic is F09 (LAB-50). Shipped in the **v0.17.18**
+hotfix (commit `084c58d`, tag `expense-manager-v0.17.18`, 2026-12-25); `LAB-125` is Done
+(verified 2026-12-25).
 
 ## Jira crosswalk
 

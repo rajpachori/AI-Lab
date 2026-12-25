@@ -464,9 +464,11 @@ The Human Tech Lead approved every recommendation (option (a)) on 2026-12-19; th
 
 Added 22 December 2026 after a data-loss defect reported on v0.17.17 (defect `F09-B01`, Jira `LAB-125`, raised 2026-12-22). The app supports an optional linked Google Drive `.xlsx` backup that is written automatically after every import, edit and delete (D28, D60); a first-run **Google Drive backup** prompt reappears after a reinstall because its prompt flag is excluded from Auto Backup (D49, F09-S06; `docs/progress.md` 0.3.0). On v0.17.17 (versionCode 54), after uninstalling, reinstalling, granting SMS access (which populated local data from the inbox) and choosing the already-existing non-empty `.xlsx` from that prompt, the older file content was completely overwritten with the local SMS-imported rows.
 
-This section records the safety expectations that follow from the reported defect. The exact choice flow, default action and file-preservation mechanism are **not yet decided**; §11.4 lists them as open questions for the Human Tech Lead (proposed D137). Until a decision is recorded in `docs/decisions.md`, no agent may treat any option below as the approved rule.
+This section records the safety expectations that follow from the reported defect. The choice flow, default action and file-preservation mechanism are recorded in `docs/decisions.md` as **D137** (2026-12-22); §11.4 keeps the resolved questions as history.
 
-In the v0.17.17 build the observed prompt path is: first-run **Google Drive backup** dialog → **Link an existing Excel file** → system picker → **Use this Excel file?** dialog ("Its current contents will be replaced with the transactions on this phone. To restore from it instead, cancel and use Import Transactions first.") → **Link and overwrite** / **Cancel**. The overwrite is therefore warned about, but it is the only non-cancel option: there is no restore-from-this-file choice, no keep-local/save-as-new-file choice, and no check that the chosen file or the local data is non-empty. Note also a documentation mismatch to resolve in Q-BKP5: `docs/install.md` (lines 63–66) still tells users to choose **Use an existing backup** once to restore and re-link after reinstall, while D60 says the linked `.xlsx` is backup-only and restore uses Import Transactions or Bulk.
+**Resolved.** D137 (recorded 2026-12-22) approves the explicit-choice link flow (restore as default, keep local to a new file, explicit overwrite only after a second confirmation) and shipped in the **v0.17.18** hotfix (commit `084c58d`, tag `expense-manager-v0.17.18`, 2026-12-25); `F09-B01` / `LAB-125` is Done.
+
+In the v0.17.17 build the observed prompt path is: first-run **Google Drive backup** dialog → **Link an existing Excel file** → system picker → **Use this Excel file?** dialog ("Its current contents will be replaced with the transactions on this phone. To restore from it instead, cancel and use Import Transactions first.") → **Link and overwrite** / **Cancel**. The overwrite is therefore warned about, but it is the only non-cancel option: there is no restore-from-this-file choice, no keep-local/save-as-new-file choice, and no check that the chosen file or the local data is non-empty. Note also the documentation mismatch recorded in Q-BKP5 (resolved by D137): `docs/install.md` (lines 63–66) still tells users to choose **Use an existing backup** once to restore and re-link after reinstall, while D60 says the linked `.xlsx` is backup-only and restore uses Import Transactions or Bulk.
 
 ## 11.1 Functional requirements
 
@@ -480,11 +482,11 @@ In the v0.17.17 build the observed prompt path is: first-run **Google Drive back
 | BKP-06 | Creating a new backup file and linking an existing backup file must be distinguishable actions in the UI, so an existing `.xlsx` is never treated as a new empty backup target. | Must | Labels/copy pending the app decision; current dialog offers **Create Excel file** and **Link an existing Excel file**. |
 | BKP-07 | Creating a new backup file from non-empty local data still writes all non-deleted rows and keeps the existing write-after-import/edit/delete mirror behaviour. | Must | Unchanged normal path (D28, D60); guards against blocking new-file linking. |
 
-## 11.2 Behaviour rules (pending decision)
+## 11.2 Behaviour rules (approved by D137, 2026-12-22)
 
 - BKP-01 and BKP-03 hold regardless of which entry point triggered the link (first-run prompt or menu **Google Drive backup**).
 - The live mirror write (D28, D60) must not run against an existing non-empty file while a link choice is unresolved or after the user cancelled.
-- The linked `.xlsx` remains a data-only ten-column mirror (D60, D129); restore semantics from an existing `.xlsx` remain subject to the Q-BKP questions and D60/D62.
+- The linked `.xlsx` remains a data-only ten-column mirror (D60, D129); restore semantics from an existing `.xlsx` follow the resolved questions in §11.4, D137 and D60/D62.
 
 ## 11.3 Acceptance criteria mapping
 
@@ -498,11 +500,11 @@ The acceptance scenarios continue the §7.2 series (AC-21 to AC-25):
 | AC-24 | Choosing to keep local data leaves the existing non-empty file's prior content intact and saves local data through the approved preservation path. | BKP-05 |
 | AC-25 | Creating a new backup file from non-empty local data writes all non-deleted rows to the new file and keeps the write-after-import/edit/delete mirror behaviour. | BKP-06, BKP-07 |
 
-## 11.4 Open questions (pending Human Tech Lead decision)
+## 11.4 Resolved questions (approved by D137, 2026-12-22)
 
-None of the following is approved; they are proposals for decision D137. Options are listed with the Product Owner's recommendation only.
+D137 (recorded 2026-12-22) approved option (a) for Q-BKP1–Q-BKP4 and option (c) for Q-BKP5; the hotfix shipped in v0.17.18 (2026-12-25; commit `084c58d`, tag `expense-manager-v0.17.18`). The questions and recommendations are kept as history.
 
-| **#** | **Question** | **Options** | **Product Owner recommendation (not approved)** |
+| **#** | **Question** | **Options** | **Product Owner recommendation (historical; resolved by D137, 2026-12-22)** |
 |-------|--------------|-------------|---------------------------------------------------|
 | Q-BKP1 | When linking an existing non-empty `.xlsx` while local data is non-empty, what should happen? | (a) Show an explicit choice: **Restore existing backup (replace local)**, **Keep local and save to a new file** (existing file untouched), or **Overwrite existing file** only after a second confirmation. (b) Never allow overwriting an existing non-empty file: it may only be restored from, and local data is saved to a new file. (c) Automatically restore the existing backup before linking. (d) Automatically save local data to a new file and leave the existing file untouched. | (a) — explicit choice preserves both datasets and matches the reported expectation; no option writes before the user chooses. |
 | Q-BKP2 | Which action is the default/pre-selected choice, and does the Drive prompt still appear after SMS import on first run? | (a) Restore existing backup is the default (older backup likely contains curated/manual data; SMS rows can be re-imported); prompt stays after SMS disclosure but shows the choice. (b) Keep local / save-as-new is the default. (c) Move the Drive prompt before SMS import so restoring can happen before local rows exist. | (a) as the default choice; consider (c) as a separate ordering improvement, to be confirmed by the HTL. |
