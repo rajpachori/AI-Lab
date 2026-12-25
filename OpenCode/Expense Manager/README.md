@@ -1,5 +1,14 @@
 # Expense Manager — Android
 
+This project is an experiment for Agentic Enterprise: **Lead**, **Product Owner**,
+**Developer** and **Tester** agents work in collaboration with the Human Tech Lead, who
+owns decisions, approvals, scope and releases. The Lead coordinates; the Product Owner
+refines requirements, acceptance criteria and Jira stories; the Developer implements only
+approved stories; the Tester verifies independently. Roles, permissions and handoffs are
+documented in [docs/agents.md](docs/agents.md) (`D128`–`D132`), and the agents use the
+project's MCP servers (Atlassian, GitHub, Jenkins, SonarQube, Maestro) for context and
+evidence (`D131`).
+
 Personal expense tracking for India: transactions are extracted from bank SMS, classified,
 and presented as an expense tree (All → year → month), a transaction list, and a detail view.
 
@@ -12,7 +21,7 @@ docs/        Requirements, architecture, decision log, API contract, pipeline, r
              progress, install notes
 mockups/     The four reference screens the UI is measured against
 app/         Android client (Kotlin + Jetpack Compose)
-maestro/     Maestro UI flows (smoke, tree, add-cash-expense, transaction-info)
+maestro/     Maestro UI flows (backup, hidden years, smoke, tree, transaction-info)
 tools/       Local scripts: Maestro runner, release step, dashboard, helpers
 Jenkinsfile  The four gates and the Maestro stage on the local Jenkins controller
 .opencode/   OpenCode commands, plugins and skills
@@ -38,9 +47,9 @@ and is not present in this repository.
 
 ## Status
 
-**v0.17.16**, VersionCode 53. 461 unit tests and four Maestro UI flows pass locally and in
-Jenkins; ktlint and Android lint (errors only, with a baseline ledger) are clean. See
-`docs/progress.md` for the session log and known limitations.
+**v0.17.18**, VersionCode 55. 556 unit tests and 14 Maestro UI flows pass locally and in
+Jenkins (build #28); ktlint and Android lint (errors only, with a baseline ledger) are clean.
+See `docs/progress.md` for the session log and known limitations.
 
 Deliberate v1 choices, recorded as decisions:
 
@@ -65,6 +74,15 @@ Every figure is read from a file that already exists — test XML, ktlint and li
 metadata, `git`, `docs/pipeline.md`, Maestro reports, release history and the Jira board or its
 dated snapshot — so the page cannot disagree with the build it describes.
 
+The dashboard is maintained by the Lead Agent and reflects the same SDLC loop the agents run
+on the project's five MCP servers (`D131`): **Atlassian** for the Jira board and its snapshot,
+**GitHub** (read-only) to confirm commits on the origin, **Jenkins** for
+`expense-manager-verify` builds and tests, **SonarQube** for the quality gate and coverage,
+and **Maestro** for UI-flow evidence. Agents refresh `docs/jira-snapshot.json` from the
+Atlassian MCP after board changes; when Jira REST credentials are set the Jira card queries
+the API live. The Lead regenerates the page at cycle close, after post-push CI verification
+and after each release (`D135`).
+
 Regenerate and open it with:
 
 ```powershell
@@ -73,10 +91,11 @@ cd "C:\AI-Lab\OpenCode\Expense Manager"
 ```
 
 or run `/dashboard` in an OpenCode session. The page lands at
-`build-artifacts/dashboard.html`, alongside the sideload APKs and the release history folder.
-It is a local, git-ignored artifact, separate from the app itself: it is not part of the APK
-and is not committed. See `docs/pipeline.md` for what each card reads and how to refresh the
-snapshot fallbacks.
+`build-artifacts/dashboard.html` and is published from that path as the single committed
+build artifact (`D140`); every other build output remains local and git-ignored. The
+published page is a snapshot from its last generation, so its generated `file:///` and
+`localhost:8080` links do not work from GitHub. See `docs/pipeline.md` for what each card
+reads and how to refresh the snapshot fallbacks.
 
 ## Building
 
@@ -89,6 +108,9 @@ cd app
 
 ## Working with an AI agent
 
+- The four OpenCode agents — `lead`, `product-owner`, `developer`, `tester` — work under
+  the Human Tech Lead; read [docs/agents.md](docs/agents.md) before delegating or changing
+  a role.
 - One session per row in `docs/progress.md`; one screen or one concern per session.
 - Point the agent at file paths and requirement IDs — don't paste whole documents.
 - Ask for a plan, approve it, then let it code; finish every session with a build.

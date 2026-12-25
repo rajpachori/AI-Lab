@@ -101,7 +101,7 @@ footer { padding: 0 30px 34px; color: var(--muted); font-size: 12.5px; line-heig
 .tab-panel[hidden] { display: none; }</style></head><body>
 <header>
 <h1>Governance Dashboard - Expense Manager</h1>
-<div class="sub">Last commit 2026-12-25 14:12:05 &middot; v0.17.18 (code 55) &middot; HEAD <code>0431538</code></div>
+<div class="sub">Last commit 2026-12-25 17:36:49 &middot; v0.17.18 (code 55) &middot; HEAD <code>fa7678e</code></div>
 </header>
 <nav class="tabs" role="tablist" aria-label="Governance sections">
 <button type="button" class="tab" id="tab-delivery" role="tab" aria-selected="true" aria-controls="panel-delivery" data-tab="delivery" tabindex="0">Delivery Pipeline</button>
@@ -135,11 +135,11 @@ footer { padding: 0 30px 34px; color: var(--muted); font-size: 12.5px; line-heig
 </div>
 </div></details>
 <details class="step"><summary><span class="marker"></span><span class="num">3</span><span class="name">Git/GitHub (MCP)</span><span class="state"><span class="pill pill-pass">read-only done (D109)</span></span></summary><div class="step-body"><div class="lead">GitHub remote MCP server, 22 read tools; release-guard blind-spot experiment not run</div><table><tr><th class="key">Commit</th><th>Message</th><th>When</th></tr>
+<tr><td class="key">fa7678e</td><td>Docs: publish governance dashboard in repo (D140)</td><td class="muted">2026-12-25 17:36:49</td></tr>
 <tr><td class="key">0431538</td><td>Docs: record GitHub repo rename to Agentic-Enterprise-EM (D139)</td><td class="muted">2026-12-25 14:12:05</td></tr>
 <tr><td class="key">878b6dc</td><td>Rename repository from AI-Lab to Agentic-Enterprise-EM</td><td class="muted">2026-12-25 13:41:37</td></tr>
 <tr><td class="key">78b8765</td><td>Dashboard: absolute timestamps and refreshed Jira snapshot (D135)</td><td class="muted">2026-12-25 13:14:47</td></tr>
 <tr><td class="key">cd23e52</td><td>LAB-125: mark F09-B01 Done in Jira crosswalk (v0.17.18)</td><td class="muted">2026-12-25 11:18:12</td></tr>
-<tr><td class="key">084c58d</td><td>Release v0.17.18: hotfix linked backup data-loss protection (LAB-125)</td><td class="muted">2026-12-25 11:10:21</td></tr>
 </table>
 </div></details>
 <details class="step"><summary><span class="marker"></span><span class="num">4</span><span class="name">Local Build, Lint &amp; Test Harness</span><span class="state"><span class="pill pill-pass">done (D101, D102)</span></span></summary><div class="step-body"><div class="lead">`lintDebug` + baseline + ktlint in `/verify`</div><div class="grid">
@@ -168,14 +168,14 @@ footer { padding: 0 30px 34px; color: var(--muted); font-size: 12.5px; line-heig
 <div class="detail"><a href="file:///C:/Users/rajpa/AppData/Local/Temp/opencode/em-build/app/outputs/apk/debug">open build folder</a></div>
 </div></div>
 </div></details>
-<details class="step"><summary><span class="marker"></span><span class="num">5</span><span class="name">CI - Pipeline &amp; Quality Gate (MCP)</span><span class="state"><span class="pill pill-pass">done (D110, D111, D127)</span></span></summary><div class="step-body"><div class="lead">Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow removed (D127) after the account billing lock</div>
+<details class="step"><summary><span class="marker"></span><span class="num">5</span><span class="name">CI - Pipeline &amp; Quality Gate (MCP)</span><span class="state"><span class="pill pill-pass">done (D110, D111, D127)</span></span></summary><div class="step-body"><div class="lead">Jenkins runs the four gates plus SonarQube Cloud analysis; gate GREEN (0 violations, 461 tests, 42.4% coverage); LAB-118 fixed the 12 findings; Actions workflow removed (D127) after the account billing lock</div><div class="card card-warn"><div class="detail">This build ran on <code>0431538</code>, but HEAD is <code>fa7678e</code>. CI evidence belongs to an earlier commit; re-run the job before treating it as release evidence.</div></div>
 <div class="grid">
 <div class="card"><h3>Last build</h3>
 <div class="big">#28<span class="unit"> 22m 10s</span></div>
 <div class="detail"><span class="pill pill-pass">SUCCESS</span> expense-manager-verify</div>
 <div class="detail"><a href="http://localhost:8080/job/expense-manager-verify/28/">open on Jenkins</a></div>
-<div class="detail">revision <code>0431538</code> <span class="pill pill-pass">matches HEAD</span></div>
-<div class="detail"><span class="pill pill-info">live</span> as of 2026-12-25 17:36</div></div>
+<div class="detail">revision <code>0431538</code> <span class="pill pill-warn">not HEAD</span></div>
+<div class="detail"><span class="pill pill-info">live</span> as of 2026-12-25 18:57</div></div>
 <div class="card"><h3>Tests on the runner</h3>
 <div class="big">570<span class="unit"> tests</span></div>
 <div class="detail"><span class="pill pill-pass">no failures</span> 0 skipped</div>
@@ -201,7 +201,7 @@ footer { padding: 0 30px 34px; color: var(--muted); font-size: 12.5px; line-heig
 <div class="detail"><a href="file:///C:/AI-Lab/OpenCode/Expense%20Manager/build-artifacts/maestro-report.xml">open merged JUnit</a> &middot; <code>build-artifacts/maestro-report.xml</code></div></div>
 <div class="card"><h3>Evidence on Jenkins</h3>
 <div class="detail"><span class="pill pill-pass">SUCCESS</span> build #28 &middot; expense-manager-verify</div>
-<div class="detail">revision <code>0431538</code> <span class="pill pill-pass">matches HEAD</span></div>
+<div class="detail">revision <code>0431538</code> <span class="pill pill-warn">not HEAD</span></div>
 <div class="detail"><a href="http://localhost:8080/job/expense-manager-verify/28/">open build</a> &middot; <a href="http://localhost:8080/job/expense-manager-verify/28/testReport/">JUnit trend</a> &middot; <a href="http://localhost:8080/job/expense-manager-verify/28/artifact/OpenCode/Expense%20Manager/build-artifacts/maestro-report.xml">archived merged JUnit</a></div>
 <div class="detail"><a href="http://localhost:8080/job/expense-manager-verify/28/artifact/OpenCode/Expense%20Manager/build-artifacts/maestro/">archived flow evidence</a> (per-flow JUnit, <code>commands.json</code>, <code>maestro.log</code>, logcat, failure screenshots)</div></div>
 <div class="card"><h3>Runtime and fixtures</h3>
@@ -304,7 +304,7 @@ footer { padding: 0 30px 34px; color: var(--muted); font-size: 12.5px; line-heig
 <div class="detail" style="margin-top:16px;font-style:italic">Dummy data only - illustrative controls and statuses; not a legal or compliance assessment.</div>
 </section>
 </main><footer>
-## main...origin/main &middot; 1 uncommitted file(s)<br>
+## main...origin/main &middot; 2 uncommitted file(s)<br>
 Generated by <code>tools/dashboard.ps1</code>. Test, ktlint and lint figures are read from the build directory; JIRA is either the REST API or <code>docs/jira-snapshot.json</code>. Nothing here is a secret, and this file is not committed.
 </footer>
 <script>
