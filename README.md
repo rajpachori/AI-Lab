@@ -3,7 +3,7 @@
 This repository is an experiment for Agentic Enterprise: **Lead**, **Product Owner**,
 **Developer** and **Tester** agents work in collaboration with the Human Tech Lead, who
 owns decisions, approvals, scope and releases. The agents use the project's MCP servers
-(Atlassian, GitHub, Jenkins, SonarQube, Maestro) for context and evidence (`D131`); roles,
+(Atlassian, GitHub, Jenkins, SonarQube, Maestro) for context and evidence; roles,
 permissions and handoffs are documented in
 [`OpenCode/Expense Manager/docs/agents.md`](OpenCode/Expense%20Manager/docs/agents.md).
 
@@ -35,9 +35,9 @@ on the project's MCP servers: **Atlassian** for the Jira board and its snapshot,
 **GitHub** (read-only) to confirm commits on the origin, **Jenkins** for
 `expense-manager-verify` builds and tests, **SonarQube** for quality-gate and coverage
 evidence, and **Maestro** for UI-flow evidence. The Lead regenerates it at cycle close, after
-post-push CI verification and after every release (`D135`); it is published at
+post-push CI verification and after every release; it is published at
 `OpenCode/Expense Manager/build-artifacts/dashboard.html` as the single committed build
-artifact (`D140`), while every other build output stays git-ignored.
+artifact, while every other build output stays git-ignored.
 
 See [the dashboard section in the project README](OpenCode/Expense%20Manager/README.md#engineering-governance-dashboard)
 for what it reports and how to regenerate it with `tools/dashboard.ps1 -Open` or `/dashboard`.
