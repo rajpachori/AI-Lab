@@ -5,8 +5,7 @@ This repository is an experiment for Agentic Enterprise: **Lead**, **Product Own
 owns decisions, approvals, scope and releases. The agents use the project's MCP servers
 (Atlassian, GitHub, Jenkins, SonarQube, Maestro) for context and evidence (`D131`); roles,
 permissions and handoffs are documented in
-[`OpenCode/Expense Manager/docs/agents.md`](OpenCode/Expense%20Manager/docs/agents.md)
-(`D128`–`D132`).
+[`OpenCode/Expense Manager/docs/agents.md`](OpenCode/Expense%20Manager/docs/agents.md).
 
 Umbrella repository for personal AI and Android experiments. Each project keeps its
 own instructions, OpenCode configuration and skills, so a session opened in a project
@@ -32,7 +31,7 @@ release evidence, Jira board, Jenkins CI and recent commits) plus FinOps and Com
 Every figure is read from an existing report file so the page cannot disagree with the build.
 
 The dashboard is maintained by the Lead Agent and reflects the same SDLC loop the agents run
-on the project's MCP servers (`D131`): **Atlassian** for the Jira board and its snapshot,
+on the project's MCP servers: **Atlassian** for the Jira board and its snapshot,
 **GitHub** (read-only) to confirm commits on the origin, **Jenkins** for
 `expense-manager-verify` builds and tests, **SonarQube** for quality-gate and coverage
 evidence, and **Maestro** for UI-flow evidence. The Lead regenerates it at cycle close, after
@@ -55,4 +54,4 @@ Build, test and release steps for Expense Manager live in that project's `AGENTS
 
 Artifacts (`build-artifacts/`, `demo/`, Gradle `build/`) are git-ignored at every depth,
 except the published governance dashboard
-(`OpenCode/Expense Manager/build-artifacts/dashboard.html`, `D140`).
+(`OpenCode/Expense Manager/build-artifacts/dashboard.html`).
